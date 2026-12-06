@@ -10,15 +10,15 @@ Nawigacja pozostaje osobną aplikacją i może wymagać internetu.
 ```bash
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:detekt :app:assembleDebug --stacktrace
 ```
-W GitHub Actions artefakt `BYDMate-PLUA-debug` jest publikowany wyłącznie po pomyślnych testach,
-lint, detekt i kompilacji.
+CI działa wyłącznie na własnym runnerze `gmktec-bydmate-ci` (`runs-on: [self-hosted, linux, bydmate-ci]`).
+Nie publikuje artefaktów na GitHubie. APK zostaje na runnerze w `app/build/outputs/apk/debug/`.
 
 ## Instalacja
 - APK debug jest wyłącznie do testów. Wersja zachowuje applicationId `com.bydmate.app`,
   aby nie zmieniać istniejącej integracji z DiLink.
 - Podpis oryginalnego BYDMate jest inny. Android nie zainstaluje forka jako aktualizacji
   oryginału. Przed ewentualnym odinstalowaniem należy wyeksportować ustawienia i wykonać kopię danych.
-- Kolejne debug APK z czystych runnerów mogą mieć inne podpisy. Do stabilnych aktualizacji
+- Debug APK z różnych maszyn mają różne podpisy. Do stabilnych aktualizacji
   potrzebny jest osobny, prywatny klucz podpisujący forka. Nie należy publikować klucza ani haseł.
 - Aktualizator wskazuje wyłącznie wydania tego forka. Automatyczne sprawdzanie jest domyślnie wyłączone.
 
