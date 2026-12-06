@@ -1077,6 +1077,21 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     private suspend fun agentFallback(transcript: String, decodeMs: Long) {
         // Why no local resolver took the phrase: the agent entries below carry it.
         val why = turn.agentReason ?: VoiceRefusal.UNRECOGNIZED
+        val lang = agentIdentity().language
+        if (why == VoiceRefusal.VALUE_UNKNOWN && (lang == VoiceLanguage.PL || lang == VoiceLanguage.UK)) {
+            val message = if (lang == VoiceLanguage.PL) {
+                "Nie mam aktualnych danych z samochodu."
+            } else {
+                "Немає актуальних даних автомобіля."
+            }
+            earcon.fail()
+            _state.value = VoiceUiState.NotUnderstood(transcript)
+            record(VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.REFUSED,
+                detail = withDecodeMs(transcript, decodeMs), outcome = VoiceJournalEntry.Outcome.NOT_UNDERSTOOD,
+                refusal = why, asrMs = decodeMs), "Local telemetry unavailable")
+            announce(message, message)
+            return
+        }
         if (transcript.isBlank()) {
             earcon.fail()
             _state.value = VoiceUiState.NotUnderstood(transcript)

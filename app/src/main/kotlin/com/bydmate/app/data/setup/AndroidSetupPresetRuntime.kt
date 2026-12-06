@@ -538,14 +538,13 @@ class AndroidSetupPresetRuntime(
                 val speaking = TtsVoiceCatalog.byGender(gender, target)
                 speaking.firstOrNull { it.id in readyVoices } ?: speaking.firstOrNull() ?: currentVoice
             }
+            if (target == VoiceLanguage.PL || target == VoiceLanguage.UK) return nextVoice to TtsRouter.OFFLINE
             val effectiveSource = effectiveTtsSource(currentSource, gender, target)
             val nextSource = if (effectiveSource != TtsRouter.OFFLINE) {
                 effectiveSource
             } else {
                 val offlineUsable = nextVoice.speaks(target) && nextVoice.id in readyVoices
-                if (!offlineUsable && hasOpenRouterKey && target != VoiceLanguage.PL && target != VoiceLanguage.UK) {
-                    OnlineVoiceCatalog.GEMINI
-                } else effectiveSource
+                if (!offlineUsable && hasOpenRouterKey) OnlineVoiceCatalog.GEMINI else effectiveSource
             }
             return nextVoice to nextSource
         }

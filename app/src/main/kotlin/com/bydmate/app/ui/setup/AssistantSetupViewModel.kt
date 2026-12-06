@@ -102,6 +102,8 @@ class AssistantSetupViewModel internal constructor(
                     connection = LlmConnectionResolver.ID_OPENROUTER,
                     steps = stepsFor(SetupMode.SMART),
                 )
+            } else if (lang == VoiceLanguage.PL || lang == VoiceLanguage.UK) {
+                cur.copy(language = lang.code, mode = SetupMode.OFFLINE, steps = stepsFor(SetupMode.OFFLINE))
             } else {
                 cur.copy(language = lang.code)
             }
