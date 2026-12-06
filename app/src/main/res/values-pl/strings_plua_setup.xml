@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_region_title">Ustawienia regionalne: Polska</string>
+    <string name="plua_region_desc">Ustawia: walutę PLN, jednostki km i bar, język asystenta głosowego: polski. Nie zmienia języka ani strefy czasowej samochodu.</string>
+    <string name="plua_region_button">Zastosuj ustawienia dla Polski</string>
+    <string name="plua_region_applied">Zastosowano: PLN, km, bar, asystent po polsku.</string>
+</resources>

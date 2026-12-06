@@ -57,7 +57,8 @@ class VoiceAutomationActions @Inject @Suppress("LongParameterList") constructor(
 
     /** Common gates for both actions. Null = allowed. */
     private fun gateReason(): String? = when {
-        !gate.isEnabled() -> strings.get(R.string.dispatch_voice_assistant_off)
+        !gate.masterEnabled() -> strings.get(R.string.dispatch_voice_assistant_off)
+        gate.phoneSession() == PhoneSession.CALL -> strings.get(R.string.dispatch_voice_phone_call)
         !gate.ttsEnabled() -> strings.get(R.string.dispatch_voice_tts_off)
         voiceController.get().sessionActive() -> strings.get(R.string.dispatch_voice_session_active)
         else -> null

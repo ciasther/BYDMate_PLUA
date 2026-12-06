@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.bydmate.app.data.local.LocalePreferences
+import com.bydmate.app.voice.AndroidPhoneSessionGuard
+import com.bydmate.app.voice.PhoneSession
 import com.bydmate.app.ui.theme.AccentGreen
 import com.bydmate.app.ui.theme.CardBorder
 import com.bydmate.app.ui.theme.CardSurface
@@ -44,6 +46,7 @@ object OverlayNotificationManager {
             Log.w(TAG, "SYSTEM_ALERT_WINDOW not granted — cannot show overlay")
             return false
         }
+        if (AndroidPhoneSessionGuard(context).current() == PhoneSession.PROJECTION) return false
         return withContext(Dispatchers.Main) {
             try {
                 renderOverlay(context, title, text)

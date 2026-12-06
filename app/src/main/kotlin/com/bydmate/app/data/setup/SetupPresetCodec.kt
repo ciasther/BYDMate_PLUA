@@ -627,6 +627,7 @@ private object SetupFieldValidators {
             RouteNavigatorUris.DGIS,
             RouteNavigatorUris.MAPS,
             RouteNavigatorUris.WAZE,
+            RouteNavigatorUris.GMAPS,
         )
         val voiceLanguages = VoiceLanguage.entries.map { it.code }.toSet()
         val personas = AgentPersona.entries.map { it.id }.toSet()

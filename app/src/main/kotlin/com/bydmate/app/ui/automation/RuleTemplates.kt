@@ -8,12 +8,29 @@ import com.bydmate.app.data.local.entity.TriggerDef
 import com.bydmate.app.data.telegram.ReportField
 import com.bydmate.app.data.telegram.TELEGRAM_REPORT_KIND
 
-private fun tName(lang: String, zh: String, en: String, ru: String): String =
-    when (lang) { "zh" -> zh; "ru", "be" -> ru; else -> en }
+/** [names] in order: zh, en, ru, pl, uk. */
+private fun tName(lang: String, vararg names: String): String =
+    when (lang) { "zh" -> names[0]; "ru", "be" -> names[2]; "pl" -> names[3]; "uk" -> names[4]; else -> names[1] }
+
+private fun tempBelowZero(lang: String) = tName(
+    lang, "车外温度 < 0°C", "Outside Temp < 0°C", "Темп. снаружи < 0°C",
+    "Temp. zewn. < 0°C", "Темп. надворі < 0°C",
+)
+
+private fun startupTrigger(lang: String) = serviceStartTrigger(tName(
+    lang, "BYDMate 启动", "BYDMate startup", "Запуск BYDMate", "Uruchomienie BYDMate", "Запуск BYDMate",
+))
+
+private fun autoAc(lang: String) = ActionDef(
+    "自动空调", tName(lang, "自动空调", "Auto AC", "Авто AC", "Klimatyzacja auto", "Авто клімат"),
+)
 
 /** Disabled power-off wiper rule of 4.8: also added once to installs made before it. */
 internal fun powerOffWiperTemplate(lang: String): RuleEntity = RuleEntity(
-    name = tName(lang, "熄火抬起雨刮", "Wipers up at power-off", "Дворники при выключении"),
+    name = tName(
+        lang, "熄火抬起雨刮", "Wipers up at power-off", "Дворники при выключении",
+        "Wycieraczki w górę po wyłączeniu", "Двірники вгору при вимкненні",
+    ),
     enabled = false,
     triggerLogic = "AND",
     triggers = TriggerDef.listToJson(listOf(
@@ -22,18 +39,21 @@ internal fun powerOffWiperTemplate(lang: String): RuleEntity = RuleEntity(
             chineseName = "熄火",
             operator = "==",
             value = "true",
-            displayName = tName(lang, "车辆熄火", "Car switches off", "Машина выключается"),
+            displayName = tName(
+                lang, "车辆熄火", "Car switches off", "Машина выключается",
+                "Samochód się wyłącza", "Авто вимикається",
+            ),
             kind = PowerOffWiperRule.KIND,
         ),
-        TriggerDef(
-            "ExtTemp", "车外温度", "<", "0",
-            tName(lang, "车外温度 < 0°C", "Outside Temp < 0°C", "Темп. снаружи < 0°C"),
-        ),
+        TriggerDef("ExtTemp", "车外温度", "<", "0", tempBelowZero(lang)),
     )),
     actions = ActionDef.listToJson(listOf(
         ActionDef(
             PowerOffWiperRule.ACTION,
-            tName(lang, "雨刮：维修位置", "Wipers: service position", "Дворники: сервисное положение"),
+            tName(
+                lang, "雨刮：维修位置", "Wipers: service position", "Дворники: сервисное положение",
+                "Wycieraczki: pozycja serwisowa", "Двірники: сервісне положення",
+            ),
         )
     )),
     cooldownSeconds = 60,
@@ -44,116 +64,195 @@ internal fun powerOffWiperTemplate(lang: String): RuleEntity = RuleEntity(
 internal fun starterTemplates(lang: String): List<RuleEntity> {
     return listOf(
         RuleEntity(
-            name = tName(lang, "高速关窗", "Close windows on highway", "Закрыть окна на трассе"),
+            name = tName(
+                lang, "高速关窗", "Close windows on highway", "Закрыть окна на трассе",
+                "Zamknij okna na autostradzie", "Закрити вікна на трасі",
+            ),
             enabled = false,
             triggerLogic = "AND",
             triggers = TriggerDef.listToJson(listOf(
                 TriggerDef("Speed", "车速", ">", "100",
-                    tName(lang, "车速 > 100 km/h", "Speed > 100 km/h", "Скорость > 100 км/ч"))
+                    tName(lang, "车速 > 100 km/h", "Speed > 100 km/h", "Скорость > 100 км/ч",
+                        "Prędkość > 100 km/h", "Швидкість > 100 км/год"))
             )),
             actions = ActionDef.listToJson(listOf(
                 ActionDef("车窗关闭",
-                    tName(lang, "关闭所有车窗", "Close All Windows", "Закрыть все окна"))
+                    tName(lang, "关闭所有车窗", "Close All Windows", "Закрыть все окна",
+                        "Zamknij wszystkie okna", "Закрити всі вікна"))
             )),
             cooldownSeconds = 60
         ),
         RuleEntity(
-            name = tName(lang, "冬季启动", "Winter start", "Зимний старт"),
+            name = tName(lang, "冬季启动", "Winter start", "Зимний старт", "Zimowy start", "Зимовий старт"),
             enabled = false,
             triggerLogic = "AND",
             triggers = TriggerDef.listToJson(listOf(
-                TriggerDef("ExtTemp", "车外温度", "<", "0",
-                    tName(lang, "车外温度 < 0°C", "Outside Temp < 0°C", "Темп. снаружи < 0°C")),
-                serviceStartTrigger(tName(lang, "BYDMate 启动", "BYDMate startup", "Запуск BYDMate"))
+                TriggerDef("ExtTemp", "车外温度", "<", "0", tempBelowZero(lang)),
+                startupTrigger(lang)
             )),
             actions = ActionDef.listToJson(listOf(
                 ActionDef("主驾座椅加热2档",
-                    tName(lang, "主驾座椅加热2档", "Driver Heat 2", "Подогрев водителя 2")),
+                    tName(lang, "主驾座椅加热2档", "Driver Heat 2", "Подогрев водителя 2",
+                        "Podgrzewanie kierowcy 2", "Підігрів водія 2")),
                 ActionDef("后视镜加热",
-                    tName(lang, "后视镜加热开", "Mirror Heat On", "Подогрев зеркал вкл"))
+                    tName(lang, "后视镜加热开", "Mirror Heat On", "Подогрев зеркал вкл",
+                        "Ogrzewanie lusterek wł.", "Підігрів дзеркал увімк."))
             )),
             cooldownSeconds = 600
         ),
         RuleEntity(
-            name = tName(lang, "低电量ECO", "ECO at low SOC", "Эко при низком заряде"),
+            name = tName(lang, "低电量ECO", "ECO at low SOC", "Эко при низком заряде",
+                "ECO przy niskim naładowaniu", "Еко при низькому заряді"),
             enabled = false,
             triggerLogic = "AND",
             triggers = TriggerDef.listToJson(listOf(
                 TriggerDef("SOC", "电量百分比", "<", "15", "SOC < 15%")
             )),
             actions = ActionDef.listToJson(listOf(
-                ActionDef("ECO模式", tName(lang, "ECO 模式", "ECO Mode", "ECO режим"))
+                ActionDef("ECO模式", tName(lang, "ECO 模式", "ECO Mode", "ECO режим", "Tryb ECO", "Режим ECO"))
             )),
             cooldownSeconds = 300
         ),
         RuleEntity(
-            name = tName(lang, "夏季制冷", "Summer cooling", "Летнее охлаждение"),
+            name = tName(lang, "夏季制冷", "Summer cooling", "Летнее охлаждение", "Letnie chłodzenie", "Літнє охолодження"),
             enabled = false,
             triggerLogic = "AND",
             triggers = TriggerDef.listToJson(listOf(
                 TriggerDef("InsideTemp", "车内温度", ">", "30",
-                    tName(lang, "车内温度 > 30°C", "Cabin Temp > 30°C", "Темп. салона > 30°C")),
-                serviceStartTrigger(tName(lang, "BYDMate 启动", "BYDMate startup", "Запуск BYDMate"))
+                    tName(lang, "车内温度 > 30°C", "Cabin Temp > 30°C", "Темп. салона > 30°C",
+                        "Temp. w kabinie > 30°C", "Темп. в салоні > 30°C")),
+                startupTrigger(lang)
             )),
             actions = ActionDef.listToJson(listOf(
                 ActionDef("主驾座椅通风1档",
-                    tName(lang, "主驾座椅通风1档", "Driver Vent 1", "Вентиляция водителя 1")),
-                ActionDef("自动空调",
-                    tName(lang, "自动空调", "Auto AC", "Авто AC"))
+                    tName(lang, "主驾座椅通风1档", "Driver Vent 1", "Вентиляция водителя 1",
+                        "Went. fotela kierowcy 1", "Вентиляція водія 1")),
+                autoAc(lang)
             )),
             cooldownSeconds = 600
         ),
         RuleEntity(
-            name = tName(lang, "行驶开遮阳帘", "Sunshade while driving", "Шторка при движении"),
+            name = tName(lang, "行驶开遮阳帘", "Sunshade while driving", "Шторка при движении",
+                "Roleta podczas jazdy", "Шторка під час руху"),
             enabled = false,
             triggerLogic = "AND",
             triggers = TriggerDef.listToJson(listOf(
                 TriggerDef("Gear", "档位", "==", "4",
-                    tName(lang, "档位 = D", "Gear = D", "Передача = D"))
+                    tName(lang, "档位 = D", "Gear = D", "Передача = D", "Bieg = D", "Передача = D"))
             )),
             actions = ActionDef.listToJson(listOf(
                 ActionDef("遮阳帘打开",
-                    tName(lang, "遮阳帘打开", "Sunshade Open", "Открыть шторку"))
+                    tName(lang, "遮阳帘打开", "Sunshade Open", "Открыть шторку", "Otwórz roletę", "Відкрити шторку"))
             )),
             cooldownSeconds = 600
         ),
         RuleEntity(
-            name = tName(lang, "充电时空调", "Climate while charging", "Климат при зарядке"),
+            name = tName(lang, "充电时空调", "Climate while charging", "Климат при зарядке",
+                "Klimatyzacja podczas ładowania", "Клімат під час заряджання"),
             enabled = false,
             triggerLogic = "AND",
             triggers = TriggerDef.listToJson(listOf(
                 TriggerDef("ChargingStatus", "充电状态", "==", "2",
-                    tName(lang, "充电状态 = 充电中", "Charging Status = Charging", "Зарядка = Начата")),
+                    tName(lang, "充电状态 = 充电中", "Charging Status = Charging", "Зарядка = Начата",
+                        "Ładowanie = w toku", "Заряджання = триває")),
                 TriggerDef("ExtTemp", "车外温度", "<", "5",
-                    tName(lang, "车外温度 < 5°C", "Outside Temp < 5°C", "Темп. снаружи < 5°C"))
+                    tName(lang, "车外温度 < 5°C", "Outside Temp < 5°C", "Темп. снаружи < 5°C",
+                        "Temp. zewn. < 5°C", "Темп. надворі < 5°C"))
             )),
             actions = ActionDef.listToJson(listOf(
-                ActionDef("自动空调",
-                    tName(lang, "自动空调", "Auto AC", "Авто AC")),
+                autoAc(lang),
                 ActionDef("主驾座椅加热1档",
-                    tName(lang, "主驾座椅加热1档", "Driver Heat 1", "Подогрев водителя 1"))
+                    tName(lang, "主驾座椅加热1档", "Driver Heat 1", "Подогрев водителя 1",
+                        "Podgrzewanie kierowcy 1", "Підігрів водія 1"))
             )),
             cooldownSeconds = 600
         ),
-    ) + telegramReportTemplates(lang) + powerOffWiperTemplate(lang)
+    ) + comfortTemplates(lang) + telegramReportTemplates(lang) + powerOffWiperTemplate(lang)
+}
+
+/**
+ * Comfort profiles: a widget button and a PL/UK spoken phrase start the same actions. No window or
+ * sunroof actions. The night profile is absent: the `screen` action only switches the backlight on or
+ * off, it cannot dim.
+ */
+internal fun comfortTemplates(lang: String): List<RuleEntity> {
+    fun action(command: String, zh: String, en: String, ru: String, pl: String, uk: String) =
+        ActionDef(command, tName(lang, zh, en, ru, pl, uk))
+    fun profile(name: String, button: Int, phrasePl: String, phraseUk: String, actions: List<ActionDef>) = RuleEntity(
+        name = name,
+        enabled = false,
+        triggerLogic = "OR",
+        triggers = TriggerDef.listToJson(listOf(
+            newButtonPressTrigger(button),
+            TriggerDef("Voice", "语音", "==", phrasePl, phrasePl, "voice"),
+            TriggerDef("Voice", "语音", "==", phraseUk, phraseUk, "voice"),
+        )),
+        actions = ActionDef.listToJson(actions),
+        cooldownSeconds = 60,
+    )
+    return listOf(
+        profile(
+            tName(lang, "冬季舒适", "Winter comfort", "Зимний комфорт", "Profil zimowy", "Зимовий профіль"),
+            1, "profil zimowy", "зимовий профіль",
+            listOf(
+                action("主驾座椅加热3档", "主驾座椅加热3档", "Driver Heat 3", "Подогрев водителя 3",
+                    "Podgrzewanie kierowcy 3", "Підігрів водія 3"),
+                action("副驾座椅加热3档", "副驾座椅加热3档", "Passenger Heat 3", "Подогрев пассажира 3",
+                    "Podgrzewanie pasażera 3", "Підігрів пасажира 3"),
+                action("方向盘加热", "方向盘加热", "Steering Heat On", "Подогрев руля вкл",
+                    "Ogrzewanie kierownicy wł.", "Підігрів керма увімк."),
+                autoAc(lang),
+                action("设置温度22", "温度 22°C", "Temperature 22°C", "Температура 22°C",
+                    "Temperatura 22°C", "Температура 22°C"),
+                action("后视镜加热", "后窗除霜开", "Rear Defrost On", "Обогрев заднего стекла вкл",
+                    "Odmrażanie tylnej szyby wł.", "Обігрів заднього скла увімк."),
+            ),
+        ),
+        profile(
+            tName(lang, "夏季舒适", "Summer comfort", "Летний комфорт", "Profil letni", "Літній профіль"),
+            2, "profil letni", "літній профіль",
+            listOf(
+                autoAc(lang),
+                action("设置温度21", "温度 21°C", "Temperature 21°C", "Температура 21°C",
+                    "Temperatura 21°C", "Температура 21°C"),
+                action("主驾座椅通风2档", "主驾座椅通风2档", "Driver Vent 2", "Вентиляция водителя 2",
+                    "Went. fotela kierowcy 2", "Вентиляція водія 2"),
+                action("副驾座椅通风2档", "副驾座椅通风2档", "Passenger Vent 2", "Вентиляция пассажира 2",
+                    "Went. fotela pasażera 2", "Вентиляція пасажира 2"),
+            ),
+        ),
+        profile(
+            tName(lang, "防雾", "Anti-fog", "Антизапотевание", "Przeciw parowaniu", "Проти запотівання"),
+            3, "przeciw parowaniu", "проти запотівання",
+            listOf(
+                action("除霜", "吹前挡风玻璃", "Blow on Windshield", "Обдув лобового стекла",
+                    "Nawiew na przednią szybę", "Обдув лобового скла"),
+                autoAc(lang),
+                action("外循环", "外循环", "Fresh Air", "Внешняя циркуляция",
+                    "Obieg zewnętrzny", "Зовнішня циркуляція"),
+                action("后视镜加热", "后窗除霜开", "Rear Defrost On", "Обогрев заднего стекла вкл",
+                    "Odmrażanie tylnej szyby wł.", "Обігрів заднього скла увімк."),
+            ),
+        ),
+    )
 }
 
 /** The two Telegram report rules of 3.19, disabled: also added once to installs made before it. */
 internal fun telegramReportTemplates(lang: String): List<RuleEntity> {
-    // A local six-language helper: the shared tName above only knows zh/en/ru and falls back to
-    // ru for be, en for pl/pt, which ends up in the sent report header (finding #4, 2026-09-27).
-    fun tName(zh: String, en: String, ru: String, be: String, pl: String, pt: String, es: String = en): String = when (lang) {
+    // Local helper with be/pt/es on top of the shared tName; uk defaults to en.
+    fun tName(zh: String, en: String, ru: String, be: String, pl: String, pt: String, es: String = en, uk: String = en): String = when (lang) {
         "zh" -> zh
         "ru" -> ru
         "be" -> be
         "pl" -> pl
         "pt" -> pt
         "es" -> es
+        "uk" -> uk
         else -> en
     }
     val reportName = tName(
         "Telegram 报告", "Telegram report", "Отчёт в Telegram",
-        "Справаздача ў Telegram", "Raport w Telegramie", "Relatório no Telegram", "Informe en Telegram",
+        "Справаздача ў Telegram", "Raport w Telegramie", "Relatório no Telegram", "Informe en Telegram", "Звіт у Telegram",
     )
     fun report(vararg fields: ReportField) = ActionDef(
         command = "",
@@ -165,13 +264,13 @@ internal fun telegramReportTemplates(lang: String): List<RuleEntity> {
         RuleEntity(
             name = tName(
                 "车在哪里", "Where the car is", "Где машина",
-                "Дзе машына", "Gdzie jest samochód", "Onde está o carro", "Dónde está el coche",
+                "Дзе машына", "Gdzie jest samochód", "Onde está o carro", "Dónde está el coche", "Де автомобіль",
             ),
             enabled = false,
             triggerLogic = "AND",
             triggers = TriggerDef.listToJson(listOf(
                 TriggerDef("Gear", "档位", "==", "1", tName(
-                    "档位 = P", "Gear = P", "Передача = P", "Перадача = P", "Bieg = P", "Marcha = P", "Marcha = P",
+                    "档位 = P", "Gear = P", "Передача = P", "Перадача = P", "Bieg = P", "Marcha = P", "Marcha = P", "Передача = P",
                 ))
             )),
             actions = ActionDef.listToJson(listOf(report(ReportField.LOCATION, ReportField.SOC, ReportField.RANGE))),
@@ -180,14 +279,14 @@ internal fun telegramReportTemplates(lang: String): List<RuleEntity> {
         RuleEntity(
             name = tName(
                 "启动时状态", "Status at start", "Статус при запуске",
-                "Стан пры запуску", "Stan przy uruchomieniu", "Status ao iniciar", "Estado al iniciar",
+                "Стан пры запуску", "Stan przy uruchomieniu", "Status ao iniciar", "Estado al iniciar", "Стан при запуску",
             ),
             enabled = false,
             triggerLogic = "AND",
             triggers = TriggerDef.listToJson(listOf(
                 serviceStartTrigger(tName(
                     "BYDMate 启动", "BYDMate startup", "Запуск BYDMate",
-                    "Запуск BYDMate", "Uruchomienie BYDMate", "Inicialização do BYDMate", "Inicio de BYDMate",
+                    "Запуск BYDMate", "Uruchomienie BYDMate", "Inicialização do BYDMate", "Inicio de BYDMate", "Запуск BYDMate",
                 ))
             )),
             actions = ActionDef.listToJson(listOf(report(ReportField.SOC, ReportField.RANGE, ReportField.TRIP))),

@@ -1,5 +1,6 @@
 package com.bydmate.app.cluster
 
+import com.bydmate.app.voice.PhoneSession
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -77,5 +78,32 @@ class SteeringWheelKeyDecisionVoiceTest {
         for (garbage in listOf(null, "", ",", "abc", "327,abc", "327,", "-5", "0")) {
             assertEquals("input=$garbage", emptySet<Int>(), voiceCompanionsFromCsv(garbage))
         }
+    }
+
+    // Under a phone session the voice key must never start the assistant.
+    @Test fun projection_hands_every_decision_to_the_projection_app() {
+        for (d in VoiceKeyDecision.entries) {
+            assertEquals("$d", VoiceKeyDecision.IGNORE, phoneVoiceDecision(d, PhoneSession.PROJECTION))
+        }
+    }
+    @Test fun call_never_triggers_but_keeps_swallowing_the_key() {
+        assertEquals(VoiceKeyDecision.CONSUME, phoneVoiceDecision(VoiceKeyDecision.TRIGGER, PhoneSession.CALL))
+        assertEquals(VoiceKeyDecision.CONSUME, phoneVoiceDecision(VoiceKeyDecision.CONSUME, PhoneSession.CALL))
+        assertEquals(VoiceKeyDecision.IGNORE, phoneVoiceDecision(VoiceKeyDecision.IGNORE, PhoneSession.CALL))
+    }
+    @Test fun no_phone_session_leaves_every_decision_untouched() {
+        for (d in VoiceKeyDecision.entries) assertEquals("$d", d, phoneVoiceDecision(d, null))
+    }
+    @Test fun a_call_cannot_turn_an_ignored_key_into_a_swallowed_one() {
+        for (code in listOf(351, 24, 5)) {
+            val base = voiceDecision(code, isDown = true, voiceEnabled = true, voiceKeyCode = 320)
+            assertEquals(VoiceKeyDecision.IGNORE, phoneVoiceDecision(base, PhoneSession.CALL))
+        }
+    }
+    @Test fun call_after_the_real_gate_turns_the_down_edge_into_consume_and_never_trigger() {
+        val down = phoneVoiceDecision(voiceDecision(320, true, true, 320), PhoneSession.CALL)
+        val up = phoneVoiceDecision(voiceDecision(320, false, true, 320), PhoneSession.CALL)
+        assertEquals(VoiceKeyDecision.CONSUME, down)
+        assertEquals(VoiceKeyDecision.CONSUME, up)
     }
 }

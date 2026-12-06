@@ -282,6 +282,9 @@ class SettingsViewModelConnectionsTest {
             voiceModelDownloads = voiceModelDownloads,
             continuousAsr = continuousAsr,
             ttsEngine = ttsEngine,
+            voiceLanguageSwitcher = com.bydmate.app.data.settings.VoiceLanguageSwitcher(
+                ctx, settingsRepo, voiceModelDownloads, ttsEngine, continuousAsr,
+            ),
             voiceSamples = mockk(relaxed = true),
             seatChannelStore = seatChannelStore,
             helperClient = helperClient,

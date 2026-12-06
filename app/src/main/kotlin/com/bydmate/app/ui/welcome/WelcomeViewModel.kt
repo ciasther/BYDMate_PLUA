@@ -9,7 +9,8 @@ import com.bydmate.app.data.autoservice.AdbOnDeviceClient
 import com.bydmate.app.data.local.HistoryImporter
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.data.repository.TripRepository
+import com.bydmate.app.data.settings.RegionalPreset
+import com.bydmate.app.data.settings.VoiceLanguageSwitcher
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.util.appLocalizedContext
 import com.bydmate.app.util.applyAppLanguage
@@ -38,6 +39,8 @@ data class WelcomeUiState(
     /** True when the user chose to open the assistant setup wizard right after Welcome. */
     val openAssistantSetup: Boolean = false,
     val adbCheck: AdbCheck = AdbCheck.NotChecked,
+    /** True once the regional set of the chosen language was applied. */
+    val regionApplied: Boolean = false,
 )
 
 /** State of the wizard's advisory ADB check. */
@@ -48,9 +51,9 @@ class WelcomeViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val settingsRepository: SettingsRepository,
     private val localePreferences: LocalePreferences,
-    private val tripRepository: TripRepository,
     private val historyImporter: HistoryImporter,
     private val adbClient: AdbOnDeviceClient,
+    private val voiceLanguageSwitcher: VoiceLanguageSwitcher,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -90,12 +93,29 @@ class WelcomeViewModel @Inject constructor(
         applyAppLanguage(appContext, localePreferences, lang)
         _uiState.update { state ->
             if (state.currencyTouched) {
-                state.copy(language = lang)
+                state.copy(language = lang, regionApplied = false)
             } else {
                 // Follow the language until the user picks a currency: Chinese implies CNY
                 val currency = findCurrency(currencyForLanguage(lang))
-                state.copy(language = lang, currency = currency.code, currencySymbol = currency.symbol)
+                state.copy(
+                    language = lang, currency = currency.code, currencySymbol = currency.symbol,
+                    regionApplied = false,
+                )
             }
+        }
+    }
+
+    /** Currency (kept for the Save step), units and assistant language of the chosen language's region. */
+    fun applyRegionalPreset() {
+        val preset = RegionalPreset.forLanguage(_uiState.value.language) ?: return
+        setCurrency(preset.currency)
+        _uiState.update { it.copy(regionApplied = true) }
+        viewModelScope.launch {
+            settingsRepository.setStrings(mapOf(
+                SettingsRepository.KEY_UNITS to SettingsRepository.DEFAULT_UNITS,
+                SettingsRepository.KEY_PRESSURE_UNIT to SettingsRepository.DEFAULT_PRESSURE_UNIT,
+            ))
+            voiceLanguageSwitcher.switch(preset.voiceLanguage.code)
         }
     }
 
@@ -113,8 +133,8 @@ class WelcomeViewModel @Inject constructor(
         }
     }
 
-    fun nextStep() = _uiState.update { it.copy(step = (it.step + 1).coerceAtMost(TOTAL_STEPS)) }
-    fun prevStep() = _uiState.update { it.copy(step = (it.step - 1).coerceAtLeast(1)) }
+    /** Moves the wizard by [delta] steps, clamped to 1..[TOTAL_STEPS]. */
+    fun moveStep(delta: Int) = _uiState.update { it.copy(step = (it.step.toLong() + delta).coerceIn(1L, TOTAL_STEPS.toLong()).toInt()) }
 
     fun startBydMate(openAssistantSetup: Boolean = false) {
         if (_uiState.value.isLoading) return
@@ -135,8 +155,7 @@ class WelcomeViewModel @Inject constructor(
             settingsRepository.setString(SettingsRepository.KEY_DC_TARIFF, state.dcTariff)
 
             // Detect upgrade vs fresh install
-            val tripCount = tripRepository.getTripCount()
-            val isUpgrade = tripCount > 0
+            val isUpgrade = historyImporter.hasTrips()
 
             _uiState.update {
                 it.copy(importStatus = if (isUpgrade)
@@ -171,7 +190,7 @@ class WelcomeViewModel @Inject constructor(
         private const val TAG = "Welcome"
 
         private fun currencyForLanguage(lang: String): String =
-            if (lang == "zh") "CNY" else SettingsRepository.DEFAULT_CURRENCY
+            if (lang == "zh") "CNY" else RegionalPreset.forLanguage(lang)?.currency ?: SettingsRepository.DEFAULT_CURRENCY
 
         private fun findCurrency(code: String): SettingsRepository.Currency =
             SettingsRepository.resolveCurrency(code)

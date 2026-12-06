@@ -1,6 +1,7 @@
 package com.bydmate.app.voice
 
 import com.bydmate.app.data.remote.diParsData
+import com.bydmate.app.data.vehicle.CommandTranslator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -18,6 +19,18 @@ class LocalVoicePlUkTest {
         for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) assertPackIsDispatchable(pack, knownCommands)
     }
 
+    /** The catalog, or what the real translator resolves: the dispatcher handles more than the catalog lists. */
+    private fun isDispatchable(command: String, known: Set<String>): Boolean =
+        command in known || CommandTranslator.resolveRearSeatHeat(command) != null ||
+            CommandTranslator.resolveSeat(command) != null || CommandTranslator.resolve(command).isNotEmpty()
+
+    @Test fun theDispatchOracleRejectsInventedCommands() {
+        for (bad in listOf("后左座椅加热9档", "完全胡编乱造", "", "主驾座椅加热99档")) {
+            assertTrue(bad, !isDispatchable(bad, emptySet()))
+        }
+        for (good in listOf("后左座椅加热2档", "主驾座椅加热4档")) assertTrue(good, isDispatchable(good, emptySet()))
+    }
+
     private fun assertPackIsDispatchable(pack: VoiceLangPack, knownCommands: Set<String>) {
         val dictionary = TestDictionaries.of(pack)
         assertEquals(emptyList<String>(), dictionary.conflicts())
@@ -26,7 +39,7 @@ class LocalVoicePlUkTest {
             assertEquals(phrase, result, dictionary.match(pack.words(phrase)))
             if (result is ParseResult.Command) {
                 result.commands.forEach { command ->
-                    org.junit.Assert.assertTrue(command, command in knownCommands)
+                    assertTrue(command, isDispatchable(command, knownCommands))
                 }
             }
             if (result is ParseResult.Ask) questions.add(result.question)
@@ -154,16 +167,25 @@ class LocalVoicePlUkTest {
         ))
     }
 
-    @Test fun plAndUkReachEverythingRuReachesExceptMusic() {
+    @Test fun plAndUkReachEverythingRuReaches() {
         val ru = Parity.ru
         assertTrue(ru.isNotEmpty())
         assertEquals("PL missing", emptySet<String>(), ru - Parity.pl)
         assertEquals("UK missing", emptySet<String>(), ru - Parity.uk)
     }
 
-    @Test fun musicIsNeverReachableInPlOrUk() {
+    @Test fun plAndUkReachExactlyTheSameOutputs() {
+        assertEquals("only PL", emptySet<String>(), Parity.pl - Parity.uk)
+        assertEquals("only UK", emptySet<String>(), Parity.uk - Parity.pl)
+    }
+
+    @Test fun plAndUkHaveMusicAndMediaKeys() {
         for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) {
-            assertTrue(pack.name, TestDictionaries.of(pack).phrases().none { it.second == ParseResult.Music })
+            val results = TestDictionaries.of(pack).phrases().map { it.second }.toSet()
+            assertTrue(pack.name, ParseResult.Music in results)
+            for (key in listOf("next", "prev", "pause", "play")) {
+                assertTrue("${pack.name} $key", ParseResult.Media(key) in results)
+            }
         }
     }
 
@@ -393,7 +415,9 @@ private fun outputs(dictionary: VoiceDictionary): Set<String> {
             is ParseResult.Navigate -> out.add("nav:${r.shortcut}:${r.go}")
             is ParseResult.Ask -> out.add("ask:${r.question}")
             ParseResult.OpenNavigator -> out.add("openNavigator")
-            ParseResult.Music -> Unit
+            ParseResult.Music -> out.add("music")
+            is ParseResult.Media -> out.add("media:${r.key}")
+            is ParseResult.NavigateSearch, is ParseResult.PlayMusic, is ParseResult.YouTube -> out.add("tail:${r::class.simpleName}")
             ParseResult.Unrecognized -> out.add("unrecognized")
         }
     }

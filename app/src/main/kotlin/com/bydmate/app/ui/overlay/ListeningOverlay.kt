@@ -50,6 +50,8 @@ import com.bydmate.app.ui.theme.TextMuted
 import com.bydmate.app.ui.theme.TextPrimary
 import com.bydmate.app.ui.theme.WithAppFontScale
 import com.bydmate.app.util.appLocalizedContext
+import com.bydmate.app.voice.AndroidPhoneSessionGuard
+import com.bydmate.app.voice.PhoneSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
@@ -184,6 +186,7 @@ object ListeningOverlay {
     /** No-op if already shown -- a continuous session must never stack a second window. */
     suspend fun show(context: Context, initial: String) {
         if (active != null) return // cheap fast path; not authoritative, see recheck below
+        if (AndroidPhoneSessionGuard(context).current() == PhoneSession.PROJECTION) return
         if (!permissionCheck(context)) {
             Log.w(TAG, "SYSTEM_ALERT_WINDOW not granted -- cannot show overlay")
             return

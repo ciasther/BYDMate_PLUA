@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_region_title">区域设置：波兰 / 乌克兰</string>
+    <string name="plua_region_desc">设置：货币 PLN 或 UAH，单位为公里和 bar，语音助手语言为波兰语或乌克兰语。不会更改车辆语言或时区。</string>
+    <string name="plua_region_button">应用区域设置</string>
+    <string name="plua_region_applied">已应用：货币、公里、bar、助手语言。</string>
+</resources>

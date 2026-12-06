@@ -8,7 +8,6 @@ import com.bydmate.app.data.local.HistoryImporter
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.dao.FakeSettingsDao
 import com.bydmate.app.data.repository.SettingsRepository
-import com.bydmate.app.data.repository.TripRepository
 import com.bydmate.app.ui.widget.WidgetController
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -24,6 +23,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -38,7 +39,6 @@ class WelcomeViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val settingsRepository: SettingsRepository = mockk(relaxed = true)
-    private val tripRepository: TripRepository = mockk(relaxed = true)
     private val historyImporter: HistoryImporter = mockk(relaxed = true)
     private val adbClient: AdbOnDeviceClient = mockk(relaxed = true)
     private val productionRelocale = WidgetController.splitOverlayRelocaleAction
@@ -53,7 +53,7 @@ class WelcomeViewModelTest {
         ctx = ApplicationProvider.getApplicationContext()
         localePreferences = LocalePreferences(ctx)
         localePreferences.setLanguage("en")
-        coEvery { tripRepository.getTripCount() } returns 0
+        coEvery { historyImporter.hasTrips() } returns false
     }
 
     @After
@@ -63,17 +63,52 @@ class WelcomeViewModelTest {
     }
 
     private fun viewModel(repo: SettingsRepository = settingsRepository) =
-        WelcomeViewModel(ctx, repo, localePreferences, tripRepository, historyImporter, adbClient)
+        WelcomeViewModel(
+            ctx, repo, localePreferences, historyImporter, adbClient, switcher(repo),
+        )
+
+    private fun switcher(repo: SettingsRepository): com.bydmate.app.data.settings.VoiceLanguageSwitcher {
+        val asr = mockk<com.bydmate.app.voice.ContinuousAsr>(relaxed = true)
+        val downloads = com.bydmate.app.voice.VoiceModelDownloads(
+            tts = mockk(relaxed = true),
+            gigaAm = mockk(relaxed = true),
+            ruStressMarker = com.bydmate.app.voice.RuStressMarker { null },
+            continuousAsr = asr,
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob()),
+        )
+        return com.bydmate.app.data.settings.VoiceLanguageSwitcher(ctx, repo, downloads, mockk(relaxed = true), asr)
+    }
 
     @Test
     fun `steps start at 1, stop at TOTAL_STEPS and never go below 1`() {
         val vm = viewModel()
         assertEquals(1, vm.uiState.value.step)
-        vm.prevStep()
+        vm.moveStep(-1)
         assertEquals(1, vm.uiState.value.step)
-        repeat(WelcomeViewModel.TOTAL_STEPS + 2) { vm.nextStep() }
+        repeat(WelcomeViewModel.TOTAL_STEPS + 2) { vm.moveStep(1) }
         assertEquals(4, vm.uiState.value.step)
-        repeat(WelcomeViewModel.TOTAL_STEPS + 2) { vm.prevStep() }
+        repeat(WelcomeViewModel.TOTAL_STEPS + 2) { vm.moveStep(-1) }
+        assertEquals(1, vm.uiState.value.step)
+    }
+
+    @Test
+    fun `moveStep clamps to the first and last step for any delta`() {
+        val vm = viewModel()
+        vm.moveStep(0)
+        assertEquals(1, vm.uiState.value.step)
+        vm.moveStep(-1)
+        assertEquals(1, vm.uiState.value.step)
+        vm.moveStep(-1_000)
+        assertEquals(1, vm.uiState.value.step)
+        vm.moveStep(2)
+        assertEquals(3, vm.uiState.value.step)
+        vm.moveStep(0)
+        assertEquals(3, vm.uiState.value.step)
+        vm.moveStep(1_000)
+        assertEquals(WelcomeViewModel.TOTAL_STEPS, vm.uiState.value.step)
+        vm.moveStep(Int.MAX_VALUE)
+        assertEquals(WelcomeViewModel.TOTAL_STEPS, vm.uiState.value.step)
+        vm.moveStep(Int.MIN_VALUE)
         assertEquals(1, vm.uiState.value.step)
     }
 
@@ -81,11 +116,11 @@ class WelcomeViewModelTest {
     fun `wizard has four steps and the ADB step sits between tariffs and autostart`() {
         assertEquals(4, WelcomeViewModel.TOTAL_STEPS)
         val vm = viewModel()
-        repeat(2) { vm.nextStep() }
+        repeat(2) { vm.moveStep(1) }
         assertEquals(3, vm.uiState.value.step)
-        vm.nextStep()
+        vm.moveStep(1)
         assertEquals(4, vm.uiState.value.step)
-        vm.prevStep()
+        vm.moveStep(-1)
         assertEquals(3, vm.uiState.value.step)
     }
 
@@ -236,5 +271,176 @@ class WelcomeViewModelTest {
         vm.setCustomCurrency("  ")
 
         assertEquals(before, vm.uiState.value)
+    }
+
+    // --- Regional preset (pl / uk) ---
+
+    private val voicePrefs get() = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
+
+    private fun realRepo(dao: FakeSettingsDao = FakeSettingsDao()) = SettingsRepository(dao, localePreferences)
+
+    @Test
+    fun `Polish preset sets PLN, km, bar and the Polish assistant`() = runTest(testDispatcher) {
+        val dao = FakeSettingsDao(mapOf(
+            SettingsRepository.KEY_UNITS to "miles", SettingsRepository.KEY_PRESSURE_UNIT to "psi",
+        ))
+        val vm = viewModel(realRepo(dao))
+        vm.setLanguage("pl")
+
+        vm.applyRegionalPreset()
+        advanceUntilIdle()
+
+        assertEquals("PLN", vm.uiState.value.currency)
+        assertEquals("zł", vm.uiState.value.currencySymbol)
+        assertTrue(vm.uiState.value.regionApplied)
+        assertEquals("km", dao.map[SettingsRepository.KEY_UNITS])
+        assertEquals("bar", dao.map[SettingsRepository.KEY_PRESSURE_UNIT])
+        assertEquals("pl", voicePrefs.getString("voice_language", null))
+    }
+
+    @Test
+    fun `Ukrainian preset sets UAH, km, bar and the Ukrainian assistant`() = runTest(testDispatcher) {
+        val dao = FakeSettingsDao(mapOf(SettingsRepository.KEY_UNITS to "miles"))
+        val vm = viewModel(realRepo(dao))
+        vm.setLanguage("uk")
+
+        vm.applyRegionalPreset()
+        advanceUntilIdle()
+
+        assertEquals("UAH", vm.uiState.value.currency)
+        assertEquals("₴", vm.uiState.value.currencySymbol)
+        assertEquals("km", dao.map[SettingsRepository.KEY_UNITS])
+        assertEquals("bar", dao.map[SettingsRepository.KEY_PRESSURE_UNIT])
+        assertEquals("uk", voicePrefs.getString("voice_language", null))
+    }
+
+    @Test
+    fun `Polish preset switches a previously enabled agent off through the switcher`() = runTest(testDispatcher) {
+        val dao = FakeSettingsDao(mapOf(SettingsRepository.KEY_AGENT_ENABLED to "true"))
+        voicePrefs.edit().clear().putString("voice_language", "ru")
+            .putBoolean(com.bydmate.app.data.settings.VoiceLanguageSwitcher.PREF_AGENT_ON_FOR_LANGUAGE, true).commit()
+        val vm = viewModel(realRepo(dao))
+        vm.setLanguage("pl")
+
+        vm.applyRegionalPreset()
+        advanceUntilIdle()
+
+        assertEquals("false", dao.map[SettingsRepository.KEY_AGENT_ENABLED])
+        assertFalse(voicePrefs.contains(com.bydmate.app.data.settings.VoiceLanguageSwitcher.PREF_AGENT_ON_FOR_LANGUAGE))
+        assertEquals("pl", voicePrefs.getString("voice_language", null))
+    }
+
+    @Test
+    fun `the preset currency is what the Save step stores`() = runTest(testDispatcher) {
+        val dao = FakeSettingsDao()
+        val vm = viewModel(realRepo(dao))
+        vm.setLanguage("uk")
+        vm.applyRegionalPreset()
+        advanceUntilIdle()
+
+        vm.startBydMate()
+        advanceUntilIdle()
+
+        assertEquals("UAH", dao.map[SettingsRepository.KEY_CURRENCY])
+    }
+
+    @Test
+    fun `any other language has no preset and nothing is written`() = runTest(testDispatcher) {
+        for (lang in listOf("ru", "en", "zh", "be", "es", "pt", "PL", "pl-PL")) {
+            val dao = FakeSettingsDao(mapOf(SettingsRepository.KEY_UNITS to "miles"))
+            voicePrefs.edit().clear().commit()
+            val vm = viewModel(realRepo(dao))
+            vm.setLanguage(lang)
+            val before = vm.uiState.value
+
+            vm.applyRegionalPreset()
+            advanceUntilIdle()
+
+            assertEquals("[$lang] state", before, vm.uiState.value)
+            assertFalse("[$lang] regionApplied", vm.uiState.value.regionApplied)
+            assertEquals("[$lang] settings", mapOf(SettingsRepository.KEY_UNITS to "miles"), dao.map)
+            assertNull("[$lang] voice language", voicePrefs.getString("voice_language", null))
+        }
+    }
+
+    @Test
+    fun `applying the preset twice changes nothing the second time`() = runTest(testDispatcher) {
+        val dao = FakeSettingsDao()
+        val vm = viewModel(realRepo(dao))
+        vm.setLanguage("pl")
+        vm.applyRegionalPreset()
+        advanceUntilIdle()
+        val stateAfterFirst = vm.uiState.value
+        val storedAfterFirst = dao.map.toMap()
+        val voiceAfterFirst = voicePrefs.all.toMap()
+
+        vm.applyRegionalPreset()
+        advanceUntilIdle()
+
+        assertEquals(stateAfterFirst, vm.uiState.value)
+        assertEquals(storedAfterFirst, dao.map)
+        assertEquals(voiceAfterFirst, voicePrefs.all)
+    }
+
+    @Test
+    fun `changing the language withdraws the applied mark and the new region applies its own values`() = runTest(testDispatcher) {
+        val dao = FakeSettingsDao()
+        val vm = viewModel(realRepo(dao))
+        vm.setLanguage("pl")
+        vm.applyRegionalPreset()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.regionApplied)
+
+        vm.setLanguage("uk")
+        assertFalse(vm.uiState.value.regionApplied)
+        vm.applyRegionalPreset()
+        advanceUntilIdle()
+
+        assertEquals("UAH", vm.uiState.value.currency)
+        assertEquals("uk", voicePrefs.getString("voice_language", null))
+        assertTrue(vm.uiState.value.regionApplied)
+
+        vm.setLanguage("en")
+        assertFalse(vm.uiState.value.regionApplied)
+        vm.applyRegionalPreset()
+        advanceUntilIdle()
+        assertEquals("the English language keeps what the Ukrainian preset wrote", "uk", voicePrefs.getString("voice_language", null))
+        assertFalse(vm.uiState.value.regionApplied)
+    }
+
+    @Test
+    fun `the preset overrides a currency the user picked before`() = runTest(testDispatcher) {
+        val vm = viewModel(realRepo())
+        vm.setCurrency("USD")
+        vm.setLanguage("pl")
+        assertEquals("USD", vm.uiState.value.currency)
+
+        vm.applyRegionalPreset()
+        advanceUntilIdle()
+
+        assertEquals("PLN", vm.uiState.value.currency)
+    }
+
+    @Test
+    fun `wizard currency follows Polish and Ukrainian until the user picks one`() {
+        val vm = viewModel()
+        vm.setLanguage("pl")
+        assertEquals("PLN", vm.uiState.value.currency)
+        vm.setLanguage("uk")
+        assertEquals("UAH", vm.uiState.value.currency)
+        vm.setLanguage("zh")
+        assertEquals("CNY", vm.uiState.value.currency)
+        vm.setLanguage("en")
+        assertEquals(SettingsRepository.DEFAULT_CURRENCY, vm.uiState.value.currency)
+        vm.setLanguage("ru")
+        assertEquals(SettingsRepository.DEFAULT_CURRENCY, vm.uiState.value.currency)
+    }
+
+    @Test
+    fun `initial currency follows a stored Polish or Ukrainian language`() {
+        localePreferences.setLanguage("pl")
+        assertEquals("PLN", viewModel().uiState.value.currency)
+        localePreferences.setLanguage("uk")
+        assertEquals("UAH", viewModel().uiState.value.currency)
     }
 }

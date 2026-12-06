@@ -30,6 +30,7 @@ import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import java.io.File
 import javax.inject.Named
+import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
@@ -259,10 +260,16 @@ object VoiceModule {
     fun provideVoiceEarcon() = VoiceEarcon()
 
     @Provides @Singleton
-    fun provideVoiceGate(@ApplicationContext ctx: Context): VoiceGate = object : VoiceGate {
-        override fun isEnabled(): Boolean =
+    fun provideVoiceGate(
+        @ApplicationContext ctx: Context,
+        controller: Provider<VoiceController>,
+    ): VoiceGate = object : VoiceGate {
+        private val phone = AndroidPhoneSessionGuard(ctx).also { it.onCallStarted { controller.get().endSessionForCall() } }
+        override fun isEnabled(): Boolean = masterEnabled() && phone.current() == null
+        override fun masterEnabled(): Boolean =
             ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getBoolean("voice_enabled", false)
+        override fun phoneSession(): PhoneSession? = phone.current()
         override fun vehicleSnapshot(): DiParsData? = TrackingService.lastData.value
         override fun snapshotAgeMs(): Long? =
             TrackingService.lastDataAtMs.takeIf { it > 0L }?.let { System.currentTimeMillis() - it }

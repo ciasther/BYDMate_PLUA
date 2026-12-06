@@ -180,6 +180,29 @@ class SetupPresetPreviewGuardsTest {
         assertTrue("Expected Ok for bracket-heavy preset name, got $parsed", parsed is SetupPresetParseResult.Ok)
     }
 
+    @Test fun `preview skips gmaps while Google Maps is missing and accepts it once installed`() {
+        val preset = SetupPreset("Nav", mapOf(SetupField.SYSTEM_ROUTE_NAVIGATOR to SetupValue.Str("gmaps")))
+        val current = mapOf(SetupField.SYSTEM_ROUTE_NAVIGATOR to SetupValue.Str("yandex"))
+
+        val missing = SetupPresetCodec.preview(
+            preset, current, SetupEnvironment(isPackageInstalled = { it == "com.waze" }),
+        )
+        assertTrue(SetupField.SYSTEM_ROUTE_NAVIGATOR in missing.skippedFields)
+        assertTrue(missing.applicableChanges.isEmpty())
+        assertTrue(
+            SetupWarning.MissingPackage(SetupField.SYSTEM_ROUTE_NAVIGATOR, "com.google.android.apps.maps") in missing.warnings,
+        )
+
+        val present = SetupPresetCodec.preview(
+            preset, current, SetupEnvironment(isPackageInstalled = { it == "com.google.android.apps.maps" }),
+        )
+        assertFalse(SetupField.SYSTEM_ROUTE_NAVIGATOR in present.skippedFields)
+        assertEquals(
+            listOf(SetupChange(SetupField.SYSTEM_ROUTE_NAVIGATOR, SetupValue.Str("yandex"), SetupValue.Str("gmaps"))),
+            present.applicableChanges,
+        )
+    }
+
     @Test fun `preview accepts yandex navigator when only rustore package is installed`() {
         val preset = SetupPreset("Nav", mapOf(SetupField.SYSTEM_ROUTE_NAVIGATOR to SetupValue.Str("yandex")))
         val current = mapOf(SetupField.SYSTEM_ROUTE_NAVIGATOR to SetupValue.Str("dgis"))

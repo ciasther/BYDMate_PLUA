@@ -1,5 +1,8 @@
 package com.bydmate.app.voice
 
+import com.bydmate.app.data.automation.MusicApps
+import com.bydmate.app.data.automation.RouteNavigatorUris
+
 /**
  * Language-specific offline command pack: normalization, number words, fillers, compound joiners,
  * and the built-in command table resource. Only languages with an offline table have a pack;
@@ -79,8 +82,32 @@ enum class VoiceLangPack(
             else -> emptySet()
         }
 
+    /** Prefixes of the free-text commands ([VoiceTailCommands]); null where there are none. */
+    internal val tail: TailRules?
+        get() = when (this) {
+            PL -> PL_TAIL
+            UK -> UK_TAIL
+            else -> null
+        }
+
     internal fun suggestionQuestion(phrase: String): String =
         if (this == UK) "Ви мали на увазі: $phrase?" else "Czy chodziło o: $phrase?"
+
+    internal fun numberQuestion(slot: NumberSlot): String = when {
+        this == UK && slot == NumberSlot.TEMP -> "На скільки градусів?"
+        this == UK -> "Яка потужність, від 1 до 7?"
+        slot == NumberSlot.TEMP -> "Na ile stopni?"
+        else -> "Jaka siła, od 1 do 7?"
+    }
+
+    /** [app]: a RouteNavigatorUris or MusicApps value, or "youtube"; said when it is not installed. */
+    internal fun appNotInstalled(app: String): String {
+        val name = APP_NAMES.getValue(app)
+        return if (this == UK) "$name не встановлено." else "Aplikacja $name nie jest zainstalowana."
+    }
+
+    internal val chooseMusicApp: String
+        get() = if (this == UK) "Оберіть музичний застосунок у налаштуваннях." else "Wybierz aplikację muzyczną w ustawieniach."
 
     internal val declined: String get() = if (this == UK) "Гаразд." else "Dobrze."
 
@@ -88,6 +115,13 @@ enum class VoiceLangPack(
         fun of(language: VoiceLanguage): VoiceLangPack? = entries.firstOrNull { it.language == language }
     }
 }
+
+private val APP_NAMES: Map<String, String> = mapOf(
+    RouteNavigatorUris.YANDEX to "Yandex Navigator", RouteNavigatorUris.DGIS to "2GIS",
+    RouteNavigatorUris.MAPS to "Yandex Maps", RouteNavigatorUris.WAZE to "Waze",
+    RouteNavigatorUris.GMAPS to "Google Maps", MusicApps.SPOTIFY to "Spotify",
+    MusicApps.YTMUSIC to "YouTube Music", MusicApps.YANDEX to "Yandex Music", "youtube" to "YouTube",
+)
 
 private val PL_YES: Set<String> =
     "tak,tak tak,potwierdzam,zgadza się,dokładnie,no tak".split(',').map(VoiceText::fold).toSet()
@@ -141,10 +175,20 @@ private val EN_FILLER_SEQUENCES: List<List<String>> = listOf(
     listOf("id", "like", "to"),
 )
 
-private val PL_SINGLE_FILLERS: Set<String> = setOf("proszę", "poproszę", "dziękuję", "hej", "powiedz")
-private val PL_FILLER_SEQUENCES: List<List<String>> = listOf(listOf("powiedz", "mi"))
-private val UK_SINGLE_FILLERS: Set<String> = setOf("дякую", "скажи", "гей")
-private val UK_FILLER_SEQUENCES: List<List<String>> = listOf(listOf("будь", "ласка"), listOf("скажи", "мені"))
+// "mi" (PL) and "мені" / "зараз" (UK) stay out: existing phrases use them ("zimno mi", "мені холодно").
+private val PL_SINGLE_FILLERS: Set<String> = setOf(
+    "proszę", "poproszę", "dziękuję", "hej", "powiedz", "możesz", "mógłbyś", "bardzo", "no", "to", "weź",
+    "teraz", "słuchaj", "dobra", "okej",
+)
+private val PL_FILLER_SEQUENCES: List<List<String>> = listOf(
+    listOf("powiedz", "mi"), listOf("czy", "możesz"), listOf("czy", "mógłbyś"),
+)
+private val UK_SINGLE_FILLERS: Set<String> = setOf(
+    "дякую", "скажи", "гей", "прошу", "можеш", "ану", "ну", "слухай", "добре", "окей",
+)
+private val UK_FILLER_SEQUENCES: List<List<String>> = listOf(
+    listOf("будь", "ласка"), listOf("скажи", "мені"), listOf("чи", "можеш"),
+)
 
 private val PL_JOINERS: List<List<String>> = listOf(listOf("a", "także"), listOf("i"), listOf("oraz"))
 private val UK_JOINERS: List<List<String>> = listOf(listOf("а", "також"), listOf("і"), listOf("та"))

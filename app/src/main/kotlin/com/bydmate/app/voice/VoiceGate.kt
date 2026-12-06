@@ -7,7 +7,14 @@ import com.bydmate.app.data.remote.DiParsData
  *  (e.g. the >80 km/h window-open block). Injected so the orchestrator stays
  *  free of Context/service statics and is unit-testable. */
 interface VoiceGate {
+    /** Master switch and no phone session: false starts no session, opens no microphone. */
     fun isEnabled(): Boolean
+
+    /** The master switch alone; speech outside a session is gated by [phoneSession] instead. */
+    fun masterEnabled(): Boolean = isEnabled()
+
+    /** The call or projection in progress; null when none (default keeps plain fakes honest). */
+    fun phoneSession(): PhoneSession? = null
     fun vehicleSnapshot(): DiParsData?
 
     /** Age of [vehicleSnapshot] in milliseconds, or null when unknown (no snapshot yet).

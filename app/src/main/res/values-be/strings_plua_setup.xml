@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_region_title">Рэгіянальныя налады: Польшча / Украіна</string>
+    <string name="plua_region_desc">Задае: валюту PLN або UAH, адзінкі км і бар, мову галасавога асістэнта польскую або ўкраінскую. Не мяняе мову аўтамабіля і гадзінны пояс.</string>
+    <string name="plua_region_button">Прымяніць рэгіянальныя налады</string>
+    <string name="plua_region_applied">Ужыта: валюта, км, бар, мова асістэнта.</string>
+</resources>

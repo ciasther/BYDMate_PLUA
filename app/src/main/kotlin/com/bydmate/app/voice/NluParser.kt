@@ -15,6 +15,13 @@ sealed interface ParseResult {
     data class Ask(val question: VehicleQuestion) : ParseResult
     /** Yandex Music's personal mix, started like the agent's play_music with no query. */
     data object Music : ParseResult
+    /** A transport key for the playing media: [key] is play, pause, toggle, next or prev. */
+    data class Media(val key: String) : ParseResult
+    /** PL/UK free text after a known prefix ([VoiceTailCommands]): a map search, never Home/Work. */
+    data class NavigateSearch(val query: String) : ParseResult
+    /** [app]: the music app named in the phrase, null for the one chosen in settings. */
+    data class PlayMusic(val query: String, val app: String? = null) : ParseResult
+    data class YouTube(val query: String) : ParseResult
     /** A route to the driver's Home or Work ([shortcut] "home" / "work"), as the agent routes «домой». */
     data class Navigate(val shortcut: String, val go: Boolean = true) : ParseResult
     /** The navigator chosen for routes, launched like the agent's launch_app for «навигатор». */
@@ -101,6 +108,7 @@ object NluParser {
         val words = pack.words(text)
         if (words.isEmpty()) return ParseResult.Unrecognized
         val result = dict.match(words) ?: compound(words, dict, pack)
+            ?: VoiceTailCommands.parse(pack.tokens(text), pack, dict.vocabulary)
             ?: (if (fuzzy) dict.matchNear(words, pack.protectedWords) else null) ?: ParseResult.Unrecognized
         if (result is ParseResult.Unrecognized) Log.i(TAG, "no match: words=${words.joinToString(" ").take(80)}")
         return result

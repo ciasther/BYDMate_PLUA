@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_route_navigator_gmaps">Google Maps</string>
+    <string name="settings_online_required">Requer internet.</string>
+    <string name="settings_music_app_label">Aplicação de música</string>
+    <string name="settings_music_app_hint">Que aplicação toca música com um comando de voz</string>
+    <string name="settings_music_app_spotify">Spotify</string>
+    <string name="settings_music_app_ytmusic">YouTube Music</string>
+    <string name="settings_music_app_yandex">Yandex Music</string>
+    <string name="settings_music_app_active">Leitor atual</string>
+    <string name="dispatch_gmaps_fallback">O Google Maps não está instalado, foi aberto o Yandex Navigator</string>
+    <string name="dispatch_gmaps_no_home_work">O Google Maps não conhece o endereço de casa ou do trabalho: guarde no BYDMate um Local chamado «Casa» ou «Trabalho»</string>
+    <string name="dispatch_music_app_not_installed">A aplicação %1$s não está instalada</string>
+    <string name="automation_action_media_next">Multimédia: faixa seguinte</string>
+    <string name="automation_action_media_previous">Multimédia: faixa anterior</string>
+</resources>

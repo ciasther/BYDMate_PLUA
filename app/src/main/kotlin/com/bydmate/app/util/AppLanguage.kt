@@ -17,6 +17,7 @@ val APP_LANGUAGES: List<Pair<String, String>> = listOf(
     "pt" to "Português",
     "es" to "Español",
     "pl" to "Polski",
+    "uk" to "Українська",
     "be" to "Беларуская",
 )
 

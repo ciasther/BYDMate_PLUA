@@ -17,12 +17,20 @@ enum class VehicleQuestion(val id: String) {
     AC_TEMP("ac_temp"),
     FUEL_PERCENT("fuel_percent"),
     FUEL_RANGE("fuel_range"),
-    EV_RANGE("ev_range");
+    EV_RANGE("ev_range"),
+    TIRE_PRESSURE("tire_pressure"),
+    MILEAGE("mileage"),
+    BATTERY_TEMP("battery_temp"),
+    CHARGING("charging"),
+    ENERGY_KWH("energy_kwh"),
+    ALL_CLOSED("all_closed"),
+    WORK_MODE("work_mode");
 
     /** [rangeKm] is the estimate the dashboard shows: the snapshot itself holds no range. A
-     *  charge or a climate setpoint of 0 is a cold-start reading, not a value. */
+     *  charge or a climate setpoint of 0 is a cold-start reading, not a value. The status
+     *  questions are asked and answered in Polish and Ukrainian only. */
     fun answer(d: DiParsData?, rangeKm: Double?, language: VoiceLanguage = VoiceLanguage.RU): String? =
-        when (language) {
+        VehicleQuestionStatus.answer(this, d, language) ?: when (language) {
             VoiceLanguage.EN -> answerEn(d, rangeKm)
             VoiceLanguage.ES -> answerEs(d, rangeKm)
             VoiceLanguage.PL -> answerPl(d, rangeKm)
@@ -39,6 +47,7 @@ enum class VehicleQuestion(val id: String) {
         FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }
         FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }
         EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }
+        else -> null
     }
 
     private fun answerRu(d: DiParsData?, rangeKm: Double?): String? = value(d, rangeKm, false)?.let {
@@ -51,6 +60,7 @@ enum class VehicleQuestion(val id: String) {
             FUEL_PERCENT -> "Уровень топлива $it ${plural(it, "процент", "процента", "процентов")}."
             FUEL_RANGE -> "Запас хода на топливе $it км."
             EV_RANGE -> "Запас хода на батарее $it км."
+            else -> null
         }
     }
 
@@ -64,6 +74,7 @@ enum class VehicleQuestion(val id: String) {
             FUEL_PERCENT -> "Fuel level is $it percent."
             FUEL_RANGE -> "Fuel range is $it kilometers."
             EV_RANGE -> "Electric range is $it kilometers."
+            else -> null
         }
     }
 
@@ -77,6 +88,7 @@ enum class VehicleQuestion(val id: String) {
             FUEL_PERCENT -> "El combustible está al $it por ciento."
             FUEL_RANGE -> "La autonomía con combustible es de $it kilómetros."
             EV_RANGE -> "La autonomía eléctrica es de $it kilómetros."
+            else -> null
         }
     }
 
@@ -90,6 +102,7 @@ enum class VehicleQuestion(val id: String) {
             FUEL_PERCENT -> "Poziom paliwa to $it procent."
             FUEL_RANGE -> "Zasięg na paliwie wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}."
             EV_RANGE -> "Zasięg elektryczny wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}."
+            else -> null
         }
     }
 
@@ -103,24 +116,25 @@ enum class VehicleQuestion(val id: String) {
             FUEL_PERCENT -> "Рівень пального $it ${plural(it, "відсоток", "відсотки", "відсотків")}."
             FUEL_RANGE -> "Запас ходу на пальному $it ${plural(it, "кілометр", "кілометри", "кілометрів")}."
             EV_RANGE -> "Запас ходу на електриці $it ${plural(it, "кілометр", "кілометри", "кілометрів")}."
+            else -> null
         }
     }
 
     companion object {
-        private fun plPlural(n: Int, one: String, few: String, many: String): String = when {
+        internal fun plPlural(n: Int, one: String, few: String, many: String): String = when {
             n == 1 -> one
             n % 100 in 12..14 -> many
             n % 10 in 2..4 -> few
             else -> many
         }
 
-        private fun plDegrees(t: Int): String {
+        internal fun plDegrees(t: Int): String {
             val n = abs(t)
             val units = plPlural(n, "stopień", "stopnie", "stopni")
             return if (t < 0) "minus $n $units" else "$n $units"
         }
 
-        private fun ukDegrees(t: Int): String {
+        internal fun ukDegrees(t: Int): String {
             val n = abs(t)
             val units = plural(n, "градус", "градуси", "градусів")
             return if (t < 0) "мінус $n $units" else "$n $units"

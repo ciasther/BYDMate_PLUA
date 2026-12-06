@@ -1,6 +1,9 @@
 package com.bydmate.app.data.automation
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -103,5 +106,99 @@ class RouteNavigatorUrisTest {
             "waze://?q=%D0%BA%D0%B0%D1%84%D0%B5%20%D1%83%20%D0%B4%D0%BE%D0%BC%D0%B0",
             RouteNavigatorUris.search("waze", "кафе у дома"),
         )
+    }
+
+    private val gmapsPackage = "com.google.android.apps.maps"
+
+    @Test fun `gmaps is a valid selection with its own package and stays pinned`() {
+        assertEquals("gmaps", RouteNavigatorUris.normalize("gmaps"))
+        assertEquals("gmaps", RouteNavigatorChoice.chosen("gmaps"))
+        assertEquals(gmapsPackage, RouteNavigatorUris.packageOf("gmaps"))
+        assertTrue(RouteNavigatorChoice.isPinned("gmaps"))
+        assertEquals(listOf(gmapsPackage, "ru.yandex.yandexnavi"), RouteNavigatorUris.launchPackages("gmaps"))
+    }
+
+    @Test fun `near-miss values are not gmaps`() {
+        for (bad in listOf("GMAPS", "Gmaps", "google", "gmaps ", " gmaps", "google_maps", "")) {
+            assertEquals(bad, RouteNavigatorUris.YANDEX, RouteNavigatorUris.normalize(bad))
+            assertNull(bad, RouteNavigatorChoice.chosen(bad))
+            assertFalse(bad, RouteNavigatorChoice.isPinned(bad))
+        }
+        assertNull(RouteNavigatorChoice.chosen(null))
+    }
+
+    @Test fun `gmaps route and point links carry the coordinates as they are`() {
+        assertEquals("google.navigation:q=57.0,36.0", RouteNavigatorUris.route("gmaps", 57.0, 36.0))
+        assertEquals("google.navigation:q=-33.5,-70.6", RouteNavigatorUris.route("gmaps", -33.5, -70.6))
+        assertEquals("geo:55.75,37.62?q=55.75,37.62", RouteNavigatorUris.showPoint("gmaps", 55.75, 37.62, "Кафе"))
+        assertEquals(
+            RouteNavigatorUris.showPoint("gmaps", 55.75, 37.62, null),
+            RouteNavigatorUris.showPoint("gmaps", 55.75, 37.62, "Кафе & Co"),
+        )
+    }
+
+    @Test fun `gmaps search encodes spaces, separators, polish letters and cyrillic`() {
+        assertEquals("google.navigation:q=a%20b%26c%23d", RouteNavigatorUris.search("gmaps", "a b&c#d"))
+        assertEquals(
+            "google.navigation:q=%C5%BC%C3%B3%C5%82%C4%87",
+            RouteNavigatorUris.search("gmaps", "żółć"),
+        )
+        assertEquals(
+            "google.navigation:q=%D0%BA%D0%B0%D1%84%D0%B5",
+            RouteNavigatorUris.search("gmaps", "кафе"),
+        )
+        val nasty = "ul. Długa 5/7 & \"x\" #1 ?a=b 100%"
+        val encoded = RouteNavigatorUris.search("gmaps", nasty).removePrefix("google.navigation:q=")
+        assertFalse(encoded, encoded.any { it in " &#?=\"" })
+        assertEquals(nasty, android.net.Uri.decode(encoded))
+    }
+
+    @Test fun `local default is Waze, then Google Maps, then Yandex`() {
+        val waze = "com.waze"
+        assertEquals("waze", RouteNavigatorChoice.localDefault { true })
+        assertEquals("waze", RouteNavigatorChoice.localDefault { it == waze })
+        assertEquals("gmaps", RouteNavigatorChoice.localDefault { it == gmapsPackage })
+        assertEquals("yandex", RouteNavigatorChoice.localDefault { false })
+        assertEquals("yandex", RouteNavigatorChoice.localDefault { it == "ru.yandex.yandexnavi" || it == "ru.dublgis.dgismobile" })
+    }
+
+    @Test fun `a stored choice wins whatever the language and the installed apps`() {
+        for (localOnly in listOf(true, false)) {
+            for (stored in listOf(
+                RouteNavigatorUris.YANDEX, RouteNavigatorUris.DGIS, RouteNavigatorUris.MAPS,
+                RouteNavigatorUris.WAZE, RouteNavigatorUris.GMAPS,
+            )) {
+                assertEquals("$stored/$localOnly", stored, RouteNavigatorChoice.effective(stored, localOnly) { false })
+                assertEquals("$stored/$localOnly installed", stored, RouteNavigatorChoice.effective(stored, localOnly) { true })
+            }
+        }
+    }
+
+    @Test fun `no choice with a local-only language follows the installed apps`() {
+        assertEquals("waze", RouteNavigatorChoice.effective(null, true) { true })
+        assertEquals("waze", RouteNavigatorChoice.effective(null, true) { it == "com.waze" })
+        assertEquals("gmaps", RouteNavigatorChoice.effective(null, true) { it == gmapsPackage })
+        assertEquals("yandex", RouteNavigatorChoice.effective(null, true) { false })
+    }
+
+    @Test fun `no choice without a local-only language is Yandex even with Waze and Google Maps installed`() {
+        assertEquals("yandex", RouteNavigatorChoice.effective(null, false) { true })
+        assertEquals("yandex", RouteNavigatorChoice.effective(null, false) { it == "com.waze" })
+        assertEquals("yandex", RouteNavigatorChoice.effective("", false) { it == gmapsPackage })
+    }
+
+    @Test fun `an unknown stored value is no choice`() {
+        for (junk in listOf("", " ", "Waze", "WAZE", "google", "navitel", "gmaps ")) {
+            assertEquals("[$junk] local", "waze", RouteNavigatorChoice.effective(junk, true) { true })
+            assertEquals("[$junk] ru", "yandex", RouteNavigatorChoice.effective(junk, false) { true })
+        }
+    }
+
+    @Test fun `installed check asks for the package of the navigator`() {
+        assertTrue(RouteNavigatorChoice.isInstalled("gmaps") { it == gmapsPackage })
+        assertFalse(RouteNavigatorChoice.isInstalled("gmaps") { it == "com.waze" })
+        assertTrue(RouteNavigatorChoice.isInstalled("waze") { it == "com.waze" })
+        assertTrue(RouteNavigatorChoice.isInstalled("maps") { it == "ru.yandex.yandexmaps" })
+        assertFalse(RouteNavigatorChoice.isInstalled("maps") { it == "ru.yandex.yandexnavi" })
     }
 }

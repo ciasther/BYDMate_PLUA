@@ -30,6 +30,9 @@ class VoiceDictionary internal constructor(
             .singleOrNull()
     }
 
+    /** Every word the command keys are made of. */
+    internal val vocabulary: Set<String> by lazy { byKey.keys.flatMapTo(HashSet()) { it.split(' ') } }
+
     internal val keysByWordCount: Map<Int, List<String>> by lazy { byKey.keys.groupBy { k -> k.count { it == ' ' } + 1 } }
 
     /**
@@ -161,6 +164,10 @@ internal sealed interface CommandExpr {
         override fun resolve(values: Map<String, String>) = ParseResult.Music
     }
 
+    class Media(private val key: String) : CommandExpr {
+        override fun resolve(values: Map<String, String>) = ParseResult.Media(key)
+    }
+
     /** [go]: «поехали» starts the route; «маршрут» only builds it and leaves the start to the driver. */
     class Navigate(private val shortcut: String, private val go: Boolean) : CommandExpr {
         override fun resolve(values: Map<String, String>) = ParseResult.Navigate(fill(shortcut, values).single(), go)
@@ -175,6 +182,7 @@ internal sealed interface CommandExpr {
     }
 
     companion object {
+        private val MEDIA_KEYS = setOf("play", "pause", "toggle", "next", "prev")
         private val SLOT_REF = Regex("\\{([a-z0-9_]+)\\}")
 
         fun parse(text: String): CommandExpr = when {
@@ -182,6 +190,10 @@ internal sealed interface CommandExpr {
             text == "TEMP -1" -> Temp(-1)
             text == "MUSIC" -> Music
             text == "OPEN_NAVIGATOR" -> OpenNavigator
+            text.startsWith("MEDIA ") -> text.removePrefix("MEDIA ").trim().let { key ->
+                require(key in MEDIA_KEYS) { "unknown media key \"$key\" in \"$text\"" }
+                Media(key)
+            }
             text.startsWith("NAVIGATE ") -> Navigate(text.removePrefix("NAVIGATE ").trim(), go = true)
             text.startsWith("ROUTE ") -> Navigate(text.removePrefix("ROUTE ").trim(), go = false)
             text.startsWith("VOL ") -> Vol(text.removePrefix("VOL ").trim())

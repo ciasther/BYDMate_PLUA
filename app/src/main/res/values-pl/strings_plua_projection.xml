@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_projection_section_header">Projekcja telefonu (DiPlay, CarPlay)</string>
+    <string name="plua_projection_compat_label">Zgodność z projekcją telefonu</string>
+    <string name="plua_projection_compat_description">Podczas rozmowy lub projekcji telefonu asystent nie słucha, nie włącza mikrofonu i nie pokazuje okien. Podczas rozmowy automatyzacje nie mówią. Widżet chowa się nad aplikacją projekcji.</string>
+    <string name="plua_projection_yield_key_label">Oddaj klawisz głosu projekcji</string>
+    <string name="plua_projection_yield_key_description">Nad aplikacją projekcji klawisz głosu na kierownicy nie uruchamia asystenta i trafia do DiPlay lub CarPlay. Po wyłączeniu klawisz jest pochłaniany bez akcji.</string>
+    <string name="plua_projection_apps_label">Dodatkowe aplikacje projekcji</string>
+    <string name="plua_projection_apps_description">Wbudowane: com.shihab.diplay, com.byd.carplay.ui. Tu dodasz inne.</string>
+    <string name="plua_projection_unverified_hint">Działanie z DiPlay nie zostało sprawdzone w samochodzie.</string>
+    <string name="dispatch_voice_phone_call">trwa rozmowa, akcja pominięta</string>
+</resources>

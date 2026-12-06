@@ -185,7 +185,12 @@ class VoiceControllerSuggestionTest {
         return this
     }
 
-    private fun Rig.askedAgentAbout(text: String) = coVerify(exactly = 1) { agent.ask(text, any(), any()) }
+    /** The last utterance was refused locally: the short "not understood" was the last speech, nothing was
+     *  asked back and the cloud agent never saw it. */
+    private fun Rig.refusedLocally() {
+        assertEquals(language.notUnderstood to language, spoken.last())
+        coVerify(exactly = 0) { agent.ask(any(), any(), any()) }
+    }
 
     // --- the question itself ---
 
@@ -212,7 +217,7 @@ class VoiceControllerSuggestionTest {
         r.say(PL_MISS)
 
         assertTrue(r.questions.isEmpty())
-        r.askedAgentAbout(PL_MISS)
+        r.refusedLocally()
     }
 
     // --- the answer ---
@@ -225,7 +230,7 @@ class VoiceControllerSuggestionTest {
 
         r.say("tak")
         assertEquals(listOf(PL_CMD), r.dispatched.toList())
-        r.askedAgentAbout("tak")
+        r.refusedLocally()
     }
 
     @Test fun `every Polish and Ukrainian yes word confirms`() {
@@ -261,7 +266,7 @@ class VoiceControllerSuggestionTest {
             r.say(other)
             assertTrue(other, r.dispatched.isEmpty())
             assertTrue(other, r.spoken.none { it.first == "Dobrze." })
-            r.askedAgentAbout(other)
+            r.refusedLocally()
         }
     }
 
@@ -272,7 +277,7 @@ class VoiceControllerSuggestionTest {
 
         assertTrue(r.dispatched.isEmpty())
         assertEquals(1, r.questions.size)
-        r.askedAgentAbout("tak")
+        r.refusedLocally()
 
         r.say("tak")
         assertEquals(listOf(PL_CMD), r.dispatched.toList())
@@ -310,7 +315,7 @@ class VoiceControllerSuggestionTest {
         r.say("tak", capturedAtMs = null)
 
         assertTrue(r.dispatched.isEmpty())
-        r.askedAgentAbout("tak")
+        r.refusedLocally()
         r.say("tak")
         assertEquals(listOf(PL_CMD), r.dispatched.toList())
     }
@@ -328,14 +333,14 @@ class VoiceControllerSuggestionTest {
 
         r.say("tak")
         assertEquals(listOf("自动空调"), r.dispatched.toList())
-        r.askedAgentAbout("tak")
+        r.refusedLocally()
     }
 
     @Test fun `a second near miss in a row is not asked about but a later one is`() {
         val r = Rig(VoiceLanguage.PL).asked(PL_MISS)
         r.say("ustwa temperaturę na 23 stopnie")
         assertEquals(1, r.questions.size)
-        r.askedAgentAbout("ustwa temperaturę na 23 stopnie")
+        r.refusedLocally()
         assertEquals(VoiceLanguage.PL.notUnderstood, r.spoken.last().first)
 
         r.say("tak")
@@ -351,7 +356,7 @@ class VoiceControllerSuggestionTest {
 
         assertTrue(r.dispatched.isEmpty())
         assertTrue(r.questions.isEmpty())
-        r.askedAgentAbout("tak")
+        r.refusedLocally()
     }
 
     @Test fun `the echo of its own question is neither a command nor a yes`() {
@@ -370,7 +375,7 @@ class VoiceControllerSuggestionTest {
         late.now.addAndGet(15_001L)
         late.say("tak")
         assertTrue(late.dispatched.isEmpty())
-        late.askedAgentAbout("tak")
+        late.refusedLocally()
 
         val inTime = Rig(VoiceLanguage.PL).asked(PL_MISS)
         inTime.now.addAndGet(15_000L)
@@ -385,7 +390,7 @@ class VoiceControllerSuggestionTest {
         r.say("tak")
 
         assertTrue(r.dispatched.isEmpty())
-        r.askedAgentAbout("tak")
+        r.refusedLocally()
     }
 
     @Test fun `yes in a new session does nothing after the silence auto-stop`() {
@@ -395,7 +400,7 @@ class VoiceControllerSuggestionTest {
         r.say("так")
 
         assertTrue(r.dispatched.isEmpty())
-        r.askedAgentAbout("так")
+        r.refusedLocally()
     }
 
     @Test fun `changing the settings language between the question and the answer drops the proposal`() {
@@ -404,7 +409,7 @@ class VoiceControllerSuggestionTest {
         r.say("так")
 
         assertTrue(r.dispatched.isEmpty())
-        r.askedAgentAbout("так")
+        r.refusedLocally()
     }
 
     // --- the confirmed command passes the usual gates, evaluated when it runs ---

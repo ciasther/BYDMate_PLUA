@@ -48,6 +48,28 @@ class LevelFamilyTextTest {
         }
     }
 
+    // Ukrainian shares «Температура» and «Вентилятор» with Russian, so only the other families must differ.
+    @Test fun `Ukrainian has its own name and tile for every family that does not share the Russian word`() {
+        val ru = lc("ru")
+        val uk = lc("uk")
+        val shared = setOf(LevelFamily.TEMPERATURE, LevelFamily.FAN)
+        for (f in LevelFamily.entries) {
+            assertTrue("uk name $f", uk.getString(f.nameRes).isNotBlank())
+            assertTrue("uk tile $f", uk.getString(f.tileRes).isNotBlank())
+            if (f in shared) continue
+            assertNotEquals("uk name $f", ru.getString(f.nameRes), uk.getString(f.nameRes))
+            assertNotEquals("uk tile $f", ru.getString(f.tileRes), uk.getString(f.tileRes))
+        }
+    }
+
+    @Test fun `Ukrainian display names carry the value and off as a word`() {
+        val uk = lc("uk")
+        assertEquals("Температура: 28 °C", LevelFamily.TEMPERATURE.displayName(28, uk))
+        assertEquals("Підігрів сидіння пасажира: вимк", LevelFamily.SEAT_HEAT_PASSENGER.displayName(0, uk))
+        assertEquals("Вікно водія: 30 %", LevelFamily.WINDOW_DRIVER.displayName(30, uk))
+        assertEquals("Охолодження холодильника: −3 °C", LevelFamily.FRIDGE_COOL.displayName(-3, uk))
+    }
+
     // A row's dropdown and the picker come from one builder: each family once, in its category.
     @Test fun `every family is offered once in the dropdown and once in the picker`() {
         val lc = lc("ru")

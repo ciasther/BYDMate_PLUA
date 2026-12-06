@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_projection_section_header">Projeção do telemóvel (DiPlay, CarPlay)</string>
+    <string name="plua_projection_compat_label">Compatibilidade com a projeção do telemóvel</string>
+    <string name="plua_projection_compat_description">Durante uma chamada ou a projeção do telemóvel, o assistente não ouve, não abre o microfone e não mostra janelas. Durante uma chamada, as regras de automação também não falam. O widget esconde-se sobre a aplicação de projeção.</string>
+    <string name="plua_projection_yield_key_label">Ceder a tecla de voz à projeção</string>
+    <string name="plua_projection_yield_key_description">Sobre a aplicação de projeção, a tecla de voz do volante não inicia o assistente e chega ao DiPlay ou CarPlay. Se desativada, a tecla é descartada sem fazer nada.</string>
+    <string name="plua_projection_apps_label">Aplicações de projeção adicionais</string>
+    <string name="plua_projection_apps_description">Incluídas: com.shihab.diplay, com.byd.carplay.ui. Pode adicionar outras aqui.</string>
+    <string name="plua_projection_unverified_hint">O funcionamento com o DiPlay não foi verificado num carro.</string>
+    <string name="dispatch_voice_phone_call">há uma chamada em curso, ação ignorada</string>
+</resources>

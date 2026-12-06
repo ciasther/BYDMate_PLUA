@@ -159,11 +159,13 @@ class SettingsViewModelPresetTest {
             every { verdict } returns MutableStateFlow(null)
             every { checking } returns MutableStateFlow(false)
         }
+        val ttsEngine = mockk<com.bydmate.app.voice.TtsEngine>(relaxed = true)
+        val continuousAsr = mockk<com.bydmate.app.voice.ContinuousAsr>(relaxed = true)
         val voiceModelDownloads = VoiceModelDownloads(
             tts = mockk(relaxed = true),
             gigaAm = mockk(relaxed = true),
             ruStressMarker = RuStressMarker { null },
-            continuousAsr = mockk(relaxed = true),
+            continuousAsr = continuousAsr,
             scope = CoroutineScope(SupervisorJob() + testDispatcher),
         )
         val appStrings = AppStrings(ctx)
@@ -176,8 +178,11 @@ class SettingsViewModelPresetTest {
             localePreferences = LocalePreferences(ctx),
             backupManager = backupManager,
             voiceModelDownloads = voiceModelDownloads,
-            continuousAsr = mockk(relaxed = true),
-            ttsEngine = mockk(relaxed = true),
+            continuousAsr = continuousAsr,
+            ttsEngine = ttsEngine,
+            voiceLanguageSwitcher = com.bydmate.app.data.settings.VoiceLanguageSwitcher(
+                ctx, settingsRepo, voiceModelDownloads, ttsEngine, continuousAsr,
+            ),
             voiceSamples = mockk(relaxed = true),
             seatChannelStore = mockk(relaxed = true),
             helperClient = mockk(relaxed = true),

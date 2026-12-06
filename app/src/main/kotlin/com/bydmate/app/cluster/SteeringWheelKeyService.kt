@@ -20,6 +20,8 @@ import com.bydmate.app.media.KnobPlayPause
 import com.bydmate.app.navdata.NavA11yFeed
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.ui.widget.toggleSplitByUser
+import com.bydmate.app.voice.AndroidPhoneSessionGuard
+import com.bydmate.app.voice.PhoneSession
 import com.bydmate.app.util.appLocalizedContext
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +64,8 @@ class SteeringWheelKeyService : AccessibilityService() {
     private var cachedEntryPoint: ClusterEntryPoint? = null
     // Start of the companion window of the key in capturedKey (isLearnCompanion, learnWindowAnchor).
     private var learnCaptureAtMs = 0L
+    private var voicePhone: PhoneSession? = null
+    private val phoneGuard by lazy { AndroidPhoneSessionGuard(applicationContext) }
     // The split key's toggle runs here; the start itself runs in SplitSessionManager's own scope.
     private val keyScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val splitKeyGuard = SplitKeyBusyGuard()
@@ -121,7 +125,9 @@ class SteeringWheelKeyService : AccessibilityService() {
         val voiceKey = voicePrefs.getInt(SettingsRepository.KEY_VOICE_KEYCODE, DEFAULT_VOICE_KEYCODE)
         val voiceCompanions = voiceCompanionsFromCsv(
             voicePrefs.getString(SettingsRepository.KEY_VOICE_COMPANIONS, null))
-        when (voiceDecision(event.keyCode, isDown, voiceEnabled, voiceKey, voiceCompanions)) {
+        val phone = voiceKeyPhone(firstDown, voiceEnabled, event.keyCode == voiceKey)
+        val voice = voiceDecision(event.keyCode, isDown, voiceEnabled, voiceKey, voiceCompanions)
+        when (phoneVoiceDecision(voice, phone)) {
             VoiceKeyDecision.TRIGGER -> {
                 entryPoint().voiceController().onPttPressed()
                 return traced(event, "voice")
@@ -158,6 +164,15 @@ class SteeringWheelKeyService : AccessibilityService() {
             // key keep priority over a user assignment, and the settings UI warns about occupied keys.
             StarDecision.PASS_THROUGH -> splitKeyVerdict(event, isDown) ?: steeringAutomationVerdict(event, isDown, firstDown)
         }
+    }
+
+    /** Phone verdict fixed at the voice key's DOWN and kept for its UP and companion codes, so the
+     *  system never gets a lone DOWN or a lone UP of one press. */
+    private fun voiceKeyPhone(firstDown: Boolean, voiceEnabled: Boolean, isVoiceKey: Boolean): PhoneSession? {
+        if (firstDown && voiceEnabled && isVoiceKey) {
+            voicePhone = phoneGuard.keySession()
+        }
+        return voicePhone
     }
 
     /** Automation rules bound to a steering-wheel key (double-press keys or single-press keys). */

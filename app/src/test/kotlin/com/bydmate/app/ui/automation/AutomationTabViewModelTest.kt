@@ -60,7 +60,7 @@ class AutomationTabViewModelTest {
         Dispatchers.setMain(testDispatcher)
         LocalePreferences(ctx).setLanguage("ru")
         ctx.getSharedPreferences("automation", Context.MODE_PRIVATE).edit()
-            .putBoolean("templates_inserted", true).putBoolean("templates_tg_report_inserted", true).putBoolean("templates_wiper_off_inserted", true).commit()
+            .putBoolean("templates_inserted", true).putBoolean("templates_tg_report_inserted", true).putBoolean("templates_wiper_off_inserted", true).putBoolean("templates_comfort_inserted", true).commit()
         every { ruleDao.getAll() } returns stored
         every { ruleLogDao.getRecent(any()) } returns flowOf(emptyList())
         every { ruleLogDao.getLastPerRule() } returns flowOf(emptyList())
@@ -102,6 +102,53 @@ class AutomationTabViewModelTest {
         assertEquals(1, inserted.size)
         assertFalse(inserted.single().enabled)
         assertTrue(inserted.single().triggers.contains(PowerOffWiperRule.KIND))
+    }
+
+    private fun automationPrefs() = ctx.getSharedPreferences("automation", Context.MODE_PRIVATE)
+
+    @Test fun `an install from before the comfort profiles gets the three once, switched off`() {
+        automationPrefs().edit().remove("templates_comfort_inserted").commit()
+        val inserted = mutableListOf<RuleEntity>()
+        coEvery { ruleDao.insert(capture(inserted)) } returns 1L
+
+        vm()
+        vm()
+
+        assertEquals(comfortTemplates("ru").map { it.name }, inserted.map { it.name })
+        assertTrue(inserted.none { it.enabled })
+        assertTrue(automationPrefs().getBoolean("templates_comfort_inserted", false))
+    }
+
+    @Test fun `a fresh install gets every starter and comfort rule once, never a second comfort copy`() {
+        automationPrefs().edit().clear().commit()
+        val inserted = mutableListOf<RuleEntity>()
+        coEvery { ruleDao.insert(capture(inserted)) } returns 1L
+
+        vm()
+        vm()
+
+        assertEquals(starterTemplates("ru").map { it.name }, inserted.map { it.name })
+        assertEquals("a name was inserted twice", inserted.size, inserted.map { it.name }.toSet().size)
+        assertTrue(inserted.none { it.enabled })
+        assertTrue(automationPrefs().getBoolean("templates_comfort_inserted", false))
+    }
+
+    @Test fun `comfort profiles are all or none under the rule limit, and offered only once`() {
+        for ((existing, expected) in listOf(47 to 3, 48 to 0, 50 to 0)) {
+            automationPrefs().edit().remove("templates_comfort_inserted").commit()
+            val inserted = mutableListOf<RuleEntity>()
+            coEvery { ruleDao.getCount() } returns existing
+            coEvery { ruleDao.insert(capture(inserted)) } returns 1L
+
+            vm()
+
+            assertEquals("with $existing rules", expected, inserted.size)
+            assertTrue("with $existing rules the offer is spent", automationPrefs().getBoolean("templates_comfort_inserted", false))
+
+            coEvery { ruleDao.getCount() } returns 0
+            vm()
+            assertEquals("with $existing rules, a later start must not insert", expected, inserted.size)
+        }
     }
 
     @Test fun `the last entry of each rule is kept by rule id`() {

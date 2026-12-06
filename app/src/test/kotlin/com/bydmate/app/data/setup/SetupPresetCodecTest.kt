@@ -346,6 +346,25 @@ class SetupPresetCodecTest {
         assertInvalid(singleSectionJson(SetupSection.ASSISTANT) { put("tts_liveliness", 101) })
     }
 
+    @Test fun `route_navigator accepts gmaps and every other known navigator`() {
+        for (nav in listOf("yandex", "dgis", "maps", "waze", "gmaps")) {
+            val parsed = SetupPresetCodec.parse(singleSectionJson(SetupSection.SYSTEM) { put("route_navigator", nav) })
+            assertTrue(nav, parsed is SetupPresetParseResult.Ok)
+            assertEquals(
+                nav, SetupValue.Str(nav),
+                (parsed as SetupPresetParseResult.Ok).preset.values[SetupField.SYSTEM_ROUTE_NAVIGATOR],
+            )
+        }
+    }
+
+    @Test fun `route_navigator refuses near-misses of gmaps and non-string values`() {
+        for (bad in listOf("GMAPS", "Gmaps", "google", "google_maps", "gmaps ", "")) {
+            assertInvalid(singleSectionJson(SetupSection.SYSTEM) { put("route_navigator", bad) })
+        }
+        assertInvalid(singleSectionJson(SetupSection.SYSTEM) { put("route_navigator", 5) })
+        assertInvalid(singleSectionJson(SetupSection.SYSTEM) { put("route_navigator", true) })
+    }
+
     // --- Preview Diff & Warning Rules ---
 
     @Test fun `preview counts unchanged float within tolerance and unordered StrList`() {
