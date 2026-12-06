@@ -61,10 +61,6 @@ object NluParser {
             Log.i(TAG, "warm-up skipped: no offline dictionary for ${language.code}")
             return
         }
-        // One utterance may switch between PL and UK, so both must be ready.
-        if (language.localOnly) VoiceLangPack.entries.filter { it.language.localOnly && it != pack }.forEach {
-            dictionaries.getValue(it).value
-        }
         val dict = dictionaries.getValue(pack).value
         if (dict == null) {
             Log.w(TAG, "self-test (${language.code}): dictionary unavailable")

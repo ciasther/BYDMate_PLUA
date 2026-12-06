@@ -5,6 +5,12 @@ package com.bydmate.app.voice
 internal object FuzzyWords {
     const val MAX_EDITS = 2
     const val NONE = MAX_EDITS + 1
+    private const val MAX_INPUT_CHARS = 200
+    private const val MAX_INPUT_WORDS = 20
+
+    /** Longer input skips the fuzzy match and the suggestion: the edit distance costs grow with it. */
+    fun withinInputLimit(words: List<String>): Boolean =
+        words.size <= MAX_INPUT_WORDS && words.sumOf { it.length + 1 } - 1 <= MAX_INPUT_CHARS
 
     /** Edits turning [word] into [key] chars [from, to) within that pair's budget, else [NONE]. */
     fun edits(word: String, key: String, from: Int, to: Int, rows: EditRows): Int {

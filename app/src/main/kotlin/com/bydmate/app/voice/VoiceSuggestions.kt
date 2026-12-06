@@ -3,14 +3,14 @@ package com.bydmate.app.voice
 /**
  * The dictionary phrase nearest to [words] by edit distance over the whole phrase, for a
  * confirmation question; protected words do not apply. Null when too short, too far (30 % of the
- * utterance, at least 2 edits), the nearest runs a command in [NO_SUGGEST_COMMANDS] or a route
- * or music, or a phrase with another output is less than 2 edits behind it.
+ * utterance, at least 2 edits), the nearest is not a question, step, volume or command in
+ * [SUGGESTABLE_COMMANDS], or a phrase with another output is less than 2 edits behind it.
  */
 internal fun VoiceDictionary.suggest(words: List<String>): VoiceDictionary.Suggestion? {
     val numbers = words.mapNotNull { VoiceNormalizer.number(it) }
     val query = words.joinToString(" ") { if (VoiceNormalizer.number(it) != null) VoiceDictionary.NUM else it }
     val size = words.joinToString(" ").length
-    if (words.size < 2 || size < 6) return null
+    if (words.size < 2 || size < 6 || !FuzzyWords.withinInputLimit(words)) return null
     val (bestD, near) = nearPhrases(query, words.size, maxOf(2, size * 3 / 10), numbers)
     val best = near.filter { it.first == bestD }.minByOrNull { it.second } ?: return null
     val rival = near.any { it.first < bestD + 2 && it.third != best.third }
@@ -46,7 +46,7 @@ private fun boundedDistance(rows: EditRows, query: String, key: String, bound: I
 }
 
 private fun suggestible(result: ParseResult): Boolean = when (result) {
-    is ParseResult.Navigate, ParseResult.OpenNavigator, ParseResult.Music -> false
-    is ParseResult.Command -> result.commands.none { it in NO_SUGGEST_COMMANDS }
-    else -> true
+    is ParseResult.Ask, is ParseResult.RelativeTemp, is ParseResult.Volume -> true
+    is ParseResult.Command -> result.commands.all { it in SUGGESTABLE_COMMANDS }
+    else -> false
 }

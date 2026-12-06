@@ -139,9 +139,6 @@ object VoiceCatalog {
 
 }
 
-/** Commands never offered as a "did you mean" suggestion: unlocking and opening the trunks. */
-val NO_SUGGEST_COMMANDS: Set<String> = setOf("车门解锁", "开后备箱", "前备箱打开")
-
 /** The only commands a fuzzy (ASR-error tolerant) dictionary match may run: climate, seat and
  *  wheel heat, and close/lock commands. Everything else (opening, unlocking, trunks, lights,
  *  mirrors, drive modes, spoiler, HUD) needs an exact match. Default is deny. */
@@ -150,7 +147,7 @@ val FUZZY_SAFE_COMMANDS: Set<String> = buildSet {
         listOf(
             "车窗关闭", "前排车窗关闭", "后排车窗关闭", "主驾打开0", "副驾打开0", "后左打开0", "后右打开0",
             "天窗打开0", "遮阳帘关闭", "车门上锁",
-            "自动空调", "关闭空调", "空调自动", "打开空调通风", "内循环", "外循环", "吹前挡", "关闭吹前挡",
+            "自动空调", "关闭空调", "空调自动", "打开空调通风", "内循环", "外循环", "吹前挡",
             "吹面", "吹面吹脚", "吹脚", "吹脚除霜", "除霜", "方向盘加热", "关闭方向盘加热",
         ),
     )
@@ -161,3 +158,13 @@ val FUZZY_SAFE_COMMANDS: Set<String> = buildSet {
         add("${seat}座椅${kind}关闭")
     }
 }
+
+/** The only commands a "did you mean" suggestion may offer: the fuzzy-safe ones plus opening and
+ *  venting windows, sunroof and sunshade (speed gated by the dispatcher). Default is deny. */
+val SUGGESTABLE_COMMANDS: Set<String> = FUZZY_SAFE_COMMANDS + listOf(
+    "车窗全开", "车窗通风", "车窗半开", "前排车窗全开", "前排车窗通风", "前排车窗半开",
+    "后排车窗全开", "后排车窗通风", "后排车窗半开",
+    "主驾打开100", "主驾通风", "主驾半开", "副驾打开100", "副驾通风", "副驾半开",
+    "后左打开100", "后左通风", "后左半开", "后右打开100", "后右通风", "后右半开",
+    "天窗打开100", "天窗打开50", "天窗通风", "遮阳帘打开",
+)

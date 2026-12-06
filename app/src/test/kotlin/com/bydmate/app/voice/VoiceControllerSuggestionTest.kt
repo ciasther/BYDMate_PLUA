@@ -17,7 +17,8 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,8 +38,12 @@ class VoiceControllerSuggestionTest {
 
     private class FakeContinuousAsr : ContinuousAsr {
         val events = MutableSharedFlow<ContinuousAsrEvent>(extraBufferCapacity = 16)
+        val framesRead = AtomicInteger(0)
         override fun isReady(): Boolean = true
-        override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = events
+        override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = channelFlow {
+            launch { pcm.collect { framesRead.incrementAndGet() } }
+            events.collect { send(it) }
+        }
     }
 
     /** One controller over fakes that record what it said and dispatched. */
@@ -48,6 +53,7 @@ class VoiceControllerSuggestionTest {
         @Volatile var followUp: Boolean = false,
     ) {
         val asr = FakeContinuousAsr()
+        val frames = MutableSharedFlow<ShortArray>(extraBufferCapacity = 16)
         val journal = VoiceJournal()
         val spoken: MutableList<Pair<String, VoiceLanguage?>> = CopyOnWriteArrayList()
         val dispatched: MutableList<String> = CopyOnWriteArrayList()
@@ -68,7 +74,7 @@ class VoiceControllerSuggestionTest {
                 every { closeAfterCommand() } returns closeAfterCommand
             }
             val audioCapture = mockk<AudioCapture>(relaxed = true)
-            every { audioCapture.captureSession(any(), any<(ShortArray) -> Any?>()) } returns flow { }
+            audioCapture.stubFrames(frames)
             val resolver = mockk<VoiceAutomationResolver>()
             coEvery { resolver.match(any()) } returns null
             coEvery { resolver.isNear(any()) } returns false
@@ -134,10 +140,34 @@ class VoiceControllerSuggestionTest {
         controller.onPttPressed()
         awaitTrue { controller.listening.value }
         awaitTrue { asr.events.subscriptionCount.value >= 1 }
+        awaitTrue { frames.subscriptionCount.value >= 1 }
     }
 
-    /** One utterance, returned once its routing (two overlay updates) is over. */
-    private fun Rig.say(text: String) {
+    /** One mic frame stamped [capturedAtMs] by the controller's clock, returned once it was consumed.
+     *  The controller drops frames read within [ECHO_GRACE_MS] of its own voice, so a frame that must
+     *  count as recorded earlier than that ([earlier]) is read with the playback window open and the
+     *  window stamp is put back afterwards. */
+    private fun Rig.hear(capturedAtMs: Long, earlier: Boolean = false) {
+        val seen = asr.framesRead.get()
+        val restoreNow = now.get()
+        val restoreSpeaking = controller.lastSpeakingSeenMs
+        now.set(capturedAtMs)
+        if (earlier) controller.lastSpeakingSeenMs = 0L
+        try {
+            frames.tryEmit(ShortArray(1))
+            awaitTrue { asr.framesRead.get() > seen }
+        } finally {
+            controller.lastSpeakingSeenMs = restoreSpeaking
+            now.set(restoreNow)
+        }
+    }
+
+    /** One utterance recorded at [capturedAtMs] (default: [AFTER_VOICE_MS] past now, so after any
+     *  question already asked and outside its echo window; [earlier] reads that frame through an open
+     *  window, to model a recording older than the agent's voice; null: no new frame, so the last one
+     *  read, or none, sets the time), returned once its routing (two overlay updates) is over. */
+    private fun Rig.say(text: String, capturedAtMs: Long? = now.get() + AFTER_VOICE_MS, earlier: Boolean = false) {
+        capturedAtMs?.let { hear(it, earlier) }
         val before = overlayUpdates.get()
         asr.events.tryEmit(ContinuousAsrEvent.Utterance(text))
         awaitTrue { overlayUpdates.get() >= before + 2 }
@@ -233,6 +263,56 @@ class VoiceControllerSuggestionTest {
             assertTrue(other, r.spoken.none { it.first == "Dobrze." })
             r.askedAgentAbout(other)
         }
+    }
+
+    @Test fun `a yes recorded before the question confirms nothing and keeps the proposal, a later yes runs it once`() {
+        val r = Rig(VoiceLanguage.PL).asked(PL_MISS)
+        r.now.addAndGet(1_000L)
+        r.say("tak", capturedAtMs = START_MS - 1, earlier = true)
+
+        assertTrue(r.dispatched.isEmpty())
+        assertEquals(1, r.questions.size)
+        r.askedAgentAbout("tak")
+
+        r.say("tak")
+        assertEquals(listOf(PL_CMD), r.dispatched.toList())
+        r.say("tak")
+        assertEquals(listOf(PL_CMD), r.dispatched.toList())
+    }
+
+    @Test fun `a no recorded before the question does not drop the proposal`() {
+        val r = Rig(VoiceLanguage.PL).asked(PL_MISS)
+        r.now.addAndGet(1_000L)
+        r.say("nie", capturedAtMs = START_MS - 1, earlier = true)
+
+        assertTrue(r.spoken.none { it.first == "Dobrze." })
+        r.say("tak")
+        assertEquals(listOf(PL_CMD), r.dispatched.toList())
+    }
+
+    @Test fun `a yes recorded before the agent voice was last heard does not count, one recorded after does`() {
+        val r = Rig(VoiceLanguage.PL).asked(PL_MISS)
+        r.now.addAndGet(1_000L)
+        r.hear(START_MS + 100L, earlier = true)
+        r.controller.lastSpeakingSeenMs = START_MS + 500L
+        r.say("tak", capturedAtMs = null)
+        assertTrue(r.dispatched.isEmpty())
+
+        r.say("tak")
+        assertEquals(listOf(PL_CMD), r.dispatched.toList())
+    }
+
+    @Test fun `a yes with an unknown recording time does not confirm`() {
+        val r = Rig(VoiceLanguage.PL)
+        r.start()
+        r.say(PL_MISS, capturedAtMs = null)
+        assertEquals(1, r.questions.size)
+        r.say("tak", capturedAtMs = null)
+
+        assertTrue(r.dispatched.isEmpty())
+        r.askedAgentAbout("tak")
+        r.say("tak")
+        assertEquals(listOf(PL_CMD), r.dispatched.toList())
     }
 
     @Test fun `a Ukrainian yes confirms a Polish proposal`() {
@@ -366,6 +446,7 @@ class VoiceControllerSuggestionTest {
             r.say(miss)
             assertTrue("$miss was offered: ${r.questions}", r.questions.isEmpty())
             assertTrue("$miss ran ${r.dispatched}", r.dispatched.isEmpty())
+            assertTrue("$miss was not answered with not-understood", language.notUnderstood in r.spoken.map { it.first })
             r.say(if (language == VoiceLanguage.PL) "tak" else "так")
             assertTrue("$miss was confirmed", r.dispatched.isEmpty())
         }
@@ -382,6 +463,23 @@ class VoiceControllerSuggestionTest {
         assertNeverOffered(
             VoiceLanguage.UK,
             listOf("розблокуй дверіі", "відкрий багажнік", "відкрий передній багажнікк", "запусти навігацыю"),
+        )
+    }
+
+    @Test fun `Polish drive modes, lights, spoiler, mirrors and trunk closing one typo away are never offered`() {
+        assertNeverOffered(
+            VoiceLanguage.PL,
+            listOf(
+                "włącz tryb sportwy", "włącz tryb ekonomiczy", "wyłącz światła dzienee", "podnieś spoiller",
+                "wyłącz ogrzewanie lusterekk", "zamknij bagażnikk", "wyłącz odmrażanie przedniej szybyy",
+            ),
+        )
+    }
+
+    @Test fun `Ukrainian drive modes, lights, mirrors and trunk closing one typo away are never offered`() {
+        assertNeverOffered(
+            VoiceLanguage.UK,
+            listOf("увімкни спортивний режимм", "вимкни денні ходові вогніі", "закрий багажникк", "вимкни обдув лобового склаа"),
         )
     }
 
@@ -410,6 +508,8 @@ class VoiceControllerSuggestionTest {
     private companion object {
         const val START_MS = 1_000_000L
         const val MAX_SPEED = 80
+        const val ECHO_GRACE_MS = 200L
+        const val AFTER_VOICE_MS = ECHO_GRACE_MS + 50L
         const val OPEN_CHECK_MS = 1_500L
         const val CLOSE_WAIT_MS = 20_000L
         const val CLEANUP_MS = 2_000L

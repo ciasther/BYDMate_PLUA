@@ -18,10 +18,15 @@ Nawigacja pozostaje osobną aplikacją i może wymagać internetu.
 - Tolerancja drobnych przekręceń (do 2 pomyłek w słowie): tylko dla pytań o stan auta, temperatury,
   głośności, klimatyzacji, ogrzewania/wentylacji foteli, ogrzewania kierownicy oraz zamykania
   i blokowania. Słowa chronione (np. włącz/wyłącz, otwórz/zamknij, lewy/prawy) muszą być dokładne.
-  Otwieranie, odblokowanie, bagażnik, światła, lusterka, tryby jazdy i nawigacja: tylko dokładne zdanie.
-- „Czy chodziło o: …?”: gdy asystent nie rozumie, proponuje najbliższą komendę. „Tak” wykonuje,
-  „nie” anuluje. Propozycja ważna 15 s i tylko dla następnej wypowiedzi. Bramki prędkości działają
-  także po „tak”. Nigdy nie proponuje odblokowania drzwi, otwarcia bagażnika ani nawigacji.
+  Otwieranie, odblokowanie, bagażnik, światła, spoiler, lusterka, HUD, tryby jazdy, muzyka, nawigacja
+  i wyłączenie nawiewu na przednią szybę: tylko dokładne zdanie.
+- Wypowiedź dłuższa niż 20 słów lub 200 znaków nie jest dopasowywana rozmycie i nie dostaje propozycji.
+- „Czy chodziło o: …?”: gdy asystent nie rozumie, proponuje najbliższą komendę. Proponuje tylko:
+  pytania o stan auta, temperaturę, głośność, klimatyzację, fotele, kierownicę, zamykanie i blokowanie
+  oraz otwieranie/uchylanie szyb, szyberdachu i rolety (z bramką prędkości). Nigdy nie proponuje:
+  odblokowania drzwi, bagażników, trybów jazdy, świateł, spoilera, lusterek, HUD, nawigacji, muzyki.
+  „Tak” wykonuje, „nie” anuluje; liczy się tylko, gdy zostało nagrane po zadaniu pytania.
+  Propozycja ważna 15 s i tylko dla następnej wypowiedzi. Bramki prędkości działają także po „tak”.
 - Pytania lokalne z odczytów auta (sekcja Questions w słownikach):
 
 | Kategoria | PL | UK |
@@ -42,6 +47,8 @@ Nawigacja pozostaje osobną aplikacją i może wymagać internetu.
 - Pomiar (głos syntetyczny, cisza, komputer x86, nie auto): Whisper Base 8/24 polskich zdań bezbłędnie,
   Parakeet 23/24 PL i 10/14 UK. Pamięć i szybkość na DiLink: niezmierzone, wymaga testu w aucie.
   Nierozpoznana fraza daje „Nie rozumiem”.
+- Słownik komend w pamięci (pomiar na JVM, nie w aucie): PL 31 MB, UK 33 MB. Ładuje się tylko język z ustawień;
+  drugi dociąga się przy pierwszej wypowiedzi w tym języku.
 - Przycisk „Otwórz wybór języka” (Ustawienia, sekcja „System samochodu”) otwiera fabryczne okno BYD
   z listą języków. Tylko oprogramowanie UI7. Aplikacja sama języka auta nie zmienia.
 
@@ -59,7 +66,8 @@ Nie publikuje artefaktów na GitHubie. APK zostaje na runnerze w `app/build/outp
   oryginału. Przed ewentualnym odinstalowaniem należy wyeksportować ustawienia i wykonać kopię danych.
 - Debug APK z różnych maszyn mają różne podpisy. Do stabilnych aktualizacji
   potrzebny jest osobny, prywatny klucz podpisujący forka. Nie należy publikować klucza ani haseł.
-- Aktualizator wskazuje wyłącznie wydania tego forka. Automatyczne sprawdzanie jest domyślnie wyłączone.
+- Aktualizator wskazuje wyłącznie wydania forka `ciasther/BYDMate_PLUA`. Automatyczne sprawdzanie jest domyślnie wyłączone.
+  Fork nie ma jeszcze żadnego wydania, więc aplikacja nie zaproponuje aktualizacji.
 
 ## Test na DiLink (na postoju)
 1. Wybierz Polski lub Українська, tryb offline, głos Mark/Sofia.

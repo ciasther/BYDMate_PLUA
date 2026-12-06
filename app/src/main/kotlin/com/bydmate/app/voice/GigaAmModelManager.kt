@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.BufferedInputStream
@@ -463,10 +464,11 @@ class GigaAmModelManager(
         }
         BZip2CompressorInputStream(BufferedInputStream(counting)).use { bz ->
             TarArchiveInputStream(bz).use { tar ->
+                val budget = WriteBudget(spec.requiredFreeBytes)
                 var entry = tar.nextEntry
                 while (entry != null) {
                     coroutineContext.ensureActive()
-                    extractEntry(tar, entry.name, entry.isDirectory, target, canonicalTarget)
+                    extractEntry(tar, entry, target, canonicalTarget, budget)
                     entry = tar.nextEntry
                 }
             }
@@ -480,25 +482,26 @@ class GigaAmModelManager(
      *  land outside [canonicalTarget] (Tar Slip) are skipped. */
     private suspend fun extractEntry(
         tar: TarArchiveInputStream,
-        name: String,
-        isDirectory: Boolean,
+        entry: TarArchiveEntry,
         target: File,
         canonicalTarget: File,
+        budget: WriteBudget,
     ) {
-        val relativeName = name.substringAfter('/')
-        if (isTransducer && !isDirectory && relativeName !in requiredModelFiles()) return
+        val relativeName = entry.name.substringAfter('/')
+        if (isTransducer && !entry.isDirectory && relativeName !in requiredModelFiles()) return
         val outFile = tarEntryFile(relativeName, target, canonicalTarget) ?: return
-        if (isDirectory) outFile.mkdirs() else copyEntry(tar, outFile)
+        if (entry.isDirectory) outFile.mkdirs() else copyEntry(tar, outFile, budget)
     }
 
-    /** Chunked, cancellable copy of the current tar entry into [outFile]. */
-    private suspend fun copyEntry(tar: TarArchiveInputStream, outFile: File) {
+    /** Chunked, cancellable copy of the current tar entry into [outFile]; a total above the budget aborts the unpack. */
+    private suspend fun copyEntry(tar: TarArchiveInputStream, outFile: File, budget: WriteBudget) {
         outFile.parentFile?.mkdirs()
         outFile.outputStream().use { out ->
             val buf = ByteArray(64 * 1024)
             while (true) {
                 coroutineContext.ensureActive()
                 val n = tar.read(buf); if (n < 0) break
+                budget.spend(n)
                 out.write(buf, 0, n)
             }
             // fsync before the staging dir is rename-published: an
@@ -558,6 +561,13 @@ class GigaAmModelManager(
 /** Counts bytes pulled from [delegate] and reports the running total. Used to drive unpack
  *  progress from the archive file position; no commons-compress equivalent is available on
  *  the version pinned here. */
+private class WriteBudget(private var left: Long) {
+    fun spend(bytes: Int) {
+        left -= bytes
+        if (left < 0) throw IOException("unpacked data exceeds the model size limit")
+    }
+}
+
 private class CountingInputStream(
     private val delegate: InputStream,
     private val onCount: (Long) -> Unit,

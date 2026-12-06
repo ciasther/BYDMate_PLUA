@@ -39,6 +39,7 @@ class VoiceDictionary internal constructor(
      * Null otherwise, including when two keys within the budget disagree. Never for a compound part.
      */
     fun matchNear(words: List<String>, protectedWords: Set<String>): ParseResult? {
+        if (!FuzzyWords.withinInputLimit(words)) return null
         val numbers = words.mapNotNull { VoiceNormalizer.number(it) }
         val input = words.map { if (VoiceNormalizer.number(it) != null) NUM else it }
         val found = HashSet<ParseResult>()

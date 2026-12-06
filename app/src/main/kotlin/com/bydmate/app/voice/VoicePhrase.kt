@@ -31,7 +31,8 @@ object VoicePhrase {
     fun isNear(heard: String, phrase: String): Boolean {
         val want = words(phrase)
         val got = words(heard)
-        if (want.isEmpty() || want.size != got.size || want == got) return false
+        val sameShape = want.isNotEmpty() && want.size == got.size
+        if (!sameShape || want == got || !FuzzyWords.withinInputLimit(got)) return false
         var total = 0
         val rows = EditRows()
         for (i in want.indices) {

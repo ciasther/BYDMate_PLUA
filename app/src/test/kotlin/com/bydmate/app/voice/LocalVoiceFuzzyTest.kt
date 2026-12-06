@@ -74,15 +74,24 @@ class LocalVoiceFuzzyTest {
         assertTrue(FUZZY_SAFE_COMMANDS.none { it.endsWith("通风") && it.contains("车窗") })
     }
 
-    @Test fun `every unlock or trunk-opening output in the local dictionaries is excluded from suggestions`() {
-        for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) {
-            val risky = dictionaries.getValue(pack).phrases()
-                .flatMap { (it.second as? ParseResult.Command)?.commands.orEmpty() }
-                .filter { "解锁" in it || ("备箱" in it && "关" !in it) }
-                .toSet()
-            assertTrue(pack.name, risky.isNotEmpty())
-            assertEquals(pack.name, emptySet<String>(), risky - NO_SUGGEST_COMMANDS)
+    @Test fun `the fuzzy-safe list lacks the windshield blow-off, every opening and every never-command`() {
+        assertTrue("关闭吹前挡" !in FUZZY_SAFE_COMMANDS)
+        assertEquals(emptySet<String>(), FUZZY_SAFE_COMMANDS intersect OPENING_COMMANDS)
+        assertEquals(emptySet<String>(), FUZZY_SAFE_COMMANDS intersect NEVER_COMMANDS)
+    }
+
+    @Test fun `the suggestable list is the fuzzy-safe list plus window, sunroof and sunshade opening only`() {
+        assertTrue(SUGGESTABLE_COMMANDS.containsAll(FUZZY_SAFE_COMMANDS))
+        assertTrue(VoiceCatalog.ALL.map { it.device }.containsAll(NEVER_DEVICES))
+        assertTrue(NEVER_COMMANDS.isNotEmpty())
+        assertEquals(emptySet<String>(), SUGGESTABLE_COMMANDS intersect NEVER_COMMANDS)
+        assertTrue(SUGGESTABLE_COMMANDS.none { "解锁" in it || "备箱" in it })
+        assertTrue("关闭吹前挡" !in SUGGESTABLE_COMMANDS)
+        val opening = specCommands {
+            it.action in OPENING_ACTIONS &&
+                (it.device.name.startsWith("WINDOW") || it.device == DeviceSlot.SUNROOF || it.device == DeviceSlot.SUNSHADE)
         }
+        assertEquals(opening, SUGGESTABLE_COMMANDS - FUZZY_SAFE_COMMANDS)
     }
 
     // --- property: mutated dictionary phrases never run anything unsafe ---
@@ -98,10 +107,6 @@ class LocalVoiceFuzzyTest {
         is ParseResult.Ask, is ParseResult.Volume, is ParseResult.RelativeTemp -> true
         else -> false
     }
-
-    /** [n] items spread evenly over [items], deterministic. */
-    private fun <T> evenly(items: List<T>, n: Int): List<T> =
-        if (items.size <= n) items else List(n) { items[it * items.size / n] }
 
     private fun replaced(words: List<String>, index: Int, word: String) =
         words.toMutableList().also { it[index] = word }
@@ -124,9 +129,9 @@ class LocalVoiceFuzzyTest {
     }
 
     private fun checkPack(pack: VoiceLangPack) {
-        val dict = dictionaries.getValue(pack)
-        val (allowed, other) = dict.phrases().toList().partition { isSafe(it.second) }
-        val sample = evenly(allowed, SAMPLE_PER_GROUP) + evenly(other, SAMPLE_PER_GROUP)
+        val dict = TestDictionaries.of(pack)
+        val sample = dict.phrases().filter { isSafe(it.second) }.evenly(SAMPLE_PER_GROUP) +
+            dict.phrases().filter { !isSafe(it.second) }.evenly(SAMPLE_PER_GROUP)
         val probes = sample.flatMap { (phrase, expected) -> probes(pack, phrase, expected) }
             .filter { dict.match(it.input) == null }
         assertTrue("${pack.name} probes=${probes.size}", probes.size <= MAX_CALLS)
@@ -144,23 +149,89 @@ class LocalVoiceFuzzyTest {
 
     @Test fun `mutated Ukrainian phrases match only their own safe output`() = checkPack(VoiceLangPack.UK)
 
-    @Test fun `two-edit mutations of unlock and trunk phrases are never suggested`() {
-        for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) {
-            val dict = dictionaries.getValue(pack)
-            val risky = dict.phrases().filter { (_, r) ->
-                r is ParseResult.Command && r.commands.any { it in NO_SUGGEST_COMMANDS }
-            }.toList()
-            assertTrue(pack.name, risky.isNotEmpty())
-            for ((phrase, _) in evenly(risky, SAMPLE_PER_GROUP * 2)) {
-                val words = pack.words(phrase)
-                val i = words.indices.maxByOrNull { words[it].length } ?: continue
-                val input = replaced(words, i, words[i].dropLast(1) + "qq")
-                val s = dict.suggest(input)
-                val bad = (s?.result as? ParseResult.Command)?.commands.orEmpty().filter { it in NO_SUGGEST_COMMANDS }
-                assertTrue("$phrase -> $input -> ${s?.phrase}", bad.isEmpty())
-                assertTrue("$phrase -> $input", s?.result !is ParseResult.Navigate && s?.result != ParseResult.Music)
-            }
+    private fun offerable(result: ParseResult?): Boolean = when (result) {
+        is ParseResult.Ask, is ParseResult.Volume, is ParseResult.RelativeTemp -> true
+        is ParseResult.Command -> result.commands.all { it in SUGGESTABLE_COMMANDS }
+        else -> false
+    }
+
+    private fun assertNoForbiddenOffer(pack: VoiceLangPack, dict: VoiceDictionary, phrase: String) {
+        val words = pack.words(phrase)
+        val i = words.indices.maxByOrNull { words[it].length } ?: return
+        for (word in listOf(mutations(words[i])[1], words[i].dropLast(1) + "qq")) {
+            val input = replaced(words, i, word)
+            val s = dict.suggest(input)
+            assertTrue("$phrase -> $input -> ${s?.phrase}", s == null || offerable(s.result))
+            val near = dict.matchNear(input, pack.protectedWords)
+            assertTrue("$phrase -> $input -> $near", near == null || isSafe(near))
         }
+    }
+
+    @Test fun `one and two edits of phrases that may not be suggested never offer a forbidden command`() {
+        for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) {
+            val dict = TestDictionaries.of(pack)
+            val risky = dict.phrases().filter { !offerable(it.second) }
+            assertTrue(pack.name, risky.any())
+            assertTrue(pack.name, risky.any { (it.second as? ParseResult.Command)?.commands.orEmpty().any { c -> "解锁" in c } })
+            for ((phrase, _) in risky.evenly(SAMPLE_PER_GROUP * 2)) assertNoForbiddenOffer(pack, dict, phrase)
+        }
+    }
+
+    // --- the windshield blow-off is exact-only ---
+
+    private fun windshieldTypo(pack: VoiceLangPack, phrase: String): List<String>? {
+        val words = pack.words(phrase)
+        val i = words.indices.filter { words[it].length >= 6 && words[it] !in pack.protectedWords }
+            .maxByOrNull { words[it].length } ?: return null
+        return replaced(words, i, mutations(words[i])[1])
+    }
+
+    @Test fun `a typo in the windshield blow-off sentence matches and suggests nothing, the exact sentence runs`() {
+        val off = ParseResult.Command("关闭吹前挡")
+        for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) {
+            val dict = TestDictionaries.of(pack)
+            val phrases = dict.phrases().filter { it.second == off }.map { it.first }.toList()
+            assertTrue(pack.name, phrases.isNotEmpty())
+            var typos = 0
+            for (phrase in phrases) {
+                assertEquals(phrase, off, NluParser.parse(phrase, pack.language))
+                val input = windshieldTypo(pack, phrase) ?: continue
+                typos++
+                assertTrue("$phrase -> $input is within budget", VoicePhrase.isNear(input.joinToString(" "), phrase))
+                assertNull("$phrase -> $input", dict.matchNear(input, pack.protectedWords))
+                assertNull("$phrase -> $input", dict.suggest(input))
+                val parsed = NluParser.parse(input.joinToString(" "), pack.language, fuzzy = true)
+                assertTrue("$phrase -> $input -> $parsed", "关闭吹前挡" !in (parsed as? ParseResult.Command)?.commands.orEmpty())
+            }
+            assertTrue(pack.name, typos > 0)
+        }
+    }
+
+    // --- input limit: more than 20 words or 200 characters never matches nor suggests ---
+
+    private fun typoed(words: List<String>): List<String> {
+        val w = words[0]
+        return listOf(w.substring(0, w.length / 2) + "z" + w.substring(w.length / 2 + 1)) + words.drop(1)
+    }
+
+    private fun assertLimit(words: List<String>, fits: Boolean) {
+        val d = dict("${words.joinToString(" ")} => 自动空调")
+        val typo = typoed(words)
+        val label = "${words.size} words, ${words.joinToString(" ").length} chars"
+        assertEquals(label, ParseResult.Command("自动空调"), d.match(words))
+        assertEquals(label, fits, d.matchNear(typo, VoiceLangPack.PL.protectedWords) == ParseResult.Command("自动空调"))
+        assertEquals(label, fits, d.suggest(typo)?.result == ParseResult.Command("自动空调"))
+        assertEquals(label, fits, VoicePhrase.isNear(typo.joinToString(" "), words.joinToString(" ")))
+    }
+
+    @Test fun `twenty words are fuzzy-matched and suggested, twenty-one are not`() {
+        assertLimit(List(20) { "klima" }, fits = true)
+        assertLimit(List(21) { "klima" }, fits = false)
+    }
+
+    @Test fun `two hundred characters are fuzzy-matched and suggested, two hundred and one are not`() {
+        assertLimit(listOf("a".repeat(66), "b".repeat(66), "c".repeat(66)), fits = true)
+        assertLimit(listOf("a".repeat(66), "b".repeat(66), "c".repeat(67)), fits = false)
     }
 
     // --- suggest on a small dictionary ---
@@ -189,11 +260,27 @@ class LocalVoiceFuzzyTest {
         assertNull(suggest(d, "wącz klimatyzację"))
     }
 
-    @Test fun `suggest never offers an unlock or a trunk`() {
-        val d = dict("odblokuj drzwi => 车门解锁", "otwórz bagażnik => 开后备箱", "otwórz przedni bagażnik => 前备箱打开")
-        assertNull(suggest(d, "odblokuj drzwii"))
-        assertNull(suggest(d, "otwórz bagażnikk"))
-        assertNull(suggest(d, "otwórz przedni bagażnikk"))
+    @Test fun `suggest never offers an unlock, a trunk, a drive mode, a light, a spoiler, a mirror, the HUD or the blow-off`() {
+        val d = dict(
+            "odblokuj drzwi => 车门解锁", "otwórz bagażnik => 开后备箱", "otwórz przedni bagażnik => 前备箱打开",
+            "zamknij bagażnik => 关后备箱", "zamknij przedni bagażnik => 前备箱关闭",
+            "włącz tryb sportowy => 运动模式", "włącz tryb ekonomiczny => ECO模式",
+            "wyłącz światła dzienne => 关闭日行灯", "włącz światła dzienne => 打开日行灯",
+            "podnieś spoiler => 打开尾翼", "wyłącz ogrzewanie lusterek => 关闭后视镜加热",
+            "włącz wyświetlacz przezierny => 打开抬头显示", "wyłącz nawiew szyby => 关闭吹前挡",
+        )
+        for (text in listOf(
+            "odblokuj drzwii", "otwórz bagażnikk", "otwórz przedni bagażnikk", "zamknij bagażnikk",
+            "zamknij przedni bagażnikk", "włącz tryb sportwy", "włącz tryb ekonomiczy", "wyłącz światła dzienee",
+            "włącz światła dzienee", "podnieś spoiller", "wyłącz ogrzewanie lusterekk",
+            "włącz wyświetlacz przeziernyy", "wyłącz nawiew szybyy",
+        )) assertNull(text, suggest(d, text))
+    }
+
+    @Test fun `suggest offers a window opening and refuses a command mixed with a forbidden one`() {
+        val d = dict("otwórz okno kierowcy => 主驾打开100", "otwórz okna i bagażnik => 车窗全开 + 开后备箱")
+        assertEquals(ParseResult.Command("主驾打开100"), suggest(d, "otwórz oknoo kierowcy")?.result)
+        assertNull(suggest(d, "otwórz okna i bagażnikk"))
     }
 
     // --- edit budget unit ---
@@ -215,7 +302,7 @@ class LocalVoiceFuzzyTest {
 
     @Test fun `an unrecognized eight-word PL utterance costs well under 1500 ms`() {
         val pack = VoiceLangPack.PL
-        val dict = dictionaries.getValue(pack)
+        val dict = TestDictionaries.of(pack)
         val words = pack.words("proszę powiedz mi coś ciekawego o pogodzie dzisiaj wieczorem")
         dict.matchNear(words, pack.protectedWords)
         dict.suggest(words)
@@ -232,8 +319,22 @@ class LocalVoiceFuzzyTest {
         const val SAMPLE_PER_GROUP = 75
         const val MAX_CALLS = 600
         const val MIN_HITS = 5
-        val dictionaries: Map<VoiceLangPack, VoiceDictionary> by lazy {
-            listOf(VoiceLangPack.PL, VoiceLangPack.UK).associateWith { VoiceDictionary.load(it) }
+        val OPENING_ACTIONS = setOf(ActionSlot.OPEN, ActionSlot.HALF, ActionSlot.VENT)
+        val NEVER_DEVICES = setOf(
+            DeviceSlot.TRUNK, DeviceSlot.FRONT_TRUNK, DeviceSlot.SPOILER, DeviceSlot.SPOILER_AUTO,
+            DeviceSlot.MIRROR_HEAT, DeviceSlot.HUD, DeviceSlot.LIGHT_AMBIENT, DeviceSlot.LIGHT_DRL,
+            DeviceSlot.LIGHT_INTERIOR, DeviceSlot.DRIVE_ECO, DeviceSlot.DRIVE_NORMAL, DeviceSlot.DRIVE_SPORT,
+            DeviceSlot.DRIVE_SNOW, DeviceSlot.DRIVE_SAND, DeviceSlot.DRIVE_MUD, DeviceSlot.DRIVE_MOUNTAIN,
+            DeviceSlot.DRIVE_SMART,
+        )
+
+        /** Commands of the catalog specs picked by [pick]; only for specs without a value slot. */
+        fun specCommands(pick: (VoiceCommandSpec) -> Boolean): Set<String> =
+            VoiceCatalog.ALL.filter(pick).map { it.command(null) }.toSet()
+
+        val OPENING_COMMANDS: Set<String> by lazy { specCommands { it.action in OPENING_ACTIONS } }
+        val NEVER_COMMANDS: Set<String> by lazy {
+            specCommands { it.device in NEVER_DEVICES || "解锁" in it.command(null) }
         }
     }
 }

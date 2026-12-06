@@ -677,9 +677,10 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             it.job.cancel()
             Log.i(TAG, "${it.reason} auto-close cancelled by a new phrase")
         }
-        val pending = takeSuggestion(identity.language)
+        val early = pendingSuggestion?.let { !heardAfterQuestion(it, capturedAtMs) } == true
+        val pending = if (early) null else takeSuggestion(identity.language)
         if (pending != null && answerSuggestion(pending, command, decodeMs)) return
-        resolveAndApply(command, decodeMs, identity.language, afterSuggestion = pending != null)
+        resolveAndApply(command, decodeMs, identity.language, afterSuggestion = early || pending != null)
     }
 
     /** Echo filter: a silent drop (no earcon, no state change, no spoken "Не понял"): speaking that
@@ -763,6 +764,10 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         announce(question, question)
         return true
     }
+
+    /** Recorded after the question was spoken: an earlier recording is no answer and leaves it pending. */
+    private fun heardAfterQuestion(asked: Suggestion, capturedAtMs: Long?): Boolean =
+        capturedAtMs != null && capturedAtMs >= maxOf(asked.atMs, lastSpeakingSeenMs)
 
     /** The pending question, cleared on read: null when none, older than [MAX_SUGGESTION_AGE_MS] or
      *  asked under another settings language ([settings]). */

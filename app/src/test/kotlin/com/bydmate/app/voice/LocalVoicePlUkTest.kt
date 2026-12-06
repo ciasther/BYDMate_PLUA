@@ -19,7 +19,7 @@ class LocalVoicePlUkTest {
     }
 
     private fun assertPackIsDispatchable(pack: VoiceLangPack, knownCommands: Set<String>) {
-        val dictionary = VoiceDictionary.load(pack)
+        val dictionary = TestDictionaries.of(pack)
         assertEquals(emptyList<String>(), dictionary.conflicts())
         val questions = mutableSetOf<VehicleQuestion>()
         dictionary.phrases().forEach { (phrase, result) ->
@@ -163,7 +163,7 @@ class LocalVoicePlUkTest {
 
     @Test fun musicIsNeverReachableInPlOrUk() {
         for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) {
-            assertTrue(pack.name, VoiceDictionary.load(pack).phrases().none { it.second == ParseResult.Music })
+            assertTrue(pack.name, TestDictionaries.of(pack).phrases().none { it.second == ParseResult.Music })
         }
     }
 
@@ -330,7 +330,7 @@ class LocalVoicePlUkTest {
 
     @Test fun selfTestPhrasesMatchTheirDictionary() {
         for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) {
-            val result = VoiceDictionary.load(pack).match(pack.words(pack.selfTestPhrase))
+            val result = TestDictionaries.of(pack).match(pack.words(pack.selfTestPhrase))
             assertNotNull(pack.name, result)
             assertTrue(pack.name, result != ParseResult.Unrecognized)
         }
@@ -402,6 +402,6 @@ private fun outputs(dictionary: VoiceDictionary): Set<String> {
 
 private object Parity {
     val ru: Set<String> by lazy { outputs(VoiceDictionary.load(VoiceLangPack.RU)) }
-    val pl: Set<String> by lazy { outputs(VoiceDictionary.load(VoiceLangPack.PL)) }
-    val uk: Set<String> by lazy { outputs(VoiceDictionary.load(VoiceLangPack.UK)) }
+    val pl: Set<String> by lazy { outputs(TestDictionaries.pl) }
+    val uk: Set<String> by lazy { outputs(TestDictionaries.uk) }
 }

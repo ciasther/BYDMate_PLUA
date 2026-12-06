@@ -27,6 +27,24 @@ private data class Part(val words: List<String>, val nums: List<Num>, val values
 
 private val NAME = Regex("[a-z0-9_]+")
 
+private data class PhraseKey(val nums: List<Num>, val values: Map<String, String>, val def: DictTemplate)
+
+/** Build-time interning: equal phrases, number lists, value maps and one-phrase lists are shared. */
+private class PhrasePool {
+    private val nums = HashMap<List<Pair<IntRange, String?>>, List<Num>>()
+    private val values = HashMap<Map<String, String>, Map<String, String>>()
+    private val phrases = HashMap<PhraseKey, DictPhrase>()
+    private val singles = HashMap<DictPhrase, List<DictPhrase>>()
+
+    fun phrase(part: Part, def: DictTemplate, onCreate: (DictPhrase) -> Unit): DictPhrase {
+        val n = nums.getOrPut(part.nums.map { it.range to it.slot }) { part.nums.toList() }
+        val v = values.getOrPut(part.values) { part.values.toMap() }
+        return phrases.getOrPut(PhraseKey(n, v, def)) { DictPhrase(n, v, def).also(onCreate) }
+    }
+
+    fun single(phrase: DictPhrase): List<DictPhrase> = singles.getOrPut(phrase) { listOf(phrase) }
+}
+
 private class TemplateLine(val options: List<List<Node>>, val def: DictTemplate)
 
 /** Reads the dictionary text (format in the resource header) and expands it into phrases. */
@@ -49,21 +67,24 @@ internal class VoiceDictionaryLoader(
     }
 
     fun build(): VoiceDictionary {
-        val byKey = HashMap<String, MutableList<DictPhrase>>()
+        val pool = PhrasePool()
+        val index = HashMap<String, List<DictPhrase>>()
         for (t in templates) {
             val where = "line ${t.def.line}"
             for (part in t.options.flatMap { expand(it) }) {
                 require(part.words.isNotEmpty()) { "$where: a phrase with no words" }
-                val phrase = DictPhrase(part.nums, part.values, t.def)
-                // Every {slot} of the command must be filled by every phrase of the template.
-                val sample = runCatching { phrase.resolve(part.nums.map { it.range.first }) }
-                require(sample.isSuccess) { "$where: ${sample.exceptionOrNull()?.message}" }
-                byKey.getOrPut(part.words.joinToString(" ")) { ArrayList() }.add(phrase)
+                val phrase = pool.phrase(part, t.def) { created ->
+                    // Every {slot} of the command must be filled by every phrase of the template.
+                    val sample = runCatching { created.resolve(part.nums.map { it.range.first }) }
+                    require(sample.isSuccess) { "$where: ${sample.exceptionOrNull()?.message}" }
+                }
+                val key = part.words.joinToString(" ")
+                index[key] = index[key]?.let { it + phrase } ?: pool.single(phrase)
             }
         }
         val unused = rules.keys.filterNot { "rule:$it" in expanded } + slots.keys.filterNot { "slot:$it" in expanded }
         require(unused.isEmpty()) { "defined but never used: $unused" }
-        return VoiceDictionary(byKey, templates.size)
+        return VoiceDictionary(HashMap(index), templates.size)
     }
 
     private fun readLine(body: String, where: String, line: Int) {

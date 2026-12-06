@@ -28,6 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -589,6 +590,72 @@ class GigaAmModelManagerTest {
     }
 
     // --- Round C: multi-spec ASR (v4 EN/RU) + archive SHA-256 + shared VAD ---
+
+    // --- unpack budget: total bytes written <= spec.requiredFreeBytes ---
+
+    private fun assertNothingLeft(filesDir: File, dir: String) {
+        assertFalse(File(filesDir, "asr/$dir").exists())
+        assertFalse(File(filesDir, "asr/.staging-$dir").exists())
+        assertFalse(File(filesDir, "$dir.tar.bz2").exists())
+    }
+
+    private fun budgetArchive(): File = makeArchive(mapOf(
+        "top/model.int8.onnx" to "m".repeat(200),
+        "top/tokens.txt" to "t".repeat(100),
+    ))
+
+    @Test
+    fun `unpacked bytes above the spec limit fail the download and leave no model, staging, archive or vad`() = runBlocking {
+        for (limit in listOf(299L, 50L, 0L)) {
+            val filesDir = tmp.newFolder("files_budget_over_$limit")
+            val spec = AsrModelSpec.GIGAAM_V3_RU.copy(requiredFreeBytes = limit)
+            val m = managerWith(filesDir, clientFor(budgetArchive(), "vad-bytes".toByteArray()), spec = spec)
+
+            val error = m.download { _, _ -> }.exceptionOrNull()
+
+            assertTrue("limit $limit: $error", error is IOException && error !is GigaAmModelManager.InsufficientStorageException)
+            assertFalse("limit $limit", m.isModelReady())
+            assertFalse("limit $limit", m.isReady())
+            assertNothingLeft(filesDir, "gigaam-v3-ru")
+            assertFalse("limit $limit", File(filesDir, "asr/silero_vad.onnx").exists())
+        }
+    }
+
+    @Test
+    fun `unpacked bytes exactly at the spec limit still publish the model`() = runBlocking {
+        val filesDir = tmp.newFolder("files_budget_exact")
+        val spec = AsrModelSpec.GIGAAM_V3_RU.copy(requiredFreeBytes = 300L)
+        val m = managerWith(filesDir, clientFor(budgetArchive(), "vad-bytes".toByteArray()), spec = spec)
+
+        assertTrue(m.download { _, _ -> }.isSuccess)
+
+        assertTrue(m.isReady())
+        assertEquals(200, File(m.modelPath()).length())
+        assertEquals(100, File(m.tokensPath()).length())
+        assertFalse(File(filesDir, "asr/.staging-gigaam-v3-ru").exists())
+    }
+
+    @Test
+    fun `only the files that are written count against the limit, skipped entries do not`() = runBlocking {
+        val required = setOf("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
+        val entries = parakeetEntries()
+        val written = entries.filterKeys { k -> required.any { k.endsWith("/$it") } }.values.sumOf { it.toByteArray().size }
+        assertTrue("the archive must hold skipped bytes too", entries.values.sumOf { it.toByteArray().size } > written)
+        val archive = makeArchive(entries)
+        for ((limit, ok) in listOf(written.toLong() to true, written - 1L to false)) {
+            val filesDir = tmp.newFolder("files_budget_parakeet_$limit")
+            val spec = AsrModelSpec.PARAKEET_V3_PL_UK.copy(
+                url = "https://example.test/parakeet.tar.bz2",
+                archiveSha256 = GigaAmModelManager.sha256(archive),
+                requiredFreeBytes = limit,
+            )
+            val m = managerWith(filesDir, clientFor(archive, "vad-bytes".toByteArray()), spec = spec)
+
+            assertEquals("limit $limit", ok, m.download { _, _ -> }.isSuccess)
+            assertEquals("limit $limit", ok, m.isModelReady())
+            if (!ok) assertNothingLeft(filesDir, "parakeet-tdt-v3")
+        }
+    }
 
     @Test
     fun `v4 spec downloads into gigaam-v4-ru-en without touching v3 dir`() = runBlocking {
