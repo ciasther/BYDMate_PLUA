@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 
 /**
  * A read question of the built-in dictionary (`ASK <id>`), answered from the car's own readings
- * without the agent. [answer] is the short Russian sentence to say, or null when the car does
+ * without the agent. [answer] is the short sentence to say in the assistant language, or null when the car does
  * not report the value: the phrase then goes to the agent like an unrecognized one. Pure.
  */
 enum class VehicleQuestion(val id: String) {
@@ -30,65 +30,80 @@ enum class VehicleQuestion(val id: String) {
             else -> answerRu(d, rangeKm)
         }
 
-    private fun answerRu(d: DiParsData?, rangeKm: Double?): String? = when (this) {
-        OUTSIDE_TEMP -> d?.exteriorTemp?.let { "Снаружи ${degrees(it)}." }
-        CABIN_TEMP -> d?.insideTemp?.let { "В салоне ${degrees(it)}." }
-        SOC -> d?.soc?.takeIf { it in 1..100 }?.let { "Заряд $it ${plural(it, "процент", "процента", "процентов")}." }
-        RANGE -> rangeKm?.roundToInt()?.let { "Запас хода $it ${plural(it, "километр", "километра", "километров")}." }
-        AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "Климат на ${degrees(it)}." }
-        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "Уровень топлива $it ${plural(it, "процент", "процента", "процентов")}." }
-        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }?.let { "Запас хода на топливе $it км." }
-        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }?.let { "Запас хода на батарее $it км." }
+    private fun value(d: DiParsData?, rangeKm: Double?, strictRange: Boolean): Int? = when (this) {
+        OUTSIDE_TEMP -> d?.exteriorTemp
+        CABIN_TEMP -> d?.insideTemp
+        SOC -> d?.soc?.takeIf { it in 1..100 }
+        RANGE -> rangeKm?.takeIf { !strictRange || (it.isFinite() && it >= 0) }?.roundToInt()
+        AC_TEMP -> d?.acTemp?.takeIf { it > 0 }
+        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }
+        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }
+        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }
     }
 
-    private fun answerEn(d: DiParsData?, rangeKm: Double?): String? = when (this) {
-        OUTSIDE_TEMP -> d?.exteriorTemp?.let { "It is ${enDegrees(it)} outside." }
-        CABIN_TEMP -> d?.insideTemp?.let { "It is ${enDegrees(it)} in the cabin." }
-        SOC -> d?.soc?.takeIf { it in 1..100 }?.let { "The battery is at $it percent." }
-        RANGE -> rangeKm?.roundToInt()?.let { "The range is $it ${if (it == 1) "kilometer" else "kilometers"}." }
-        AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "The climate is set to ${enDegrees(it)}." }
-        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "Fuel level is $it percent." }
-        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }?.let { "Fuel range is $it kilometers." }
-        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }?.let { "Electric range is $it kilometers." }
-    }
-
-    private fun answerEs(d: DiParsData?, rangeKm: Double?): String? = when (this) {
-        OUTSIDE_TEMP -> d?.exteriorTemp?.let { "La temperatura exterior es de ${esDegrees(it)}." }
-        CABIN_TEMP -> d?.insideTemp?.let { "La temperatura interior es de ${esDegrees(it)}." }
-        SOC -> d?.soc?.takeIf { it in 1..100 }?.let { "La batería está al $it por ciento." }
-        RANGE -> rangeKm?.roundToInt()?.let { "La autonomía es de $it ${if (it == 1) "kilómetro" else "kilómetros"}." }
-        AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "El clima está en ${esDegrees(it)}." }
-        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "El combustible está al $it por ciento." }
-        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }?.let { "La autonomía con combustible es de $it kilómetros." }
-        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }?.let { "La autonomía eléctrica es de $it kilómetros." }
-    }
-
-    private fun answerPl(d: DiParsData?, rangeKm: Double?): String? = when (this) {
-        OUTSIDE_TEMP -> d?.exteriorTemp?.let { "Na zewnątrz jest ${plDegrees(it)}." }
-        CABIN_TEMP -> d?.insideTemp?.let { "W kabinie jest ${plDegrees(it)}." }
-        SOC -> d?.soc?.takeIf { it in 1..100 }?.let { "Poziom naładowania baterii to $it procent." }
-        RANGE -> rangeKm?.takeIf { it.isFinite() && it >= 0 }?.roundToInt()?.let {
-            "Zasięg wskazywany przez komputer wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}."
+    private fun answerRu(d: DiParsData?, rangeKm: Double?): String? = value(d, rangeKm, false)?.let {
+        when (this) {
+            OUTSIDE_TEMP -> "Снаружи ${degrees(it)}."
+            CABIN_TEMP -> "В салоне ${degrees(it)}."
+            SOC -> "Заряд $it ${plural(it, "процент", "процента", "процентов")}."
+            RANGE -> "Запас хода $it ${plural(it, "километр", "километра", "километров")}."
+            AC_TEMP -> "Климат на ${degrees(it)}."
+            FUEL_PERCENT -> "Уровень топлива $it ${plural(it, "процент", "процента", "процентов")}."
+            FUEL_RANGE -> "Запас хода на топливе $it км."
+            EV_RANGE -> "Запас хода на батарее $it км."
         }
-        AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "Klimatyzacja jest ustawiona na ${plDegrees(it)}." }
-        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "Poziom paliwa to $it procent." }
-        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }?.let { "Zasięg na paliwie wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}." }
-        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }?.let { "Zasięg elektryczny wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}." }
     }
 
-    private fun answerUk(d: DiParsData?, rangeKm: Double?): String? = when (this) {
-        OUTSIDE_TEMP -> d?.exteriorTemp?.let { "На вулиці ${ukDegrees(it)}." }
-        CABIN_TEMP -> d?.insideTemp?.let { "У салоні ${ukDegrees(it)}." }
-        SOC -> d?.soc?.takeIf { it in 1..100 }?.let {
-            "Заряд батареї $it ${plural(it, "відсоток", "відсотки", "відсотків")}."
+    private fun answerEn(d: DiParsData?, rangeKm: Double?): String? = value(d, rangeKm, false)?.let {
+        when (this) {
+            OUTSIDE_TEMP -> "It is ${enDegrees(it)} outside."
+            CABIN_TEMP -> "It is ${enDegrees(it)} in the cabin."
+            SOC -> "The battery is at $it percent."
+            RANGE -> "The range is $it ${if (it == 1) "kilometer" else "kilometers"}."
+            AC_TEMP -> "The climate is set to ${enDegrees(it)}."
+            FUEL_PERCENT -> "Fuel level is $it percent."
+            FUEL_RANGE -> "Fuel range is $it kilometers."
+            EV_RANGE -> "Electric range is $it kilometers."
         }
-        RANGE -> rangeKm?.takeIf { it.isFinite() && it >= 0 }?.roundToInt()?.let {
-            "Запас ходу за даними комп’ютера $it ${plural(it, "кілометр", "кілометри", "кілометрів")}."
+    }
+
+    private fun answerEs(d: DiParsData?, rangeKm: Double?): String? = value(d, rangeKm, false)?.let {
+        when (this) {
+            OUTSIDE_TEMP -> "La temperatura exterior es de ${esDegrees(it)}."
+            CABIN_TEMP -> "La temperatura interior es de ${esDegrees(it)}."
+            SOC -> "La batería está al $it por ciento."
+            RANGE -> "La autonomía es de $it ${if (it == 1) "kilómetro" else "kilómetros"}."
+            AC_TEMP -> "El clima está en ${esDegrees(it)}."
+            FUEL_PERCENT -> "El combustible está al $it por ciento."
+            FUEL_RANGE -> "La autonomía con combustible es de $it kilómetros."
+            EV_RANGE -> "La autonomía eléctrica es de $it kilómetros."
         }
-        AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "Кондиціонер встановлено на ${ukDegrees(it)}." }
-        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "Рівень пального $it ${plural(it, "відсоток", "відсотки", "відсотків")}." }
-        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }?.let { "Запас ходу на пальному $it ${plural(it, "кілометр", "кілометри", "кілометрів")}." }
-        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }?.let { "Запас ходу на електриці $it ${plural(it, "кілометр", "кілометри", "кілометрів")}." }
+    }
+
+    private fun answerPl(d: DiParsData?, rangeKm: Double?): String? = value(d, rangeKm, true)?.let {
+        when (this) {
+            OUTSIDE_TEMP -> "Na zewnątrz jest ${plDegrees(it)}."
+            CABIN_TEMP -> "W kabinie jest ${plDegrees(it)}."
+            SOC -> "Poziom naładowania baterii to $it procent."
+            RANGE -> "Zasięg wskazywany przez komputer wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}."
+            AC_TEMP -> "Klimatyzacja jest ustawiona na ${plDegrees(it)}."
+            FUEL_PERCENT -> "Poziom paliwa to $it procent."
+            FUEL_RANGE -> "Zasięg na paliwie wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}."
+            EV_RANGE -> "Zasięg elektryczny wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}."
+        }
+    }
+
+    private fun answerUk(d: DiParsData?, rangeKm: Double?): String? = value(d, rangeKm, true)?.let {
+        when (this) {
+            OUTSIDE_TEMP -> "На вулиці ${ukDegrees(it)}."
+            CABIN_TEMP -> "У салоні ${ukDegrees(it)}."
+            SOC -> "Заряд батареї $it ${plural(it, "відсоток", "відсотки", "відсотків")}."
+            RANGE -> "Запас ходу за даними комп’ютера $it ${plural(it, "кілометр", "кілометри", "кілометрів")}."
+            AC_TEMP -> "Кондиціонер встановлено на ${ukDegrees(it)}."
+            FUEL_PERCENT -> "Рівень пального $it ${plural(it, "відсоток", "відсотки", "відсотків")}."
+            FUEL_RANGE -> "Запас ходу на пальному $it ${plural(it, "кілометр", "кілометри", "кілометрів")}."
+            EV_RANGE -> "Запас ходу на електриці $it ${plural(it, "кілометр", "кілометри", "кілометрів")}."
+        }
     }
 
     companion object {

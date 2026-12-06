@@ -15,21 +15,23 @@ class LocalVoicePlUkTest {
             if (range == null) listOf(spec.command(null))
             else (range.min..range.max).map { spec.command(it) }
         }.toSet()
-        for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) {
-            val dictionary = VoiceDictionary.load(pack)
-            assertEquals(emptyList<String>(), dictionary.conflicts())
-            val questions = mutableSetOf<VehicleQuestion>()
-            dictionary.phrases().forEach { (phrase, result) ->
-                assertEquals(phrase, result, dictionary.match(pack.words(phrase)))
-                if (result is ParseResult.Command) {
-                    result.commands.forEach { command ->
-                        org.junit.Assert.assertTrue(command, command in knownCommands)
-                    }
+        for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) assertPackIsDispatchable(pack, knownCommands)
+    }
+
+    private fun assertPackIsDispatchable(pack: VoiceLangPack, knownCommands: Set<String>) {
+        val dictionary = VoiceDictionary.load(pack)
+        assertEquals(emptyList<String>(), dictionary.conflicts())
+        val questions = mutableSetOf<VehicleQuestion>()
+        dictionary.phrases().forEach { (phrase, result) ->
+            assertEquals(phrase, result, dictionary.match(pack.words(phrase)))
+            if (result is ParseResult.Command) {
+                result.commands.forEach { command ->
+                    org.junit.Assert.assertTrue(command, command in knownCommands)
                 }
-                if (result is ParseResult.Ask) questions.add(result.question)
             }
-            assertEquals(VehicleQuestion.entries.toSet(), questions)
+            if (result is ParseResult.Ask) questions.add(result.question)
         }
+        assertEquals(VehicleQuestion.entries.toSet(), questions)
     }
 
     @Test fun dictionariesLoadAndAnswerWithoutAgent() {

@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import javax.inject.Inject
@@ -91,24 +92,23 @@ class UpdateChecker @Inject constructor(
 
         val assets = json.optJSONArray("assets")
             ?: throw Exception("Нет assets в релизе $tagName")
-        var apkUrl: String? = null
-        for (i in 0 until assets.length()) {
-            val asset = assets.getJSONObject(i)
-            val name = asset.optString("name", "")
-            val url = asset.optString("browser_download_url")
-            if (name.endsWith(".apk") && url.startsWith(RELEASE_ASSET_PREFIX)) {
-                apkUrl = url
-                break
-            }
-        }
-
-        if (apkUrl == null) throw Exception("Нет APK в релизе $tagName")
+        val apkUrl = findApkUrl(assets) ?: throw Exception("Нет APK в релизе $tagName")
 
         UpdateInfo(
             version = tagName,
             downloadUrl = apkUrl,
             releaseNotes = json.optString("body", "")
         )
+    }
+
+    private fun findApkUrl(assets: JSONArray): String? {
+        for (i in 0 until assets.length()) {
+            val asset = assets.getJSONObject(i)
+            val name = asset.optString("name", "")
+            val url = asset.optString("browser_download_url")
+            if (name.endsWith(".apk") && url.startsWith(RELEASE_ASSET_PREFIX)) return url
+        }
+        return null
     }
 
     /**

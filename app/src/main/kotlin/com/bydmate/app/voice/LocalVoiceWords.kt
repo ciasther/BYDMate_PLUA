@@ -31,8 +31,10 @@ internal object LocalVoiceWords {
         while (i < tokens.size) {
             val n = numbers[tokens[i]]
             val next = tokens.getOrNull(i + 1)?.let(numbers::get)
-            if (n != null && n in 20..90 && n % 10 == 0 && next != null && next in 1..9) {
-                out.add((n + next).toString())
+            val tens = n?.takeIf { it in 20..90 && it % 10 == 0 }
+            val unit = next?.takeIf { it in 1..9 }
+            if (tens != null && unit != null) {
+                out.add((tens + unit).toString())
                 i += 2
             } else {
                 out.add(n?.toString() ?: tokens[i])
