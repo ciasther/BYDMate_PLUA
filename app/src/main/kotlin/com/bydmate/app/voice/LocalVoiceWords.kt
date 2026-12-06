@@ -17,7 +17,10 @@ internal object LocalVoiceWords {
     fun tokens(text: String, language: VoiceLanguage): List<String> {
         val degree = if (language == VoiceLanguage.PL) "stopni" else "градусів"
         val percent = if (language == VoiceLanguage.PL) "procent" else "відсотків"
-        return VoiceText.fold(text.replace(Regex("°[cC]?"), " $degree ").replace("%", " $percent "))
+        val minus = if (language == VoiceLanguage.PL) "minus" else "мінус"
+        val prepared = text.replace(Regex("""(?<![\p{L}\p{Nd}])[-−]\s*(?=\d)"""), " $minus ")
+            .replace(Regex("°[cC]?"), " $degree ").replace("%", " $percent ")
+        return VoiceText.fold(prepared)
             .split(' ').filter(String::isNotBlank)
     }
 
@@ -27,7 +30,7 @@ internal object LocalVoiceWords {
         var i = 0
         while (i < tokens.size) {
             val n = numbers[tokens[i]]
-            val next = numbers[tokens.getOrNull(i + 1)]
+            val next = tokens.getOrNull(i + 1)?.let(numbers::get)
             if (n != null && n in 20..90 && n % 10 == 0 && next != null && next in 1..9) {
                 out.add((n + next).toString())
                 i += 2

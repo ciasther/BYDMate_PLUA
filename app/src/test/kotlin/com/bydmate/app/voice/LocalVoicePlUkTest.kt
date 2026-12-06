@@ -32,6 +32,8 @@ class LocalVoicePlUkTest {
         assertEquals(ParseResult.Unrecognized, NluParser.parse("Nie otwieraj szyberdachu", VoiceLanguage.PL))
         assertEquals(ParseResult.Unrecognized, NluParser.parse("Не відкривай люк", VoiceLanguage.UK))
         assertEquals(ParseResult.Unrecognized, NluParser.parse("Ustaw temperaturę na 99", VoiceLanguage.PL))
+        assertEquals(ParseResult.Unrecognized, NluParser.parse("Ustaw temperaturę na -22", VoiceLanguage.PL))
+        assertEquals(ParseResult.Unrecognized, NluParser.parse("Встанови температуру на -22", VoiceLanguage.UK))
         assertEquals(ParseResult.Unrecognized, NluParser.parse("Встанови гучність на 999", VoiceLanguage.UK))
     }
 
