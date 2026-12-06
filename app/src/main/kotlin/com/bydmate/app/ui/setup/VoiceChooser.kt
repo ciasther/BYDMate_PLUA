@@ -57,6 +57,7 @@ fun ttsSourcesFor(language: VoiceLanguage, gender: TtsGender): List<String> = bu
     if (TtsVoiceCatalog.byGender(gender, language).isNotEmpty()) {
         add(TtsRouter.OFFLINE)
     }
+    if (language.localOnly) return@buildList
     if (OnlineVoiceCatalog.voices(OnlineVoiceCatalog.GEMINI, gender, language).isNotEmpty()) {
         add(OnlineVoiceCatalog.GEMINI)
     }

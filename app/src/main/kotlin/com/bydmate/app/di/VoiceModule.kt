@@ -122,7 +122,12 @@ object VoiceModule {
     fun provideSelectedTtsVoice(@ApplicationContext ctx: Context): () -> TtsVoice = {
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
         val id = prefs.getString("tts_voice", TtsModelManager.DEFAULT_VOICE_ID) ?: TtsModelManager.DEFAULT_VOICE_ID
-        TtsVoiceCatalog.byId(id)
+        val voice = TtsVoiceCatalog.byId(id)
+        val language = VoiceLanguage.fromCode(prefs.getString(VoiceLanguage.PREF_KEY, null))
+        val gender = if (prefs.getString("agent_gender", "m") == "f") TtsGender.FEMALE else TtsGender.MALE
+        if (language.localOnly && !voice.speaks(language)) {
+            TtsVoiceCatalog.byGender(gender, language).first()
+        } else voice
     }
 
     @Provides @Singleton

@@ -102,7 +102,7 @@ class AssistantSetupViewModel internal constructor(
                     connection = LlmConnectionResolver.ID_OPENROUTER,
                     steps = stepsFor(SetupMode.SMART),
                 )
-            } else if (lang == VoiceLanguage.PL || lang == VoiceLanguage.UK) {
+            } else if (lang.localOnly) {
                 cur.copy(language = lang.code, mode = SetupMode.OFFLINE, steps = stepsFor(SetupMode.OFFLINE))
             } else {
                 cur.copy(language = lang.code)
@@ -114,6 +114,7 @@ class AssistantSetupViewModel internal constructor(
         val cur = _state.value
         if (cur.step != SetupStep.MODE) return
         if (mode == SetupMode.OFFLINE && cur.isOnlineOnlyLanguage) return
+        if (mode == SetupMode.SMART && VoiceLanguage.fromCode(cur.language).localOnly) return
         Log.i(TAG, "chooseMode mode=$mode")
         _state.update { it.copy(mode = mode, steps = stepsFor(mode)) }
     }

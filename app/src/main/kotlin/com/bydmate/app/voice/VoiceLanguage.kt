@@ -150,6 +150,9 @@ enum class VoiceLanguage(
         previewPhrase = "Batarya yüzde yetmiş iki, menzil yaklaşık üç yüz on kilometre. Direksiyon ısıtmasını açıyorum.",
     );
 
+    /** PL/UA are fully local in this fork, including synthesis and command routing. */
+    val localOnly: Boolean get() = this == PL || this == UK
+
     /** Maps a canonical Russian outcome key to this language's spoken phrase, or null for free text. */
     fun outcome(key: String): String? = when (key) {
         "Готово", "Выполняю" -> done

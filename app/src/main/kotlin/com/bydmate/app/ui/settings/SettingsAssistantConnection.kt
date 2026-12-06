@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.bydmate.app.R
+import com.bydmate.app.voice.VoiceLanguage
 import com.bydmate.app.agent.CheckStatus
 import com.bydmate.app.agent.LlmAgentBackend
 import com.bydmate.app.agent.LlmConnectionResolver
@@ -126,7 +127,7 @@ internal fun AssistantConnectionPage(
                 ),
                 checked = state.agentEnabled || state.agentLocked,
                 onCheckedChange = { viewModel.setAgentEnabled(it) },
-                enabled = !state.agentLocked,
+                enabled = !state.agentLocked && !VoiceLanguage.fromCode(state.voiceLanguage).localOnly,
             )
         }
     }
