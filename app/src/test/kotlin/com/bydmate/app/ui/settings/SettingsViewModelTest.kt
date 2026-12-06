@@ -3346,8 +3346,8 @@ class SettingsViewModelTest {
             .putString("tts_voice", "dmitri")
             .putString("agent_gender", "m")
             .commit()
-        settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED] = "true"
         val vm = buildViewModel()
+        settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED] = "true"
         testDispatcher.scheduler.advanceUntilIdle()
         assertFalse(vm.uiState.value.agentEnabled)
         assertEquals(TtsRouter.OFFLINE, vm.uiState.value.ttsSource)
