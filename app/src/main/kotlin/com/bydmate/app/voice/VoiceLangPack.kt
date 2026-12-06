@@ -37,15 +37,16 @@ enum class VoiceLangPack(
     PL(VoiceLanguage.PL, "voice/pl_commands.txt", "jaki jest poziom baterii") {
         override fun tokens(text: String) = LocalVoiceWords.tokens(text, language)
         override fun digits(tokens: List<String>) = LocalVoiceWords.digits(tokens, language)
-        override fun dropFillers(tokens: List<String>) = tokens.filterNot { it in setOf("proszę", "dziękuję") }
-        override fun split(words: List<String>) = splitByJoiners(words, listOf(listOf("i"), listOf("oraz")))
+        override fun dropFillers(tokens: List<String>) =
+            dropFillers(tokens, PL_SINGLE_FILLERS, PL_FILLER_SEQUENCES)
+        override fun split(words: List<String>) = splitByJoiners(words, PL_JOINERS)
     },
     UK(VoiceLanguage.UK, "voice/uk_commands.txt", "який заряд батареї") {
         override fun tokens(text: String) = LocalVoiceWords.tokens(text, language)
         override fun digits(tokens: List<String>) = LocalVoiceWords.digits(tokens, language)
         override fun dropFillers(tokens: List<String>) =
-            dropFillers(tokens, emptySet(), listOf(listOf("будь", "ласка")))
-        override fun split(words: List<String>) = splitByJoiners(words, listOf(listOf("і"), listOf("та")))
+            dropFillers(tokens, UK_SINGLE_FILLERS, UK_FILLER_SEQUENCES)
+        override fun split(words: List<String>) = splitByJoiners(words, UK_JOINERS)
     };
 
     abstract fun tokens(text: String): List<String>
@@ -92,6 +93,13 @@ private val EN_FILLER_SEQUENCES: List<List<String>> = listOf(
     listOf("id", "like", "to"),
 )
 
+private val PL_SINGLE_FILLERS: Set<String> = setOf("proszę", "poproszę", "dziękuję", "hej", "powiedz")
+private val PL_FILLER_SEQUENCES: List<List<String>> = listOf(listOf("powiedz", "mi"))
+private val UK_SINGLE_FILLERS: Set<String> = setOf("дякую", "скажи", "гей")
+private val UK_FILLER_SEQUENCES: List<List<String>> = listOf(listOf("будь", "ласка"), listOf("скажи", "мені"))
+
+private val PL_JOINERS: List<List<String>> = listOf(listOf("a", "także"), listOf("i"), listOf("oraz"))
+private val UK_JOINERS: List<List<String>> = listOf(listOf("а", "також"), listOf("і"), listOf("та"))
 private val RU_JOINERS: List<List<String>> = listOf(listOf("а", "также"), listOf("и"))
 private val EN_JOINERS: List<List<String>> = listOf(listOf("and", "also"), listOf("and", "then"), listOf("and"))
 private val ES_JOINERS: List<List<String>> = listOf(listOf("y", "tambien"), listOf("y"))

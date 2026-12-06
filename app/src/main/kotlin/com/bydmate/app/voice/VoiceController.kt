@@ -1000,7 +1000,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             record(nluEntry(transcript, decodeMs, label, VoiceJournalEntry.Outcome.BLOCKED)
                 .copy(reason = failure.reason, refusal = VoiceRefusal.DISPATCH_FAILED),
                 "NLU blocked: $what transcript=\"$transcript\" reason=${failure.reason}")
-            val spoken = if (lang == VoiceLanguage.RU) {
+            val spoken = if (lang == VoiceLanguage.RU || lang.localOnly) {
                 failure.plain ?: "Не получилось"
             } else {
                 "Не получилось"

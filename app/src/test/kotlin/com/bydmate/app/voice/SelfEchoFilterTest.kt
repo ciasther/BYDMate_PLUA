@@ -267,4 +267,12 @@ class SelfEchoFilterTest {
         // captured at 1500 ms: 500 ms after the first part ended
         assertTrue(filter.isEcho("закрыты", captureAgeMs = 4_500L))
     }
+
+    @Test
+    fun `polish answer echo is rejected and a real command is not`() {
+        val filter = SelfEchoFilter(now = { 0L })
+        filter.noteSpoken("Poziom naładowania baterii to 72 procent.")
+        assertTrue(filter.isEcho("poziom baterii"))
+        assertFalse(filter.isEcho("włącz klimatyzację"))
+    }
 }
