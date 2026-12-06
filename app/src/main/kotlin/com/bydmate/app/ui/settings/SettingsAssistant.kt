@@ -411,8 +411,11 @@ private fun AssistantSummaryTiles(
 
     val voiceLanguage = VoiceLanguage.fromCode(state.voiceLanguage)
     val langSecondLine = stringResource(
-        if (voiceLanguage.offline) R.string.settings_assistant_lang_offline_and_online
-        else R.string.settings_assistant_lang_online_only,
+        when {
+            voiceLanguage.localOnly -> R.string.settings_assistant_works_offline
+            voiceLanguage.offline -> R.string.settings_assistant_lang_offline_and_online
+            else -> R.string.settings_assistant_lang_online_only
+        },
     )
 
     val currentGender = if (state.agentGender == "f") TtsGender.FEMALE else TtsGender.MALE

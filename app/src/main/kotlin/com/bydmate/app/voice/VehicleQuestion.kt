@@ -68,7 +68,7 @@ enum class VehicleQuestion(val id: String) {
         CABIN_TEMP -> d?.insideTemp?.let { "W kabinie jest ${plDegrees(it)}." }
         SOC -> d?.soc?.takeIf { it in 1..100 }?.let { "Poziom naładowania baterii to $it procent." }
         RANGE -> rangeKm?.takeIf { it.isFinite() && it >= 0 }?.roundToInt()?.let {
-            "Zasięg wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}."
+            "Zasięg wskazywany przez komputer wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}."
         }
         AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "Klimatyzacja jest ustawiona na ${plDegrees(it)}." }
         FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "Poziom paliwa to $it procent." }
@@ -83,7 +83,7 @@ enum class VehicleQuestion(val id: String) {
             "Заряд батареї $it ${plural(it, "відсоток", "відсотки", "відсотків")}."
         }
         RANGE -> rangeKm?.takeIf { it.isFinite() && it >= 0 }?.roundToInt()?.let {
-            "Запас ходу $it ${plural(it, "кілометр", "кілометри", "кілометрів")}."
+            "Запас ходу за даними комп’ютера $it ${plural(it, "кілометр", "кілометри", "кілометрів")}."
         }
         AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "Кондиціонер встановлено на ${ukDegrees(it)}." }
         FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "Рівень пального $it ${plural(it, "відсоток", "відсотки", "відсотків")}." }

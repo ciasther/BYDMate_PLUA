@@ -56,6 +56,7 @@ private class RealRecognizerHandle(modelManager: GigaAmModelManager) : Recognize
                         language = requireNotNull(modelManager.spec.whisperLanguage),
                         task = "transcribe",
                     ),
+                    modelType = "whisper",
                     tokens = modelManager.tokensPath(),
                     numThreads = 4,
                     provider = "cpu",

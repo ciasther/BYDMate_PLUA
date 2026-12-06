@@ -1078,7 +1078,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         // Why no local resolver took the phrase: the agent entries below carry it.
         val why = turn.agentReason ?: VoiceRefusal.UNRECOGNIZED
         val lang = agentIdentity().language
-        if (why == VoiceRefusal.VALUE_UNKNOWN && (lang == VoiceLanguage.PL || lang == VoiceLanguage.UK)) {
+        if (why == VoiceRefusal.VALUE_UNKNOWN && lang.localOnly) {
             val message = if (lang == VoiceLanguage.PL) {
                 "Nie mam aktualnych danych z samochodu."
             } else {

@@ -676,6 +676,7 @@ private fun GigaAmModelCard(spec: AsrModelSpec, state: SettingsUiState, viewMode
     val title = when (spec) {
         AsrModelSpec.GIGAAM_V3_RU -> "GigaAM v3"
         AsrModelSpec.CANARY_ES -> "Canary 180M"
+        AsrModelSpec.WHISPER_PL, AsrModelSpec.WHISPER_UK -> "Whisper Base INT8"
         else -> "GigaAM v4"
     }
     val sizeLabel = stringResource(R.string.settings_asr_size_mb, spec.sizeMb)

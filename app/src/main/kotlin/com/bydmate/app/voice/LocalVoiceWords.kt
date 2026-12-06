@@ -18,7 +18,7 @@ internal object LocalVoiceWords {
         val degree = if (language == VoiceLanguage.PL) "stopni" else "градусів"
         val percent = if (language == VoiceLanguage.PL) "procent" else "відсотків"
         val minus = if (language == VoiceLanguage.PL) "minus" else "мінус"
-        val prepared = text.replace(Regex("""(?<![\p{L}\p{Nd}])[-−]\s*(?=\d)"""), " $minus ")
+        val prepared = text.replace(Regex("""[-−]\s*(?=\d)"""), " $minus ")
             .replace(Regex("°[cC]?"), " $degree ").replace("%", " $percent ")
         return VoiceText.fold(prepared)
             .split(' ').filter(String::isNotBlank)
