@@ -25,7 +25,8 @@ class UpdateChecker @Inject constructor(
     private val appStrings: AppStrings,
 ) {
     companion object {
-        private const val GITHUB_API = "https://api.github.com/repos/AndyShaman/BYDMate/releases/latest"
+        private const val GITHUB_API = "https://api.github.com/repos/ciasther/BYDMate_PLUA/releases/latest"
+        private const val RELEASE_ASSET_PREFIX = "https://github.com/ciasther/BYDMate_PLUA/releases/download/"
         private const val PREFS_NAME = "update_prefs"
         private const val KEY_LAST_CHECK = "last_check"
         private const val KEY_AUTO_CHECK = "auto_check_enabled"
@@ -34,7 +35,7 @@ class UpdateChecker @Inject constructor(
 
         fun isAutoCheckEnabled(context: Context): Boolean =
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(KEY_AUTO_CHECK, true)
+                .getBoolean(KEY_AUTO_CHECK, false)
 
         fun setAutoCheckEnabled(context: Context, enabled: Boolean) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -72,6 +73,7 @@ class UpdateChecker @Inject constructor(
             .header("User-Agent", "BYDMate-UpdateCheck")
             .build()
         val body = httpClient.newCall(request).execute().use { response ->
+            if (response.code == 404) return@withContext null // fork has no published release yet
             if (!response.isSuccessful) {
                 throw Exception("GitHub API: HTTP ${response.code}")
             }
@@ -93,8 +95,9 @@ class UpdateChecker @Inject constructor(
         for (i in 0 until assets.length()) {
             val asset = assets.getJSONObject(i)
             val name = asset.optString("name", "")
-            if (name.endsWith(".apk")) {
-                apkUrl = asset.optString("browser_download_url")
+            val url = asset.optString("browser_download_url")
+            if (name.endsWith(".apk") && url.startsWith(RELEASE_ASSET_PREFIX)) {
+                apkUrl = url
                 break
             }
         }
