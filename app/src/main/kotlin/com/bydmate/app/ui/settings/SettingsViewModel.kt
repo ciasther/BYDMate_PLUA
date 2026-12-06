@@ -591,6 +591,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                 .getBoolean("close_after_command", false)
 
             val ttsEnabled = settingsRepository.isTtsEnabled()
+            migrateLocalVoiceSettings()
             // Resolve through the catalog so a legacy id (retired "denis"/"dmitri") shows its
             // migrated voice selected in the UI, same as playback already resolves it.
             val ttsVoice = TtsVoiceCatalog.byId(
@@ -1483,6 +1484,22 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
+    /** Correct stale online settings from upstream installs and imported preferences. */
+    private suspend fun migrateLocalVoiceSettings() {
+        val prefs = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
+        val language = VoiceLanguage.fromCode(prefs.getString(VoiceLanguage.PREF_KEY, null))
+        if (!language.localOnly) return
+        val gender = if (prefs.getString("agent_gender", "m") == "f") TtsGender.FEMALE else TtsGender.MALE
+        val current = TtsVoiceCatalog.byId(prefs.getString("tts_voice", "") ?: "")
+        val voice = if (current.speaks(language)) current else TtsVoiceCatalog.byGender(gender, language).first()
+        prefs.edit()
+            .putString("tts_voice", voice.id)
+            .putString("tts_source", TtsRouter.OFFLINE)
+            .remove(PREF_AGENT_ON_FOR_LANGUAGE)
+            .apply()
+        if (settingsRepository.isAgentEnabled()) settingsRepository.setAgentEnabled(false)
+    }
+
     /**
      * Switches the voice used for offline TTS. Persists into SharedPreferences("voice")
      * under "tts_voice", same access pattern as setTtsEnabled/KEY_TTS_ENABLED, so
@@ -1643,6 +1660,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
      * is unset is rejected here too, mirroring the disabled row in the UI.
      */
     fun setTtsSource(source: String) {
+        if (VoiceLanguage.fromCode(_uiState.value.voiceLanguage).localOnly && source != TtsRouter.OFFLINE) return
         if (source == MINIMAX_SOURCE && !_uiState.value.minimaxKeySet) return
         _uiState.update { it.copy(ttsSource = source) }
         appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
@@ -1695,6 +1713,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     // --- Voice agent (hidden) ---
 
     override fun setAgentEnabled(enabled: Boolean) {
+        if (enabled && VoiceLanguage.fromCode(_uiState.value.voiceLanguage).localOnly) return
         if (!enabled && _uiState.value.agentLocked) return
         appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
             .edit().remove(PREF_AGENT_ON_FOR_LANGUAGE).apply()
@@ -1762,6 +1781,16 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         val previous = VoiceLanguage.fromCode(_uiState.value.voiceLanguage)
         val prefs = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
         prefs.edit().putString(VoiceLanguage.PREF_KEY, target.code).apply()
+        if (target.localOnly) {
+            val wasEnabled = _uiState.value.agentEnabled
+            prefs.edit().remove(PREF_AGENT_ON_FOR_LANGUAGE).apply()
+            _uiState.update { it.copy(voiceLanguage = target.code, agentEnabled = false) }
+            reconcileVoiceForLanguage(target)
+            if (target != previous) {
+                viewModelScope.launch(ioDispatcher) { runCatching { continuousAsr.warmUp() } }
+            }
+            return if (wasEnabled) false else null
+        }
         val turningOnForLanguage = !target.offline && !_uiState.value.agentEnabled
         val turningOffAfterLanguage = target.offline && prefs.getBoolean(PREF_AGENT_ON_FOR_LANGUAGE, false)
         if (target == previous) {
