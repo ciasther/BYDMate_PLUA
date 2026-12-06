@@ -118,8 +118,8 @@ class LanguageRoutedAsrTest {
         assertEquals(1, factoryCounts[AsrModelSpec.GIGAAM_V4_RU_EN])
         assertEquals(0, v4.releaseCalls)
 
-        // Switch to online-only PL (null): releases v4 once and creates cloud once
-        currentLanguage = VoiceLanguage.PL
+        // Switch to online-only RO (null): releases v4 once and creates cloud once
+        currentLanguage = VoiceLanguage.RO
         router.warmUp()
         assertEquals(1, v4.releaseCalls)
 
@@ -162,7 +162,7 @@ class LanguageRoutedAsrTest {
         }
         aStarted.await()
 
-        currentLanguage = VoiceLanguage.PL
+        currentLanguage = VoiceLanguage.RO
         router.warmUp()
 
         assertEquals(0, engineA.releaseCalls)
@@ -178,7 +178,7 @@ class LanguageRoutedAsrTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `language switch stops forwarding frames to open cloud session and completes returned flow`() = runTest {
-        var currentLanguage = VoiceLanguage.PL
+        var currentLanguage = VoiceLanguage.RO
         val cloudSubscribed = CompletableDeferred<Unit>()
         val receivedFrames = mutableListOf<ShortArray>()
         val cloudEngine = object : ContinuousAsr {
@@ -321,7 +321,7 @@ class LanguageRoutedAsrTest {
         pcm.emit(shortArrayOf(2))
         assertEquals(2, receivedFrames.size)
 
-        currentLanguage = VoiceLanguage.PL
+        currentLanguage = VoiceLanguage.RO
         pcm.emit(shortArrayOf(3))
         pcm.emit(shortArrayOf(4))
 

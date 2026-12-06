@@ -67,7 +67,7 @@ class AsrModelsTest {
     @Test
     fun `runnableSpec returns null for online-only languages`() {
         val models = modelsWith(v3Ready = true, v4Ready = true)
-        assertNull(models.runnableSpec(VoiceLanguage.PL))
+        assertNull(models.runnableSpec(VoiceLanguage.RO))
         assertNull(models.runnableSpec(VoiceLanguage.DE))
     }
 }

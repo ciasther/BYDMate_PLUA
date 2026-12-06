@@ -14,6 +14,7 @@ data class AsrModelSpec(
     val sizeMb: Int,
     val requiredFreeBytes: Long,
     val isCanary: Boolean = false,
+    val whisperLanguage: String? = null,
 ) {
     companion object {
         val GIGAAM_V3_RU = AsrModelSpec(
@@ -49,7 +50,23 @@ data class AsrModelSpec(
             isCanary = true,
         )
 
-        val ALL: List<AsrModelSpec> = listOf(GIGAAM_V3_RU, GIGAAM_V4_RU_EN, CANARY_ES)
+        // Separate specs keep the recognition language fixed for each active session.
+        private fun whisper(language: String) = AsrModelSpec(
+            id = "whisper-base-$language",
+            dirName = "whisper-base-$language",
+            url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
+                "sherpa-onnx-whisper-base.tar.bz2",
+            archiveBytes = 207_557_382L,
+            archiveSha256 = null, // upstream release does not publish a digest
+            sizeMb = 198,
+            requiredFreeBytes = 800L * 1024 * 1024,
+            whisperLanguage = language,
+        )
+
+        val WHISPER_PL = whisper("pl")
+        val WHISPER_UK = whisper("uk")
+
+        val ALL: List<AsrModelSpec> = listOf(GIGAAM_V3_RU, GIGAAM_V4_RU_EN, CANARY_ES, WHISPER_PL, WHISPER_UK)
 
         fun byId(id: String?): AsrModelSpec? = ALL.firstOrNull { it.id == id }
 
@@ -57,6 +74,8 @@ data class AsrModelSpec(
         fun forLanguage(language: VoiceLanguage): AsrModelSpec? = when (language) {
             VoiceLanguage.RU, VoiceLanguage.EN -> GIGAAM_V4_RU_EN
             VoiceLanguage.ES -> CANARY_ES
+            VoiceLanguage.PL -> WHISPER_PL
+            VoiceLanguage.UK -> WHISPER_UK
             else -> null
         }
 

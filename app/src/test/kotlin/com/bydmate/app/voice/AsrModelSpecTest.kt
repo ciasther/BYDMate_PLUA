@@ -55,7 +55,7 @@ class AsrModelSpecTest {
         assertEquals(380L * 1024 * 1024, canary.requiredFreeBytes)
         assertTrue(canary.isCanary)
         assertEquals(
-            listOf(AsrModelSpec.GIGAAM_V3_RU, AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.CANARY_ES),
+            listOf(AsrModelSpec.GIGAAM_V3_RU, AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.CANARY_ES, AsrModelSpec.WHISPER_PL, AsrModelSpec.WHISPER_UK),
             AsrModelSpec.ALL,
         )
     }
@@ -65,10 +65,12 @@ class AsrModelSpecTest {
         assertEquals(AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.forLanguage(VoiceLanguage.RU))
         assertEquals(AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.forLanguage(VoiceLanguage.EN))
         assertEquals(AsrModelSpec.CANARY_ES, AsrModelSpec.forLanguage(VoiceLanguage.ES))
+        assertEquals(AsrModelSpec.WHISPER_PL, AsrModelSpec.forLanguage(VoiceLanguage.PL))
+        assertEquals(AsrModelSpec.WHISPER_UK, AsrModelSpec.forLanguage(VoiceLanguage.UK))
+        assertEquals("pl", AsrModelSpec.WHISPER_PL.whisperLanguage)
+        assertEquals("uk", AsrModelSpec.WHISPER_UK.whisperLanguage)
         listOf(
-            VoiceLanguage.PL,
             VoiceLanguage.RO,
-            VoiceLanguage.UK,
             VoiceLanguage.KK,
             VoiceLanguage.UZ,
             VoiceLanguage.AR,

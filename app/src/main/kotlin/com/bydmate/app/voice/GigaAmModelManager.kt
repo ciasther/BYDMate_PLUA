@@ -79,18 +79,22 @@ class GigaAmModelManager(
 
     fun modelPath(): String = File(baseDir(), MODEL_FILE).absolutePath
 
-    fun encoderPath(): String = File(baseDir(), ENCODER_FILE).absolutePath
+    fun encoderPath(): String = File(baseDir(), encoderFile()).absolutePath
 
-    fun decoderPath(): String = File(baseDir(), DECODER_FILE).absolutePath
+    fun decoderPath(): String = File(baseDir(), decoderFile()).absolutePath
 
-    fun tokensPath(): String = File(baseDir(), TOKENS_FILE).absolutePath
+    fun tokensPath(): String = File(baseDir(), tokensFile()).absolutePath
+
+    private fun encoderFile() = if (spec.whisperLanguage != null) "base-encoder.int8.onnx" else ENCODER_FILE
+    private fun decoderFile() = if (spec.whisperLanguage != null) "base-decoder.int8.onnx" else DECODER_FILE
+    private fun tokensFile() = if (spec.whisperLanguage != null) "base-tokens.txt" else TOKENS_FILE
 
     fun isCanary(): Boolean = spec.isCanary
 
     fun vadPath(): String = vadFile().absolutePath
 
     private fun requiredModelFiles(): List<String> =
-        if (spec.isCanary) listOf(ENCODER_FILE, DECODER_FILE, TOKENS_FILE)
+        if (spec.isCanary || spec.whisperLanguage != null) listOf(encoderFile(), decoderFile(), tokensFile())
         else listOf(MODEL_FILE, TOKENS_FILE)
 
     private fun isModelComplete(dir: File): Boolean =
