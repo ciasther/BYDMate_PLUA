@@ -37,6 +37,16 @@ class LocalVoicePlUkTest {
         assertEquals(ParseResult.Unrecognized, NluParser.parse("Встанови гучність на 999", VoiceLanguage.UK))
     }
 
+    @Test fun hybridTelemetryUsesSeparateReadings() {
+        val d = diParsData().copy(fuelPercent = 45, fuelRangeKm = 420, evRangeKm = 85)
+        assertEquals(ParseResult.Ask(VehicleQuestion.FUEL_PERCENT), NluParser.parse("Ile mam paliwa?", VoiceLanguage.PL))
+        assertEquals(ParseResult.Ask(VehicleQuestion.EV_RANGE), NluParser.parse("Який запас ходу на батареї?", VoiceLanguage.UK))
+        assertEquals("Poziom paliwa to 45 procent.", VehicleQuestion.FUEL_PERCENT.answer(d, null, VoiceLanguage.PL))
+        assertEquals("Zasięg na paliwie wynosi 420 kilometrów.", VehicleQuestion.FUEL_RANGE.answer(d, null, VoiceLanguage.PL))
+        assertEquals("Запас ходу на електриці 85 кілометрів.", VehicleQuestion.EV_RANGE.answer(d, null, VoiceLanguage.UK))
+        assertNull(VehicleQuestion.FUEL_PERCENT.answer(diParsData(), null, VoiceLanguage.PL))
+    }
+
     @Test fun telemetryUsesRealValuesAndUnknownStaysUnknown() {
         val d = diParsData(soc = 72, exteriorTemp = -3)
         assertEquals("Poziom naładowania baterii to 72 procent.", VehicleQuestion.SOC.answer(d, null, VoiceLanguage.PL))
