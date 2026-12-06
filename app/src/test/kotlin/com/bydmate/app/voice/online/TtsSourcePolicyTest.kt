@@ -6,6 +6,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TtsSourcePolicyTest {
+    @Test fun plAndUkNeverUseOnlineSourcesEvenWithLegacyPreferences() {
+        for (language in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            for (gender in TtsGender.entries) {
+                for (source in listOf("gemini", "seed", "minimax", "unknown", TtsRouter.OFFLINE)) {
+                    assertEquals(TtsRouter.OFFLINE, effectiveTtsSource(source, gender, language))
+                }
+            }
+        }
+    }
+
 
     @Test
     fun `seed falls back to gemini when no seed voice of that gender speaks the language`() {

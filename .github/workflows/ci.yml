@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, offline-pl-uk]
   pull_request:
   workflow_dispatch:
 
@@ -28,7 +28,6 @@ jobs:
       # гонять 3.5k тестов второй раз на медленном раннере — дубль. На PR локального
       # прогона нет, там тесты обязательны.
       - name: Unit tests
-        if: github.event_name != 'push'
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
       - name: Android Lint

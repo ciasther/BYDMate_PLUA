@@ -6,6 +6,29 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LocalVoicePlUkTest {
+    @Test fun allLocalDictionaryEntriesAreUnambiguousAndDispatchable() {
+        val knownCommands = VoiceCatalog.ALL.flatMap { spec ->
+            val range = spec.value
+            if (range == null) listOf(spec.command(null))
+            else (range.min..range.max).map { spec.command(it) }
+        }.toSet()
+        for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) {
+            val dictionary = VoiceDictionary.load(pack)
+            assertEquals(emptyList<String>(), dictionary.conflicts())
+            val questions = mutableSetOf<VehicleQuestion>()
+            dictionary.phrases().forEach { (phrase, result) ->
+                assertEquals(phrase, result, dictionary.match(pack.words(phrase)))
+                if (result is ParseResult.Command) {
+                    result.commands.forEach { command ->
+                        org.junit.Assert.assertTrue(command, command in knownCommands)
+                    }
+                }
+                if (result is ParseResult.Ask) questions.add(result.question)
+            }
+            assertEquals(VehicleQuestion.entries.toSet(), questions)
+        }
+    }
+
     @Test fun dictionariesLoadAndAnswerWithoutAgent() {
         for ((language, phrases) in listOf(
             VoiceLanguage.PL to listOf("Ile mam procent baterii?", "Jaka jest temperatura na zewnątrz?", "Jaki mam zasięg?"),
@@ -33,6 +56,8 @@ class LocalVoicePlUkTest {
         assertEquals(ParseResult.Unrecognized, NluParser.parse("Не відкривай люк", VoiceLanguage.UK))
         assertEquals(ParseResult.Unrecognized, NluParser.parse("Ustaw temperaturę na 99", VoiceLanguage.PL))
         assertEquals(ParseResult.Unrecognized, NluParser.parse("Ustaw temperaturę na -22", VoiceLanguage.PL))
+        assertEquals(ParseResult.Unrecognized, NluParser.parse("Ustaw temperaturę na-22", VoiceLanguage.PL))
+        assertEquals(ParseResult.Unrecognized, NluParser.parse("Ustaw temperaturę na 22,5", VoiceLanguage.PL))
         assertEquals(ParseResult.Unrecognized, NluParser.parse("Встанови температуру на -22", VoiceLanguage.UK))
         assertEquals(ParseResult.Unrecognized, NluParser.parse("Встанови гучність на 999", VoiceLanguage.UK))
     }

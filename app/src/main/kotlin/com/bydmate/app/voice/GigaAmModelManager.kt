@@ -366,6 +366,9 @@ class GigaAmModelManager(
         }
 
     private fun verifyArchiveSha256(archive: File) {
+        if (spec.whisperLanguage != null) {
+            check(archive.length() == spec.archiveBytes) { "Unexpected Whisper archive size" }
+        }
         val expected = spec.archiveSha256 ?: return
         val actual = sha256(archive)
         check(actual.equals(expected, ignoreCase = true)) {
@@ -488,7 +491,9 @@ class GigaAmModelManager(
         target: File,
         canonicalTarget: File,
     ) {
-        val outFile = tarEntryFile(name.substringAfter('/'), target, canonicalTarget) ?: return
+        val relativeName = name.substringAfter('/')
+        if (spec.whisperLanguage != null && !isDirectory && relativeName !in requiredModelFiles()) return
+        val outFile = tarEntryFile(relativeName, target, canonicalTarget) ?: return
         if (isDirectory) outFile.mkdirs() else copyEntry(tar, outFile)
     }
 
