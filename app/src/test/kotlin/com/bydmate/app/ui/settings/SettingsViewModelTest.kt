@@ -3336,4 +3336,27 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         verify(exactly = 1) { asr.warmUp() }
     }
+
+    @Test
+    fun `legacy Polish online configuration migrates to local voice and disabled cloud agent`() = runTest {
+        val prefs = voicePrefs()
+        prefs.edit().clear()
+            .putString(VoiceLanguage.PREF_KEY, "pl")
+            .putString("tts_source", OnlineVoiceCatalog.GEMINI)
+            .putString("tts_voice", "dmitri")
+            .putString("agent_gender", "m")
+            .commit()
+        settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED] = "true"
+        val vm = buildViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.uiState.value.agentEnabled)
+        assertEquals(TtsRouter.OFFLINE, vm.uiState.value.ttsSource)
+        assertEquals("mark", vm.uiState.value.ttsVoice)
+        assertEquals("false", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
+        vm.setAgentEnabled(true)
+        vm.setTtsSource(OnlineVoiceCatalog.GEMINI)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.uiState.value.agentEnabled)
+        assertEquals(TtsRouter.OFFLINE, vm.uiState.value.ttsSource)
+    }
 }

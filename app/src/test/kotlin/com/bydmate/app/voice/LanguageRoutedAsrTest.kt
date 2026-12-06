@@ -293,7 +293,7 @@ class LanguageRoutedAsrTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `language switch from RU on v3 to PL still stops forwarding frames to open session`() = runTest {
+    fun `language switch from RU on v3 to RO still stops forwarding frames to open session`() = runTest {
         var currentLanguage = VoiceLanguage.RU
         val v3Subscribed = CompletableDeferred<Unit>()
         val receivedFrames = mutableListOf<ShortArray>()
@@ -327,5 +327,30 @@ class LanguageRoutedAsrTest {
 
         withTimeout(2_000L) { collectJob.join() }
         assertEquals(2, receivedFrames.size)
+    }
+
+    @Test
+    fun `late PL transcript is discarded after switching to UA`() = runTest {
+        var currentLanguage = VoiceLanguage.PL
+        val plEngine = object : ContinuousAsr {
+            override fun isReady() = true
+            override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = flow {
+                currentLanguage = VoiceLanguage.UK
+                emit(ContinuousAsrEvent.Utterance("old transcript"))
+            }
+        }
+        val ukEngine = RecordingAsr(event = ContinuousAsrEvent.Utterance("new transcript"))
+        val router = LanguageRoutedAsr({ currentLanguage }) { spec ->
+            when (spec) {
+                AsrModelSpec.WHISPER_PL -> plEngine
+                AsrModelSpec.WHISPER_UK -> ukEngine
+                else -> error("Unexpected cloud fallback: $spec")
+            }
+        }
+        assertTrue(router.transcribe(flowOf(ShortArray(160))).toList().isEmpty())
+        assertEquals(
+            listOf(ContinuousAsrEvent.Utterance("new transcript")),
+            router.transcribe(flowOf(ShortArray(160))).toList(),
+        )
     }
 }

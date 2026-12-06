@@ -145,4 +145,26 @@ class GigaAmModelIntegrityTest {
         File(modelDir, "decoder.int8.onnx").writeText("decoder-bytez")
         assertEquals(Integrity.CORRUPT, m.verifyIntegrity())
     }
+
+    @Test fun `whisper model requires both quantized files and detects changed decoder`() = runBlocking {
+        for (spec in listOf(AsrModelSpec.WHISPER_PL, AsrModelSpec.WHISPER_UK)) {
+            val filesDir = tmp.newFolder(spec.id)
+            val modelDir = File(filesDir, "asr/${spec.dirName}").apply { mkdirs() }
+            val encoder = File(modelDir, "base-encoder.int8.onnx").apply { writeText("encoder") }
+            val decoder = File(modelDir, "base-decoder.int8.onnx")
+            File(modelDir, "base-tokens.txt").writeText("tokens")
+            File(filesDir, "asr/silero_vad.onnx").writeText("vad")
+            val m = manager(filesDir, spec)
+            assertEquals(encoder.absolutePath, m.encoderPath())
+            assertEquals(decoder.absolutePath, m.decoderPath())
+            assertFalse(m.isReady())
+            decoder.writeText("decoder")
+            assertTrue(m.isReady())
+            m.recordIntegrityIfMissing(model = true)
+            m.recordIntegrityIfMissing(model = false)
+            assertEquals(Integrity.INTACT, m.verifyIntegrity())
+            decoder.writeText("decodeX")
+            assertEquals(Integrity.CORRUPT, m.verifyIntegrity())
+        }
+    }
 }

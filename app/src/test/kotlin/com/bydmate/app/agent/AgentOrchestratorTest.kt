@@ -634,4 +634,19 @@ class AgentOrchestratorTest {
         assertEquals(AgentResult.Disabled, ruResult)
         assertTrue(ruBackend.requests.isEmpty())
     }
+
+    @Test
+    fun `PL and UA never invoke cloud agent despite old enabled setting`() = runTest {
+        coEvery { repo.isAgentEnabled() } returns true
+        for (lang in listOf(com.bydmate.app.voice.VoiceLanguage.PL, com.bydmate.app.voice.VoiceLanguage.UK)) {
+            val cloud = FakeBackend(replies = ArrayDeque(listOf(answer("unexpected"))))
+            val local = AgentOrchestrator(
+                cloud, tools, repo,
+                identity = { com.bydmate.app.voice.AgentIdentity("", com.bydmate.app.voice.AgentPersona.NAVIGATOR, language = lang) },
+            )
+            assertEquals(AgentResult.Disabled, local.ask("test"))
+            assertEquals(AgentResult.Disabled, local.askDetached("test"))
+            assertTrue(cloud.requests.isEmpty())
+        }
+    }
 }
