@@ -14,9 +14,20 @@ plugins {
 
 // Release signing is loaded from keystore.properties (gitignored, never in VCS).
 // When the file is absent (CI, fresh clone), the release build is left unsigned.
-val keystorePropsFile = rootProject.file("keystore.properties")
+val keystorePropsFile = System.getenv("BYDMATE_KEYSTORE_PROPERTIES")?.let { file(it) }
+    ?: rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply {
     if (keystorePropsFile.exists()) load(FileInputStream(keystorePropsFile))
+}
+
+val baseVersionCode = 532
+val baseVersionName = "4.7.1"
+val forkBuild = (project.findProperty("forkBuild") as String?)?.let {
+    val n = it.toIntOrNull()
+    if (n == null || n <= 0 || n >= 10000) {
+        throw GradleException("-PforkBuild must be an integer in 1..9999, got '$it'")
+    }
+    n
 }
 
 android {
@@ -30,8 +41,8 @@ android {
         // on DiLink Android 12 (requestLegacyExternalStorage works).
         // targetSdk 30+ would break listFiles() on /storage/emulated/0/energydata/
         targetSdk = 29
-        versionCode = 532
-        versionName = "4.7.1"
+        versionCode = if (forkBuild != null) baseVersionCode * 10000 + forkBuild else baseVersionCode
+        versionName = if (forkBuild != null) "$baseVersionName.$forkBuild" else baseVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

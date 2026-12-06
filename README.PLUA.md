@@ -57,17 +57,19 @@ Nawigacja pozostaje osobną aplikacją i może wymagać internetu.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:detekt :app:assembleDebug --stacktrace
 ```
 CI działa wyłącznie na własnym runnerze `gmktec-bydmate-ci` (`runs-on: [self-hosted, linux, bydmate-ci]`).
-Nie publikuje artefaktów na GitHubie. APK zostaje na runnerze w `app/build/outputs/apk/debug/`.
+Nie używa artefaktów Actions. APK debug zostaje na runnerze w `app/build/outputs/apk/debug/`.
+Po zielonych testach każdego pusha (`main`, `offline-pl-uk`) CI publikuje podpisany APK w Releases forka.
 
 ## Instalacja
 - APK debug jest wyłącznie do testów. Wersja zachowuje applicationId `com.bydmate.app`,
   aby nie zmieniać istniejącej integracji z DiLink.
 - Podpis oryginalnego BYDMate jest inny. Android nie zainstaluje forka jako aktualizacji
   oryginału. Przed ewentualnym odinstalowaniem należy wyeksportować ustawienia i wykonać kopię danych.
-- Debug APK z różnych maszyn mają różne podpisy. Do stabilnych aktualizacji
-  potrzebny jest osobny, prywatny klucz podpisujący forka. Nie należy publikować klucza ani haseł.
-- Aktualizator wskazuje wyłącznie wydania forka `ciasther/BYDMate_PLUA`. Automatyczne sprawdzanie jest domyślnie wyłączone.
-  Fork nie ma jeszcze żadnego wydania, więc aplikacja nie zaproponuje aktualizacji.
+- Wydania mają wersję `4.7.1.<numer biegu CI>`. CI trzyma 5 najnowszych.
+- Klucz podpisu jest tylko na runnerze (`/srv/byd-ci/signing/`); kopia u właściciela. Nie jest w repozytorium ani w sekretach GitHuba.
+- Pierwsza instalacja wymaga odinstalowania aplikacji z innym podpisem (oryginał lub build debug).
+- Kolejne aktualizacje: z poziomu aplikacji. Aktualizator czyta wyłącznie wydania forka `ciasther/BYDMate_PLUA`.
+  Automatyczne sprawdzanie jest domyślnie wyłączone.
 
 ## Test na DiLink (na postoju)
 1. Wybierz Polski lub Українська, tryb offline, głos Mark/Sofia.

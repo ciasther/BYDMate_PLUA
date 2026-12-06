@@ -34,3 +34,70 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
+
+  release:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: [self-hosted, linux, bydmate-ci]
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    env:
+      BYDMATE_KEYSTORE_PROPERTIES: /srv/byd-ci/signing/keystore.properties
+      EXPECTED_CERT_SHA256: 525c073ccc2388c2b9d9429edff1e7b94cd4d6b8d0a45de0fcfc21975a38133a
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build signed release APK
+        run: ./gradlew :app:assembleRelease -PforkBuild=${{ github.run_number }} --stacktrace
+
+      - name: Verify APK signature
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          [ "${#apks[@]}" -eq 1 ] || { echo "expected exactly one release APK, found ${#apks[@]}"; exit 1; }
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] && [ -f local.properties ]; then
+            sdk="$(sed -n 's/^sdk\.dir=//p' local.properties | head -n1)"
+          fi
+          [ -n "$sdk" ] || { echo "Android SDK not found"; exit 1; }
+          apksigner="$(ls -d "$sdk"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n1)"
+          [ -x "$apksigner" ] || { echo "apksigner not found in $sdk/build-tools"; exit 1; }
+          certs="$("$apksigner" verify --print-certs "${apks[0]}")"
+          echo "$certs"
+          actual="$(printf '%s\n' "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n1)"
+          [ "$actual" = "$EXPECTED_CERT_SHA256" ] || { echo "certificate mismatch: $actual"; exit 1; }
+
+      - name: Publish release
+        env:
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_TITLE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          command -v gh >/dev/null
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          [ "${#apks[@]}" -eq 1 ]
+          apk="${apks[0]}"
+          ver="$(basename "$apk" .apk)"
+          ver="${ver#BYDMate-v}"
+          tag="v$ver"
+          title_line="$(printf '%s' "$COMMIT_TITLE" | head -n1)"
+          notes="Branch: $BRANCH
+          Commit: ${GITHUB_SHA::7}
+          $title_line"
+          gh release create "$tag" "$apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "BYDMate PLUA $ver" \
+            --notes "$notes" \
+            --latest
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[5:][].tagName' |
+            while read -r old; do
+              gh release delete "$old" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+            done
