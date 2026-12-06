@@ -33,6 +33,19 @@ enum class VoiceLangPack(
             dropFillers(tokens, ES_SINGLE_FILLERS, ES_FILLER_SEQUENCES)
 
         override fun split(words: List<String>): List<List<String>> = splitByJoiners(words, ES_JOINERS)
+    },
+    PL(VoiceLanguage.PL, "voice/pl_commands.txt", "jaki jest poziom baterii") {
+        override fun tokens(text: String) = LocalVoiceWords.tokens(text, language)
+        override fun digits(tokens: List<String>) = LocalVoiceWords.digits(tokens, language)
+        override fun dropFillers(tokens: List<String>) = tokens.filterNot { it in setOf("proszę", "dziękuję") }
+        override fun split(words: List<String>) = splitByJoiners(words, listOf(listOf("i"), listOf("oraz")))
+    },
+    UK(VoiceLanguage.UK, "voice/uk_commands.txt", "який заряд батареї") {
+        override fun tokens(text: String) = LocalVoiceWords.tokens(text, language)
+        override fun digits(tokens: List<String>) = LocalVoiceWords.digits(tokens, language)
+        override fun dropFillers(tokens: List<String>) =
+            dropFillers(tokens, emptySet(), listOf(listOf("будь", "ласка")))
+        override fun split(words: List<String>) = splitByJoiners(words, listOf(listOf("і"), listOf("та")))
     };
 
     abstract fun tokens(text: String): List<String>
