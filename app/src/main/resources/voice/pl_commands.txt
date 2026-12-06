@@ -39,3 +39,12 @@ wycisz [dźwięk] => VOL mute
 (otwórz|włącz|uruchom) (nawigację|nawigator) => OPEN_NAVIGATOR
 (jedź|prowadź|nawiguj) do domu => NAVIGATE home
 (jedź|prowadź|nawiguj) do pracy => NAVIGATE work
+
+# Hybrid vehicle telemetry
+solo ile (mam paliwa|zostało paliwa|jest paliwa|mam benzyny) => ASK fuel_percent
+solo (jaki jest|podaj) poziom paliwa => ASK fuel_percent
+solo (jaki mam|jaki jest|podaj) zasięg (na paliwie|na benzynie) => ASK fuel_range
+solo (jaki mam|jaki jest|podaj) (zasięg elektryczny|zasięg na baterii|zasięg na prądzie) => ASK ev_range
+solo ile procent ma bateria => ASK soc
+solo ile procent baterii mam => ASK soc
+solo jaka temperatura na zewnątrz => ASK outside_temp

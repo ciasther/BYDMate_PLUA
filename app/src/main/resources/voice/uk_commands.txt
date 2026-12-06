@@ -39,3 +39,9 @@ range vol: 0..100
 (відкрий|увімкни|запусти) (навігацію|навігатор) => OPEN_NAVIGATOR
 (їдь|веди) додому => NAVIGATE home
 (їдь|веди) на роботу => NAVIGATE work
+
+# Hybrid vehicle telemetry
+solo скільки (пального|бензину|залишилося пального) => ASK fuel_percent
+solo який рівень пального => ASK fuel_percent
+solo який запас ходу на (пальному|бензині) => ASK fuel_range
+solo який запас ходу на (електриці|батареї) => ASK ev_range

@@ -354,3 +354,9 @@ solo how much range do i have => ASK range
 solo (whats|what is) (climate|ac) set to => ASK ac_temp
 solo (whats|what is) (climate|ac) temperature => ASK ac_temp
 solo what temperature is (climate|ac) set to => ASK ac_temp
+
+# Hybrid vehicle telemetry
+solo how much fuel [is] left => ASK fuel_percent
+solo (whats|what is) fuel level => ASK fuel_percent
+solo (whats|what is) fuel range => ASK fuel_range
+solo (whats|what is) electric range => ASK ev_range

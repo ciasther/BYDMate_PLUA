@@ -14,7 +14,10 @@ enum class VehicleQuestion(val id: String) {
     CABIN_TEMP("cabin_temp"),
     SOC("soc"),
     RANGE("range"),
-    AC_TEMP("ac_temp");
+    AC_TEMP("ac_temp"),
+    FUEL_PERCENT("fuel_percent"),
+    FUEL_RANGE("fuel_range"),
+    EV_RANGE("ev_range");
 
     /** [rangeKm] is the estimate the dashboard shows: the snapshot itself holds no range. A
      *  charge or a climate setpoint of 0 is a cold-start reading, not a value. */
@@ -33,6 +36,9 @@ enum class VehicleQuestion(val id: String) {
         SOC -> d?.soc?.takeIf { it in 1..100 }?.let { "Заряд $it ${plural(it, "процент", "процента", "процентов")}." }
         RANGE -> rangeKm?.roundToInt()?.let { "Запас хода $it ${plural(it, "километр", "километра", "километров")}." }
         AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "Климат на ${degrees(it)}." }
+        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "Уровень топлива $it ${plural(it, "процент", "процента", "процентов")}." }
+        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }?.let { "Запас хода на топливе $it км." }
+        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }?.let { "Запас хода на батарее $it км." }
     }
 
     private fun answerEn(d: DiParsData?, rangeKm: Double?): String? = when (this) {
@@ -41,6 +47,9 @@ enum class VehicleQuestion(val id: String) {
         SOC -> d?.soc?.takeIf { it in 1..100 }?.let { "The battery is at $it percent." }
         RANGE -> rangeKm?.roundToInt()?.let { "The range is $it ${if (it == 1) "kilometer" else "kilometers"}." }
         AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "The climate is set to ${enDegrees(it)}." }
+        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "Fuel level is $it percent." }
+        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }?.let { "Fuel range is $it kilometers." }
+        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }?.let { "Electric range is $it kilometers." }
     }
 
     private fun answerEs(d: DiParsData?, rangeKm: Double?): String? = when (this) {
@@ -49,6 +58,9 @@ enum class VehicleQuestion(val id: String) {
         SOC -> d?.soc?.takeIf { it in 1..100 }?.let { "La batería está al $it por ciento." }
         RANGE -> rangeKm?.roundToInt()?.let { "La autonomía es de $it ${if (it == 1) "kilómetro" else "kilómetros"}." }
         AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "El clima está en ${esDegrees(it)}." }
+        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "El combustible está al $it por ciento." }
+        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }?.let { "La autonomía con combustible es de $it kilómetros." }
+        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }?.let { "La autonomía eléctrica es de $it kilómetros." }
     }
 
     private fun answerPl(d: DiParsData?, rangeKm: Double?): String? = when (this) {
@@ -59,6 +71,9 @@ enum class VehicleQuestion(val id: String) {
             "Zasięg wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}."
         }
         AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "Klimatyzacja jest ustawiona na ${plDegrees(it)}." }
+        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "Poziom paliwa to $it procent." }
+        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }?.let { "Zasięg na paliwie wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}." }
+        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }?.let { "Zasięg elektryczny wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}." }
     }
 
     private fun answerUk(d: DiParsData?, rangeKm: Double?): String? = when (this) {
@@ -71,6 +86,9 @@ enum class VehicleQuestion(val id: String) {
             "Запас ходу $it ${plural(it, "кілометр", "кілометри", "кілометрів")}."
         }
         AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "Кондиціонер встановлено на ${ukDegrees(it)}." }
+        FUEL_PERCENT -> d?.fuelPercent?.takeIf { it in 0..100 }?.let { "Рівень пального $it ${plural(it, "відсоток", "відсотки", "відсотків")}." }
+        FUEL_RANGE -> d?.fuelRangeKm?.takeIf { it >= 0 }?.let { "Запас ходу на пальному $it ${plural(it, "кілометр", "кілометри", "кілометрів")}." }
+        EV_RANGE -> d?.evRangeKm?.takeIf { it >= 0 }?.let { "Запас ходу на електриці $it ${plural(it, "кілометр", "кілометри", "кілометрів")}." }
     }
 
     companion object {
