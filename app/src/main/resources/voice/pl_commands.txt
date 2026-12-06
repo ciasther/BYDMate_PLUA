@@ -1,0 +1,41 @@
+# Local Polish commands. Exact matching; no guessed vehicle actions.
+solo (jaki jest|podaj) (poziom baterii|poziom naładowania baterii|stan baterii|poziom naładowania akumulatora) => ASK soc
+solo ile (mam baterii|jest baterii|zostało baterii|mam procent baterii|procent baterii zostało) => ASK soc
+solo (jaka jest|podaj) temperatura (na zewnątrz|zewnętrzna) => ASK outside_temp
+solo ile (jest|mamy) stopni na zewnątrz => ASK outside_temp
+solo (jaka jest|podaj) temperatura (w środku|w kabinie|wewnętrzna|w samochodzie) => ASK cabin_temp
+solo ile (jest|mamy) stopni w kabinie => ASK cabin_temp
+solo (jaki mam|jaki jest|podaj) zasięg => ASK range
+solo ile kilometrów mogę przejechać => ASK range
+solo (jaka jest|podaj) (temperatura klimatyzacji|ustawiona temperatura) => ASK ac_temp
+solo na ile stopni ustawiona jest klimatyzacja => ASK ac_temp
+rule on: włącz|uruchom|załącz
+rule off: wyłącz
+rule ac: klimatyzację|klimę|klimatyzacja
+<on> <ac> => 自动空调
+<off> <ac> => 关闭空调
+range temp: 16..33
+(ustaw|zmień) (temperaturę|klimatyzację|klimę) [na] {temp} [stopnie|stopni] => 设置温度{temp}
+solo (zimno mi|jest mi zimno|zwiększ temperaturę|cieplej) => TEMP +1
+solo (gorąco mi|jest mi gorąco|zmniejsz temperaturę|chłodniej) => TEMP -1
+range fan: 1..7
+ustaw (nawiew|wentylator) [na] {fan} => 风量{fan}
+<on> (ogrzewanie kierownicy|podgrzewanie kierownicy) => 方向盘加热
+<off> (ogrzewanie kierownicy|podgrzewanie kierownicy) => 关闭方向盘加热
+<on> (ogrzewanie lusterek|podgrzewanie lusterek) => 后视镜加热
+<off> (ogrzewanie lusterek|podgrzewanie lusterek) => 关闭后视镜加热
+<on> (ogrzewanie fotela kierowcy|podgrzewanie fotela kierowcy) => 主驾座椅加热1档
+<off> (ogrzewanie fotela kierowcy|podgrzewanie fotela kierowcy) => 主驾座椅加热关闭
+<on> (ogrzewanie fotela pasażera|podgrzewanie fotela pasażera) => 副驾座椅加热1档
+<off> (ogrzewanie fotela pasażera|podgrzewanie fotela pasażera) => 副驾座椅加热关闭
+otwórz (szyberdach|dach panoramiczny) => 天窗打开100
+zamknij (szyberdach|dach panoramiczny) => 天窗打开0
+range vol: 0..100
+(ustaw|zmień) głośność [na] {vol} [procent] => VOL {vol}
+(głośniej|zwiększ głośność) => VOL +1
+(ciszej|zmniejsz głośność) => VOL -1
+wycisz [dźwięk] => VOL mute
+(przywróć dźwięk|wyłącz wyciszenie) => VOL unmute
+(otwórz|włącz|uruchom) (nawigację|nawigator) => OPEN_NAVIGATOR
+(jedź|prowadź|nawiguj) do domu => NAVIGATE home
+(jedź|prowadź|nawiguj) do pracy => NAVIGATE work
