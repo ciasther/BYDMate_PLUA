@@ -57,10 +57,58 @@ enum class VoiceLangPack(
     /** The words matching reads: [tokens] without fillers, number words as digits. */
     fun words(text: String): List<String> = digits(dropFillers(tokens(text)))
 
+    /** Words a fuzzy match must never change, in the form [words] yields them. */
+    internal val protectedWords: Set<String>
+        get() = when (this) {
+            PL -> PL_PROTECTED
+            UK -> UK_PROTECTED
+            else -> emptySet()
+        }
+
+    /** Closed lists (in the form [words] yields them) of a spoken yes and no to a suggestion. */
+    internal val yesAnswers: Set<String>
+        get() = when (this) {
+            PL -> PL_YES
+            UK -> UK_YES
+            else -> emptySet()
+        }
+    internal val noAnswers: Set<String>
+        get() = when (this) {
+            PL -> PL_NO
+            UK -> UK_NO
+            else -> emptySet()
+        }
+
+    internal fun suggestionQuestion(phrase: String): String =
+        if (this == UK) "Ви мали на увазі: $phrase?" else "Czy chodziło o: $phrase?"
+
+    internal val declined: String get() = if (this == UK) "Гаразд." else "Dobrze."
+
     companion object {
         fun of(language: VoiceLanguage): VoiceLangPack? = entries.firstOrNull { it.language == language }
     }
 }
+
+private val PL_YES: Set<String> =
+    "tak,tak tak,potwierdzam,zgadza się,dokładnie,no tak".split(',').map(VoiceText::fold).toSet()
+private val PL_NO: Set<String> = "nie,nie nie,anuluj,nieważne".split(',').map(VoiceText::fold).toSet()
+private val UK_YES: Set<String> =
+    "так,так так,підтверджую,саме так,авжеж".split(',').map(VoiceText::fold).toSet()
+private val UK_NO: Set<String> = "ні,ні ні,скасуй,неважливо".split(',').map(VoiceText::fold).toSet()
+
+private val PL_PROTECTED: Set<String> = (
+    "nie włącz wyłącz otwórz zamknij odblokuj zablokuj zwiększ zmniejsz podnieś opuść uchyl " +
+        "lewy lewa lewe lewą lewego lewej prawy prawa prawe prawą prawego prawej " +
+        "przedni przednia przednie przednią przedniego przedniej przód przodu " +
+        "tylny tylna tylne tylną tylnego tylnej tył tyłu kierowcy pasażera wszystkie " +
+        "cieplej chłodniej zimniej więcej mniej"
+    ).split(' ').map(VoiceText::fold).toSet()
+private val UK_PROTECTED: Set<String> = (
+    "не увімкни вимкни відкрий закрий розблокуй заблокуй збільш зменш підніми опусти " +
+        "лівий ліва ліве ліву лівого лівої правий права праве праву правого правої " +
+        "передній передня переднє передню переднього передньої задній задня заднє задню заднього задньої " +
+        "водія пасажира всі усі тепліше холодніше більше менше"
+    ).split(' ').map(VoiceText::fold).toSet()
 
 private val EN_DEGREE = Regex("°[cC]?")
 private val EN_MINUS = Regex("(?<![\\p{L}\\p{Nd}])[-\\u2212](?=\\d)")

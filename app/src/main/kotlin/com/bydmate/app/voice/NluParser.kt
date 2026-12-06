@@ -61,6 +61,10 @@ object NluParser {
             Log.i(TAG, "warm-up skipped: no offline dictionary for ${language.code}")
             return
         }
+        // One utterance may switch between PL and UK, so both must be ready.
+        if (language.localOnly) VoiceLangPack.entries.filter { it.language.localOnly && it != pack }.forEach {
+            dictionaries.getValue(it).value
+        }
         val dict = dictionaries.getValue(pack).value
         if (dict == null) {
             Log.w(TAG, "self-test (${language.code}): dictionary unavailable")
@@ -71,9 +75,17 @@ object NluParser {
         Log.i(TAG, "self-test: ${pack.selfTestPhrase} -> $summary")
     }
 
-    fun parse(text: String, language: VoiceLanguage = VoiceLanguage.RU): ParseResult {
+    /** [fuzzy]: PL/UK only, a phrase the dictionary does not know exactly may still run when it is a
+     *  near miss of a safe command ([VoiceDictionary.matchNear]). */
+    fun parse(text: String, language: VoiceLanguage = VoiceLanguage.RU, fuzzy: Boolean = false): ParseResult {
         val pack = VoiceLangPack.of(language) ?: return ParseResult.Unrecognized
-        return parse(text, dictionaries.getValue(pack).value, pack)
+        return parse(text, dictionaries.getValue(pack).value, pack, fuzzy && language.localOnly)
+    }
+
+    /** PL/UK only: the dictionary phrase to ask "did you mean" about for [text], or null. */
+    internal fun suggest(text: String, language: VoiceLanguage): VoiceDictionary.Suggestion? {
+        val pack = VoiceLangPack.of(language)?.takeIf { language.localOnly } ?: return null
+        return dictionaries.getValue(pack).value?.suggest(pack.words(text))
     }
 
     /** [dict] is the loaded dictionary or null, exposed here so a failed load can be exercised
@@ -82,6 +94,7 @@ object NluParser {
         text: String,
         dict: VoiceDictionary?,
         pack: VoiceLangPack = VoiceLangPack.RU,
+        fuzzy: Boolean = false,
     ): ParseResult {
         if (dict == null) {
             // Logged per call on purpose: the load itself may have happened before a log
@@ -91,7 +104,8 @@ object NluParser {
         }
         val words = pack.words(text)
         if (words.isEmpty()) return ParseResult.Unrecognized
-        val result = dict.match(words) ?: compound(words, dict, pack) ?: ParseResult.Unrecognized
+        val result = dict.match(words) ?: compound(words, dict, pack)
+            ?: (if (fuzzy) dict.matchNear(words, pack.protectedWords) else null) ?: ParseResult.Unrecognized
         if (result is ParseResult.Unrecognized) Log.i(TAG, "no match: words=${words.joinToString(" ").take(80)}")
         return result
     }

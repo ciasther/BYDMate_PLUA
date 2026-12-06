@@ -25,4 +25,19 @@ object VoicePhrase {
         val words = words(phrase)
         return words.isNotEmpty() && words == words(heard)
     }
+
+    /** [heard] is not [phrase] but within the fuzzy budget of it ([FuzzyWords]): same word count,
+     *  at most two edits in all. */
+    fun isNear(heard: String, phrase: String): Boolean {
+        val want = words(phrase)
+        val got = words(heard)
+        if (want.isEmpty() || want.size != got.size || want == got) return false
+        var total = 0
+        val rows = EditRows()
+        for (i in want.indices) {
+            total += FuzzyWords.edits(got[i], want[i], 0, want[i].length, rows)
+            if (total > FuzzyWords.MAX_EDITS) return false
+        }
+        return true
+    }
 }

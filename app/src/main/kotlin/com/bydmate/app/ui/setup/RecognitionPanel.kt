@@ -43,7 +43,7 @@ fun LanguageRecognitionPanel(
     val spec = AsrModelSpec.runnableForLanguage(language) { it.id in settings.asrReady }
     if (spec != null) {
         val description = when {
-            spec.whisperLanguage != null -> stringResource(R.string.setup_asr_desc_whisper, spec.sizeMb)
+            spec == AsrModelSpec.PARAKEET_V3_PL_UK -> stringResource(R.string.setup_asr_desc_parakeet)
             spec == AsrModelSpec.CANARY_ES -> stringResource(R.string.setup_asr_desc_es)
             else -> stringResource(R.string.setup_asr_desc)
         }

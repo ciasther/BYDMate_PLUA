@@ -2701,5 +2701,5 @@
     <string name="settings_preset_warn_voice_lang_agent">Язык помощника «%1$s» изменит режим работы голосового агента</string>
     <string name="settings_preset_warn_voice_lang_voice">Язык помощника «%1$s» подберёт подходящий голос озвучки</string>
     <string name="settings_preset_warn_unknown_keys">Пропущено незнакомых параметров: %1$d (возможно, из другой версии приложения)</string>
-    <string name="setup_asr_desc_whisper">Локальная модель распознавания речи Whisper Base INT8, %1$d МБ. Скачивается один раз.</string>
+    <string name="setup_asr_desc_parakeet">Локальное распознавание польской и украинской речи. Одна модель NVIDIA Parakeet для обоих языков, загрузка около 490 МБ. После загрузки работает без интернета.</string>
 </resources>

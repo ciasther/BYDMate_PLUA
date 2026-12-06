@@ -6,7 +6,9 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VoiceAutomationResolverTest {
@@ -50,5 +52,25 @@ class VoiceAutomationResolverTest {
     @Test fun `on a tie the first rule wins`() = runBlocking {
         val r = resolver(listOf(voiceRule(1, "сцена"), voiceRule(2, "сцена")))
         assertEquals(1L, r.match("сцена")?.ruleId)
+    }
+
+    @Test fun `isNear is true for a misheard trigger and false for the exact phrase`() = runBlocking {
+        val r = resolver(listOf(voiceRule(1, "tryb wieczorny")))
+        assertTrue(r.isNear("tryb wieczorni"))
+        assertFalse(r.isNear("tryb wieczorny"))
+        assertEquals(VoiceAutomationMatch(1L, "r1"), r.match("tryb wieczorny"))
+        assertNull(r.match("tryb wieczorni"))
+    }
+
+    @Test fun `isNear is false without rules, for far phrases and for non voice triggers`() = runBlocking {
+        assertFalse(resolver(emptyList()).isNear("tryb wieczorni"))
+        assertFalse(resolver(listOf(voiceRule(1, "tryb wieczorny"))).isNear("włącz klimatyzację"))
+        val soc = voiceRule(2, "tryb wieczorny").let { it.copy(triggers = it.triggers.replace("\"voice\"", "\"param\"")) }
+        assertFalse(resolver(listOf(soc)).isNear("tryb wieczorni"))
+    }
+
+    @Test fun `isNear looks at every voice phrase of every enabled rule`() = runBlocking {
+        val r = resolver(listOf(voiceRule(1, "tryb wieczorny"), voiceRule(2, "ogrzewanie garażu")))
+        assertTrue(r.isNear("ogrzewanie garazu"))
     }
 }

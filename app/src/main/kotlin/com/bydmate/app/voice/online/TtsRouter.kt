@@ -5,6 +5,7 @@ import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.voice.TtsEngine
 import com.bydmate.app.voice.TtsGender
+import com.bydmate.app.voice.VoiceLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -87,16 +88,16 @@ class TtsRouter @Suppress("LongParameterList") constructor( // DI-provided lambd
         return runCatching { runBlocking { backend.configured() } }.getOrDefault(false)
     }
 
-    override fun speak(text: String): Boolean {
+    override fun speak(text: String, language: VoiceLanguage?): Boolean {
         if (text.isBlank()) return false
         val backend = onlineBackend()
         Log.i(TAG, "route: source=${backend?.id ?: OFFLINE}")
-        if (backend == null) return delegate.speak(text)
+        if (backend == null) return delegate.speak(text, language)
         // A new reply supersedes an agent reply queue still awaiting synthesis: its sentences must
         // not play after (or between) the new audio. A previous single speak() is left alone, so
         // an automation's consecutive "speak" actions all still play.
         // Lazy: registered before it can run, so a stop() racing this call cancels it too.
-        val job = scope.launch(start = CoroutineStart.LAZY) { speakOnline(backend, text) }
+        val job = scope.launch(start = CoroutineStart.LAZY) { speakOnline(backend, text, language) }
         val entry = InFlight(isQueue = false) { job.cancel() }
         replaceInFlight(entry) { it.isQueue }
         job.invokeOnCompletion { synchronized(inFlightLock) { inFlight.remove(entry) } }
@@ -106,15 +107,15 @@ class TtsRouter @Suppress("LongParameterList") constructor( // DI-provided lambd
 
     /** Preview of a LOCAL voice row must bypass the online source and always speak through
      *  the offline delegate, regardless of which source is currently selected. */
-    override fun speakOffline(text: String): Boolean = delegate.speak(text)
+    override fun speakOffline(text: String, language: VoiceLanguage?): Boolean = delegate.speak(text, language)
 
-    private suspend fun speakOnline(backend: OnlineTtsBackend, text: String) {
+    private suspend fun speakOnline(backend: OnlineTtsBackend, text: String, language: VoiceLanguage?) {
         val result = synthesizeOnline(backend, text)
         // A cache hit never suspends, so a stop() that already cancelled this job must be
         // observed here or the interrupted phrase would still play.
         currentCoroutineContext().ensureActive()
         val pcm = result.getOrElse { cause ->
-            reportOnlineFailure(backend, cause, spokenOffline = delegate.isReady() && delegate.speak(text))
+            reportOnlineFailure(backend, cause, spokenOffline = delegate.isReady() && delegate.speak(text, language))
             return
         }
         val played = delegate.playPcm(pcm.samples, pcm.sampleRate)
@@ -378,7 +379,7 @@ class TtsRouter @Suppress("LongParameterList") constructor( // DI-provided lambd
      *  queue; no new online request starts once the failure is known (requests already
      *  prefetched are cancelled). A playback failure silences the rest. */
     private inner class OnlineSpeechQueue(private val backend: OnlineTtsBackend) : TtsEngine.SpeechQueue {
-        private val pending = Channel<String>(Channel.UNLIMITED)
+        private val pending = Channel<Pair<String, VoiceLanguage?>>(Channel.UNLIMITED)
         private val synthesized = Channel<QueuedSentence>(capacity = 1)
         // Guarded by this queue's monitor together with every hand-off to [offline], so after
         // cancel() returns no sentence reaches the offline voice.
@@ -392,18 +393,18 @@ class TtsRouter @Suppress("LongParameterList") constructor( // DI-provided lambd
         private var offline: TtsEngine.SpeechQueue? = null
 
         private val synthJob: Job = scope.launch {
-            for (text in pending) {
-                val sentence = if (onlineFailed) OfflineSentence(text) else startSynthesis(text)
+            for ((text, language) in pending) {
+                val sentence = if (onlineFailed) OfflineSentence(text, language) else startSynthesis(text, language)
                 synthesized.send(sentence)
             }
             synthesized.close()
         }
 
-        private suspend fun CoroutineScope.startSynthesis(text: String): QueuedSentence {
+        private suspend fun CoroutineScope.startSynthesis(text: String, language: VoiceLanguage?): QueuedSentence {
             val gender = selectedGender()
             val rate = if (cachedPcm(phraseKey(backend, gender, text)) == null) backend.streamSampleRate() else null
             return if (rate == null) {
-                WholeSentence(text, async {
+                WholeSentence(text, language, async {
                     synthesizeOnline(backend, text).onFailure { onlineFailed = true }
                 })
             } else {
@@ -411,7 +412,7 @@ class TtsRouter @Suppress("LongParameterList") constructor( // DI-provided lambd
                 val outcome = CompletableDeferred<SentenceFailure?>()
                 // The outcome is published BEFORE the end marker, so a player that read the marker
                 // always finds it; the marker follows whatever happens.
-                StreamedSentence(text, chunks, rate, outcome, launch {
+                StreamedSentence(text, language, chunks, rate, outcome, launch {
                     try {
                         val failure = streamSentence(backend, text, gender, rate, chunks)
                         if (failure != null) onlineFailed = true
@@ -428,12 +429,12 @@ class TtsRouter @Suppress("LongParameterList") constructor( // DI-provided lambd
                 for (sentence in synthesized) {
                     if (silenced || fellBack) {
                         sentence.synthesis?.cancel()
-                        if (fellBack) speakOffline(sentence.text)
+                        if (fellBack) speakOffline(sentence.text, sentence.language)
                         continue
                     }
                     val failure = playOnline(sentence) ?: continue
                     fallBack(failure)
-                    if (!failure.heard) speakOffline(sentence.text)
+                    if (!failure.heard) speakOffline(sentence.text, sentence.language)
                 }
             } finally {
                 offline?.finish()
@@ -485,13 +486,13 @@ class TtsRouter @Suppress("LongParameterList") constructor( // DI-provided lambd
             reportOnlineFailure(backend, failure.cause, spokenOffline = queue != null)
         }
 
-        private fun speakOffline(text: String) {
-            synchronized(this) { if (!superseded) offline?.enqueue(text) }
+        private fun speakOffline(text: String, language: VoiceLanguage?) {
+            synchronized(this) { if (!superseded) offline?.enqueue(text, language) }
         }
 
-        override fun enqueue(text: String): Boolean {
+        override fun enqueue(text: String, language: VoiceLanguage?): Boolean {
             if (text.isBlank() || superseded) return false
-            return pending.trySend(text).isSuccess
+            return pending.trySend(text to language).isSuccess
         }
 
         override fun finish() { pending.close() }
@@ -528,13 +529,15 @@ class TtsRouter @Suppress("LongParameterList") constructor( // DI-provided lambd
      *  [StreamedSentence.job], or (after an online failure) text for the offline voice. */
     private sealed interface QueuedSentence {
         val text: String
+        val language: VoiceLanguage?
         val synthesis: Job?
     }
-    private class WholeSentence(override val text: String, val pcm: Deferred<Result<TtsPcm>>) : QueuedSentence {
+    private class WholeSentence(override val text: String, override val language: VoiceLanguage?, val pcm: Deferred<Result<TtsPcm>>) : QueuedSentence {
         override val synthesis: Job get() = pcm
     }
     private class StreamedSentence(
         override val text: String,
+        override val language: VoiceLanguage?,
         val chunks: BlockingQueue<FloatArray>,
         val sampleRate: Int,
         val outcome: CompletableDeferred<SentenceFailure?>,
@@ -542,7 +545,7 @@ class TtsRouter @Suppress("LongParameterList") constructor( // DI-provided lambd
     ) : QueuedSentence {
         override val synthesis: Job get() = job
     }
-    private class OfflineSentence(override val text: String) : QueuedSentence {
+    private class OfflineSentence(override val text: String, override val language: VoiceLanguage?) : QueuedSentence {
         override val synthesis: Job? get() = null
     }
 

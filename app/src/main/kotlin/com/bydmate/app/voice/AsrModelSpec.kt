@@ -1,7 +1,9 @@
 package com.bydmate.app.voice
 
+enum class AsrModelKind { CTC, CANARY, TRANSDUCER }
+
 /**
- * On-device speech-recognition model descriptor (sherpa-onnx nemo-ctc or Canary archive).
+ * On-device speech-recognition model descriptor (sherpa-onnx nemo-ctc, Canary or transducer archive).
  * Each spec unpacks into `filesDir/asr/<dirName>` and shares `filesDir/asr/silero_vad.onnx`.
  */
 @Suppress("LongParameterList")
@@ -13,8 +15,7 @@ data class AsrModelSpec(
     val archiveSha256: String?,
     val sizeMb: Int,
     val requiredFreeBytes: Long,
-    val isCanary: Boolean = false,
-    val whisperLanguage: String? = null,
+    val kind: AsrModelKind = AsrModelKind.CTC,
 ) {
     companion object {
         val GIGAAM_V3_RU = AsrModelSpec(
@@ -47,26 +48,22 @@ data class AsrModelSpec(
             archiveSha256 = "7a38ed8b13f014ad632b09ff8d22e0c6f1359dd046af9235d281dfae841b9ab9",
             sizeMb = 147,
             requiredFreeBytes = 380L * 1024 * 1024,
-            isCanary = true,
+            kind = AsrModelKind.CANARY,
         )
 
-        // Separate specs keep the recognition language fixed for each active session.
-        private fun whisper(language: String) = AsrModelSpec(
-            id = "whisper-base-$language",
-            dirName = "whisper-base-$language",
+        val PARAKEET_V3_PL_UK = AsrModelSpec(
+            id = "parakeet-tdt-v3",
+            dirName = "parakeet-tdt-v3",
             url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/" +
-                "sherpa-onnx-whisper-base.tar.bz2",
-            archiveBytes = 207_557_382L,
-            archiveSha256 = null, // upstream release does not publish a digest
-            sizeMb = 198,
-            requiredFreeBytes = 800L * 1024 * 1024,
-            whisperLanguage = language,
+                "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+            archiveBytes = 487_211_443L,
+            archiveSha256 = "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9",
+            sizeMb = 640,
+            requiredFreeBytes = 1_400L * 1024 * 1024,
+            kind = AsrModelKind.TRANSDUCER,
         )
 
-        val WHISPER_PL = whisper("pl")
-        val WHISPER_UK = whisper("uk")
-
-        val ALL: List<AsrModelSpec> = listOf(GIGAAM_V3_RU, GIGAAM_V4_RU_EN, CANARY_ES, WHISPER_PL, WHISPER_UK)
+        val ALL: List<AsrModelSpec> = listOf(GIGAAM_V3_RU, GIGAAM_V4_RU_EN, CANARY_ES, PARAKEET_V3_PL_UK)
 
         fun byId(id: String?): AsrModelSpec? = ALL.firstOrNull { it.id == id }
 
@@ -74,8 +71,7 @@ data class AsrModelSpec(
         fun forLanguage(language: VoiceLanguage): AsrModelSpec? = when (language) {
             VoiceLanguage.RU, VoiceLanguage.EN -> GIGAAM_V4_RU_EN
             VoiceLanguage.ES -> CANARY_ES
-            VoiceLanguage.PL -> WHISPER_PL
-            VoiceLanguage.UK -> WHISPER_UK
+            VoiceLanguage.PL, VoiceLanguage.UK -> PARAKEET_V3_PL_UK
             else -> null
         }
 

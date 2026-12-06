@@ -129,8 +129,8 @@ class GigaAmModelIntegrityTest {
         File(filesDir, "asr/silero_vad.onnx").writeText("vad-bytes")
 
         val m = manager(filesDir, AsrModelSpec.CANARY_ES)
-        assertTrue(m.isCanary())
-        assertFalse(manager(filesDir).isCanary())
+        assertEquals(AsrModelKind.CANARY, m.kind)
+        assertEquals(AsrModelKind.CTC, manager(filesDir).kind)
         assertEquals(File(modelDir, "encoder.int8.onnx").absolutePath, m.encoderPath())
         assertEquals(File(modelDir, "decoder.int8.onnx").absolutePath, m.decoderPath())
         assertFalse(m.isReady())
@@ -146,25 +146,36 @@ class GigaAmModelIntegrityTest {
         assertEquals(Integrity.CORRUPT, m.verifyIntegrity())
     }
 
-    @Test fun `whisper model requires both quantized files and detects changed decoder`() = runBlocking {
-        for (spec in listOf(AsrModelSpec.WHISPER_PL, AsrModelSpec.WHISPER_UK)) {
-            val filesDir = tmp.newFolder(spec.id)
-            val modelDir = File(filesDir, "asr/${spec.dirName}").apply { mkdirs() }
-            val encoder = File(modelDir, "base-encoder.int8.onnx").apply { writeText("encoder") }
-            val decoder = File(modelDir, "base-decoder.int8.onnx")
-            File(modelDir, "base-tokens.txt").writeText("tokens")
-            File(filesDir, "asr/silero_vad.onnx").writeText("vad")
-            val m = manager(filesDir, spec)
-            assertEquals(encoder.absolutePath, m.encoderPath())
-            assertEquals(decoder.absolutePath, m.decoderPath())
-            assertFalse(m.isReady())
-            decoder.writeText("decoder")
-            assertTrue(m.isReady())
-            m.recordIntegrityIfMissing(model = true)
-            m.recordIntegrityIfMissing(model = false)
-            assertEquals(Integrity.INTACT, m.verifyIntegrity())
-            decoder.writeText("decodeX")
-            assertEquals(Integrity.CORRUPT, m.verifyIntegrity())
-        }
+    @Test fun `transducer model requires encoder, decoder, joiner and tokens and detects a changed joiner`() = runBlocking {
+        val spec = AsrModelSpec.PARAKEET_V3_PL_UK
+        val filesDir = tmp.newFolder(spec.id)
+        val modelDir = File(filesDir, "asr/${spec.dirName}").apply { mkdirs() }
+        File(modelDir, "encoder.int8.onnx").writeText("encoder")
+        File(modelDir, "decoder.int8.onnx").writeText("decoder")
+        File(modelDir, "tokens.txt").writeText("tokens")
+        File(filesDir, "asr/silero_vad.onnx").writeText("vad")
+        val m = manager(filesDir, spec)
+        assertEquals(AsrModelKind.TRANSDUCER, m.kind)
+        assertEquals(File(modelDir, "joiner.int8.onnx").absolutePath, m.joinerPath())
+        assertFalse("no joiner: incomplete", m.isReady())
+        val joiner = File(modelDir, "joiner.int8.onnx").apply { writeText("joiner") }
+        assertTrue(m.isReady())
+        m.recordIntegrityIfMissing(model = true)
+        m.recordIntegrityIfMissing(model = false)
+        assertEquals(Integrity.INTACT, m.verifyIntegrity())
+        joiner.writeText("joinex")
+        assertEquals(Integrity.CORRUPT, m.verifyIntegrity())
+        joiner.delete()
+        assertFalse(m.isReady())
+    }
+
+    @Test fun `ctc model needs no joiner and canary needs no joiner`() = runBlocking {
+        val (_, m) = install("ctc-nojoiner")
+        assertTrue(m.isReady())
+        val filesDir = tmp.newFolder("canary-nojoiner")
+        val dir = File(filesDir, "asr/canary-es").apply { mkdirs() }
+        listOf("encoder.int8.onnx", "decoder.int8.onnx", "tokens.txt").forEach { File(dir, it).writeText(it) }
+        File(filesDir, "asr/silero_vad.onnx").writeText("vad")
+        assertTrue(manager(filesDir, AsrModelSpec.CANARY_ES).isReady())
     }
 }

@@ -138,3 +138,26 @@ object VoiceCatalog {
     )
 
 }
+
+/** Commands never offered as a "did you mean" suggestion: unlocking and opening the trunks. */
+val NO_SUGGEST_COMMANDS: Set<String> = setOf("车门解锁", "开后备箱", "前备箱打开")
+
+/** The only commands a fuzzy (ASR-error tolerant) dictionary match may run: climate, seat and
+ *  wheel heat, and close/lock commands. Everything else (opening, unlocking, trunks, lights,
+ *  mirrors, drive modes, spoiler, HUD) needs an exact match. Default is deny. */
+val FUZZY_SAFE_COMMANDS: Set<String> = buildSet {
+    addAll(
+        listOf(
+            "车窗关闭", "前排车窗关闭", "后排车窗关闭", "主驾打开0", "副驾打开0", "后左打开0", "后右打开0",
+            "天窗打开0", "遮阳帘关闭", "车门上锁",
+            "自动空调", "关闭空调", "空调自动", "打开空调通风", "内循环", "外循环", "吹前挡", "关闭吹前挡",
+            "吹面", "吹面吹脚", "吹脚", "吹脚除霜", "除霜", "方向盘加热", "关闭方向盘加热",
+        ),
+    )
+    for (level in 1..7) add("风量$level")
+    for (temp in 16..33) add("设置温度$temp")
+    for (seat in listOf("主驾", "副驾")) for (kind in listOf("加热", "通风")) {
+        for (level in 1..3) add("${seat}座椅$kind${level}档")
+        add("${seat}座椅${kind}关闭")
+    }
+}

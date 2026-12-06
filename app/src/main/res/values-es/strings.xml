@@ -2518,5 +2518,5 @@
     <string name="settings_preset_warn_voice_lang_agent">El idioma del asistente «%1$s» cambiará el modo del agente de voz</string>
     <string name="settings_preset_warn_voice_lang_voice">El idioma del asistente «%1$s» elegirá una voz de lectura adecuada</string>
     <string name="settings_preset_warn_unknown_keys">Parámetros desconocidos omitidos: %1$d (posiblemente de otra versión de la app)</string>
-    <string name="setup_asr_desc_whisper">Modelo local de reconocimiento de voz Whisper Base INT8, %1$d MB. Se descarga una sola vez.</string>
+    <string name="setup_asr_desc_parakeet">Reconocimiento de voz local en polaco y ucraniano. Un solo modelo NVIDIA Parakeet para ambos idiomas, descarga de unos 490 MB. Funciona sin internet una vez descargado.</string>
 </resources>

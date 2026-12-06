@@ -7,7 +7,7 @@ package com.bydmate.app.voice
  * stay symbolic in the expansion ("#"), each place keeping the values it accepts. Pure.
  */
 class VoiceDictionary internal constructor(
-    private val byKey: Map<String, List<DictPhrase>>,
+    internal val byKey: Map<String, List<DictPhrase>>,
     /** Template lines in the file. */
     val templateCount: Int,
 ) {
@@ -30,6 +30,48 @@ class VoiceDictionary internal constructor(
             .singleOrNull()
     }
 
+    internal val keysByWordCount: Map<Int, List<String>> by lazy { byKey.keys.groupBy { k -> k.count { it == ' ' } + 1 } }
+
+    /**
+     * Fuzzy twin of [match] for an ASR slip: every key within the [FuzzyWords] budget of [words]
+     * (words of one key never change into another by gluing or splitting) must run the same single
+     * command, and that command must be in [FUZZY_SAFE_COMMANDS] (or a question, step or volume).
+     * Null otherwise, including when two keys within the budget disagree. Never for a compound part.
+     */
+    fun matchNear(words: List<String>, protectedWords: Set<String>): ParseResult? {
+        val numbers = words.mapNotNull { VoiceNormalizer.number(it) }
+        val input = words.map { if (VoiceNormalizer.number(it) != null) NUM else it }
+        val found = HashSet<ParseResult>()
+        val rows = EditRows(protectedWords)
+        for (key in keysByWordCount[words.size].orEmpty()) {
+            if (!isNear(input, key, rows)) continue
+            byKey.getValue(key).mapNotNullTo(found) { it.resolve(numbers) }
+            if (found.size > 1) return null
+        }
+        return found.singleOrNull()?.takeIf { fuzzySafe(it) }
+    }
+
+    /** A phrase to ask "did you mean" about: [phrase] spelled with the numbers of the utterance. */
+    internal class Suggestion(val phrase: String, val result: ParseResult)
+
+    private fun isNear(input: List<String>, key: String, rows: EditRows): Boolean {
+        var start = 0
+        var total = 0
+        for (word in input) {
+            val end = key.indexOf(' ', start).let { if (it < 0) key.length else it }
+            total += FuzzyWords.edits(word, key, start, end, rows)
+            if (total > FuzzyWords.MAX_EDITS) return false
+            start = end + 1
+        }
+        return true
+    }
+
+    private fun fuzzySafe(result: ParseResult): Boolean = when (result) {
+        is ParseResult.Ask, is ParseResult.RelativeTemp, is ParseResult.Volume -> true
+        is ParseResult.Command -> result.commands.all { it in FUZZY_SAFE_COMMANDS }
+        else -> false
+    }
+
     /** Every phrase the dictionary accepts with what it runs; a phrase two templates share is
      *  listed once per template. */
     fun phrases(): Sequence<Pair<String, ParseResult>> = byKey.asSequence().flatMap { (key, list) ->
@@ -49,7 +91,7 @@ class VoiceDictionary internal constructor(
         return "\"${spell(key, t)}\": line ${a.template.line} => ${a.resolve(t)}, line ${b.template.line} => ${b.resolve(t)}"
     }
 
-    private fun spell(key: String, numbers: List<Int>): String {
+    internal fun spell(key: String, numbers: List<Int>): String {
         val next = numbers.iterator()
         return key.split(' ').joinToString(" ") { if (it == NUM) next.next().toString() else it }
     }

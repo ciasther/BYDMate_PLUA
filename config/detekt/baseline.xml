@@ -110,7 +110,7 @@
     <ID>CyclomaticComplexMethod:SettingsViewModel.kt$SettingsViewModel$fun exportCsv()</ID>
     <ID>CyclomaticComplexMethod:SettingsViewModel.kt$SettingsViewModel$fun runDiagnostics()</ID>
     <ID>CyclomaticComplexMethod:SherpaTtsEngine.kt$SherpaTtsEngine$override fun playPcm(samples: FloatArray, sampleRate: Int): Boolean</ID>
-    <ID>CyclomaticComplexMethod:SherpaTtsEngine.kt$SherpaTtsEngine$override fun speak(text: String): Boolean</ID>
+    <ID>CyclomaticComplexMethod:SherpaTtsEngine.kt$SherpaTtsEngine$override fun speak(text: String, language: VoiceLanguage?): Boolean</ID>
     <ID>CyclomaticComplexMethod:Split37Engine.kt$Split37Engine$private suspend fun adoptForeignTop( session: Session, top: TopTaskInfo?, splitGone: Boolean, ): Session?</ID>
     <ID>CyclomaticComplexMethod:Split37Engine.kt$Split37Engine$suspend fun place(pair: SplitPair): PlaceOutcome</ID>
     <ID>CyclomaticComplexMethod:Split37Engine.kt$Split37Engine$suspend fun tick(session: Session): TickOutcome</ID>
@@ -260,7 +260,7 @@
     <ID>LongMethod:SettingsViewModelConnectionsTest.kt$SettingsViewModelConnectionsTest$private fun buildViewModel( useRealResolver: Boolean = false, ttsModelManager: TtsModelManager = mockk(relaxed = true), ): SettingsViewModel</ID>
     <ID>LongMethod:SettingsViewModelTest.kt$SettingsViewModelTest$private fun buildViewModel( updateChecker: UpdateChecker? = null, ttsModelManager: com.bydmate.app.voice.TtsModelManager? = null, ttsEngine: com.bydmate.app.voice.TtsEngine? = null, voiceSamples: com.bydmate.app.voice.VoiceSamples? = null, gigaAmModelManager: com.bydmate.app.voice.GigaAmModelManager? = null, voiceModelDownloads: com.bydmate.app.voice.VoiceModelDownloads? = null, llmConnectionResolver: LlmConnectionResolver? = null, voiceJournal: com.bydmate.app.voice.VoiceJournal = com.bydmate.app.voice.VoiceJournal(), ): SettingsViewModel</ID>
     <ID>LongMethod:SherpaTtsEngine.kt$SherpaTtsEngine$override fun playPcm(samples: FloatArray, sampleRate: Int): Boolean</ID>
-    <ID>LongMethod:SherpaTtsEngine.kt$SherpaTtsEngine$override fun speak(text: String): Boolean</ID>
+    <ID>LongMethod:SherpaTtsEngine.kt$SherpaTtsEngine$override fun speak(text: String, language: VoiceLanguage?): Boolean</ID>
     <ID>LongMethod:SplitSessionManager.kt$SplitSessionManager$private suspend fun handlePaneLocked( taskState: SplitTaskState, taskId: Int, pane: Pane, pkg: String, expectedBounds: SplitBounds, otherTaskId: Int, ): Boolean</ID>
     <ID>LongMethod:SplitSessionManager.kt$SplitSessionManager$private suspend fun startLocked(pair: SplitPair): SplitStartResult</ID>
     <ID>LongMethod:SplitSessionManager.kt$SplitSessionManager$private suspend fun tickLocked(): Boolean</ID>

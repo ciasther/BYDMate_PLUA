@@ -114,6 +114,7 @@ class VoiceControllerAgentFallbackTest {
         val automationEngine = mockk<AutomationEngine>(relaxed = true)
         val automationResolver = mockk<VoiceAutomationResolver>()
         coEvery { automationResolver.match(any()) } returns null
+        coEvery { automationResolver.isNear(any()) } returns false
 
         // Default: no pending agent question (individual tests override AFTER construction).
         coEvery { agentOrchestrator.expectsFollowUp() } returns false

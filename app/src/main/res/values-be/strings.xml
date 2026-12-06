@@ -2685,5 +2685,5 @@
     <string name="settings_preset_warn_voice_lang_agent">Мова памочніка «%1$s» зменіць рэжым працы галасавога агента</string>
     <string name="settings_preset_warn_voice_lang_voice">Мова памочніка «%1$s» падбярэ прыдатны голас агучкі</string>
     <string name="settings_preset_warn_unknown_keys">Прапушчана незнаёмых параметраў: %1$d (магчыма, з іншай версіі праграмы)</string>
-    <string name="setup_asr_desc_whisper">Лакальная мадэль распазнавання маўлення Whisper Base INT8, %1$d МБ. Спампоўваецца адзін раз.</string>
+    <string name="setup_asr_desc_parakeet">Лакальнае распазнаванне польскага і ўкраінскага маўлення. Адна мадэль NVIDIA Parakeet для абедзвюх моў, спампоўванне каля 490 МБ. Пасля спампоўвання працуе без інтэрнэту.</string>
 </resources>

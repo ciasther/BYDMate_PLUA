@@ -139,6 +139,24 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     // withContext(NonCancellable), so a cancellation mid-sequence can never leave the car
     // half-commanded. processingUtterance is retained as a flag for the busy-drop path.
     @Volatile private var processingUtterance = false
+
+    // PL/UK users only: the language of the utterance being routed (script of its letters), null
+    // outside routeUtterance and for every other language, so TTS then keeps the settings language.
+    @Volatile private var utteranceLanguage: VoiceLanguage? = null
+
+    /** A "did you mean" question waiting for yes/no: valid for the next utterance only, [MAX_SUGGESTION_AGE_MS],
+     *  and while the settings language is still [base]; cleared at every session end. */
+    private class Suggestion(
+        val phrase: String,
+        val result: ParseResult,
+        val language: VoiceLanguage,
+        val base: VoiceLanguage,
+        val atMs: Long,
+    )
+
+    @Volatile private var pendingSuggestion: Suggestion? = null
+
+    private fun replyLanguage(): VoiceLanguage = utteranceLanguage ?: agentIdentity().language
     private val stopRequested = AtomicBoolean(false)
     // Playback window of the continuous session: while our own TTS is audible and for
     // TTS_ECHO_GRACE_MS after it, the mic hears the agent's voice too, and the car has no working
@@ -218,12 +236,13 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             // never get stamped at all, since speaking never reads true on any frame. Only
             // stamp when speak() actually enqueued playback -- see lastSpeakingSeenMs above.
             val identity = agentIdentity()
-            val phrase = if (identity.language == VoiceLanguage.RU) {
+            val lang = replyLanguage()
+            val phrase = if (lang == VoiceLanguage.RU) {
                 identity.persona.spokenPhrase(spoken, gender = identity.gender)
             } else {
-                identity.language.outcome(spoken) ?: spoken
+                lang.outcome(spoken) ?: spoken
             }
-            if (runCatching { ttsEngine.speak(phrase) }.getOrDefault(false)) {
+            if (runCatching { ttsEngine.speak(phrase, utteranceLanguage) }.getOrDefault(false)) {
                 noteOwnSpeech(phrase)
                 didSpeak = true
             }
@@ -372,6 +391,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         runCatching { ttsEngine.stop() }
         lastSpeakingSeenMs = 0L
         processingUtterance = false
+        pendingSuggestion = null
         routingJob = null
         cancellableAskJob = null
         stopRequested.set(false)
@@ -538,13 +558,14 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                                         detail = withDecodeMs(ev.text, decodeMs), outcome = VoiceJournalEntry.Outcome.ERROR,
                                         reason = t.message, refusal = VoiceRefusal.INTERNAL_ERROR, asrMs = decodeMs),
                                         "Continuous session utterance failed: decodeMs=$decodeMs ${t.message}")
-                                    val lang = agentIdentity().language
+                                    val lang = replyLanguage()
                                     val reason = t.message?.let { VoiceOverlayText.localizeKnownError(lang, it) }
                                         ?: VoiceOverlayText.internalError(lang)
                                     announce(VoiceOverlayText.error(lang, reason), "Ошибка")
                                 } finally {
                                     routingJob = null
                                     processingUtterance = false
+                                    utteranceLanguage = null
                                     runCatching { updateListeningOverlay(appStrings.get(R.string.voice_listening)) }
                                     if (stopRequested.get()) session?.cancel()
                                 }
@@ -579,6 +600,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 routingJob = null
                 cancellableAskJob = null
                 processingUtterance = false
+                pendingSuggestion = null
                 runCatching { audioCapture.restoreMusic(syncDuck) }
                 duckLease?.let { runCatching { autoVoiceDuck.deactivate(it) } }
                 _listening.value = false
@@ -616,6 +638,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         stopReason = reason
         stopRequested.set(true)   // (1) gate every continuation before cancelling anything
         runCatching { ttsEngine.stop() }
+        pendingSuggestion = null
         // The half-streamed answer would otherwise flash again when the next session opens.
         runCatching { clearDialogHook() }
         Log.i(TAG, "stopContinuousSession: hard stop; askActive=${cancellableAskJob?.isActive} routingActive=${routingJob?.isActive}")
@@ -641,39 +664,52 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         // fresh turn keeps the block visible. The pill has already flipped to "Думаю" at the call site.
         turn = Turn(startedAtMs = System.currentTimeMillis())
         showHeardHook(transcript)
-        val command = AgentNameMatcher.stripLeadingName(transcript, agentIdentity().name)
+        val identity = agentIdentity()
+        val command = AgentNameMatcher.stripLeadingName(transcript, identity.name)
+        utteranceLanguage = detectLocalLanguage(command, identity.language).takeIf { identity.language.localOnly }
         cancelScheduledClear()
         Log.i(TAG, "Continuous session utterance: decodeMs=$decodeMs")
-
-        // Echo filter: skip when the transcript had a leading agent name (stripLeadingName returned
-        // a shorter command), since a driver addressing the agent by name is not self-echo.
-        // A silent drop: no earcon, no state change, no spoken "Не понял" -- speaking that phrase
-        // would itself be noteSpoken'd and risk being echo-caught again, looping the agent's own voice.
-        // The age is taken here, at the check: a late start of this turn must not age the phrase.
-        val captureAgeMs = capturedAtMs?.let { (clock() - it).coerceAtLeast(0L) } ?: 0L
-        if (transcript == command && echoFilter.isEcho(transcript, captureAgeMs)) {
-            heard(decodeMs, "echo")
-            record(VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.REFUSED,
-                detail = withDecodeMs(transcript, decodeMs), outcome = VoiceJournalEntry.Outcome.NOT_UNDERSTOOD,
-                reason = "Эхо своей речи", refusal = VoiceRefusal.ECHO, asrMs = decodeMs),
-                "Echo filtered: transcript=\"$transcript\"")
-            return
-        }
+        // A leading agent name means the driver is addressing the agent, so that is not self-echo.
+        if (transcript == command && dropAsEcho(transcript, decodeMs, capturedAtMs)) return
         // The driver goes on talking: a pending close stays off. After the echo check, or our own
         // voice heard back would cancel it; the play_music close is left as it always was.
         pendingClose?.takeIf { it.job.isActive && it.reason != REASON_PLAY_MUSIC }?.let {
             it.job.cancel()
             Log.i(TAG, "${it.reason} auto-close cancelled by a new phrase")
         }
+        val pending = takeSuggestion(identity.language)
+        if (pending != null && answerSuggestion(pending, command, decodeMs)) return
+        resolveAndApply(command, decodeMs, identity.language, afterSuggestion = pending != null)
+    }
 
+    /** Echo filter: a silent drop (no earcon, no state change, no spoken "Не понял"): speaking that
+     *  phrase would itself be noteSpoken'd and risk being echo-caught again, looping the agent's own
+     *  voice. The age is taken here, at the check: a late start of this turn must not age the phrase. */
+    private fun dropAsEcho(transcript: String, decodeMs: Long, capturedAtMs: Long?): Boolean {
+        val captureAgeMs = capturedAtMs?.let { (clock() - it).coerceAtLeast(0L) } ?: 0L
+        if (!echoFilter.isEcho(transcript, captureAgeMs)) return false
+        heard(decodeMs, "echo")
+        record(VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.REFUSED,
+            detail = withDecodeMs(transcript, decodeMs), outcome = VoiceJournalEntry.Outcome.NOT_UNDERSTOOD,
+            reason = "Эхо своей речи", refusal = VoiceRefusal.ECHO, asrMs = decodeMs),
+            "Echo filtered: transcript=\"$transcript\"")
+        return true
+    }
+
+    private suspend fun resolveAndApply(command: String, decodeMs: Long, settings: VoiceLanguage, afterSuggestion: Boolean) {
         // An unanswered clarifying question from the agent outranks every local resolver: the
         // phrase is the ANSWER ("водителя", "закрой все окна" to "что выполнять?") and must reach
         // ask() verbatim. A question the agent asked after acting is not a clarification, see
         // AgentOrchestrator.expectsFollowUp.
         val followUp = runCatching { agentOrchestrator.expectsFollowUp() }.getOrDefault(false)
-        val res = if (followUp) Resolution.None(VoiceRefusal.AGENT_FOLLOWUP_WINDOW) else resolve(command)
+        val nearAutomation = utteranceLanguage != null && automationResolver.isNear(command)
+        val res = if (followUp) Resolution.None(VoiceRefusal.AGENT_FOLLOWUP_WINDOW) else resolve(command, nearAutomation)
         heard(decodeMs, res.route, (res as? Resolution.None)?.reason)
         _state.value = VoiceUiState.Thinking
+        // No second question in a row: a phrase that follows an unanswered one goes straight to "not understood".
+        val unrecognized = (res as? Resolution.None)?.reason == VoiceRefusal.UNRECOGNIZED
+        val mayAsk = unrecognized && !afterSuggestion && !nearAutomation
+        if (mayAsk && askSuggestion(command, decodeMs, settings)) return
         if (res is Resolution.None) {
             turn = turn.copy(agentReason = res.reason)
             agentFallback(command, decodeMs)
@@ -701,32 +737,72 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
      *  An automation phrase goes first so the user can take over a phrase the parser gets wrong;
      *  it never fires from inside a longer utterance, so «открой окно» never swallows
      *  «открой окно наполовину», «не открывай окно» or «открой окно на палец». */
-    private suspend fun resolve(text: String): Resolution {
+    private suspend fun resolve(text: String, nearAutomation: Boolean): Resolution {
         automationResolver.match(text)?.let { return Resolution.Auto(it) }
-        return parse(text)
+        // A near miss of a user's own phrase is a misheard trigger, never a fuzzy built-in command.
+        val fuzzy = utteranceLanguage != null && !nearAutomation
+        return when (val o = NluOutcome.of(NluParser.parse(text, replyLanguage(), fuzzy))) {
+            is NluOutcome.Refused -> Resolution.None(o.reason)
+            is NluOutcome.Understood -> understood(o.result, replyLanguage())
+        }
     }
 
-    private fun parse(text: String): Resolution {
-        val language = agentIdentity().language
-        return when (val o = NluOutcome.of(NluParser.parse(text, language))) {
-            is NluOutcome.Refused -> Resolution.None(o.reason)
-            is NluOutcome.Understood -> when (val r = o.result) {
-                is ParseResult.Command -> Resolution.Cmd(r.commands, VoiceCommandLabels.of(r.commands))
-                is ParseResult.RelativeTemp -> Resolution.RelTemp(r.sign)
-                is ParseResult.Volume -> Resolution.Vol(r.payload)
-                ParseResult.Music -> Resolution.Music
-                is ParseResult.Navigate -> Resolution.Navigate(r.shortcut, r.go)
-                ParseResult.OpenNavigator -> Resolution.OpenNavigator
-                // A value the car does not report goes to the agent, never a made-up answer; so does
-                // every question while the snapshot is not live: it is never cleared on transport
-                // loss, and the range, kept elsewhere, would be just as old.
-                is ParseResult.Ask -> r.question
-                    .takeIf { gate.snapshotAgeMs()?.let { it <= ASK_MAX_SNAPSHOT_AGE_MS } == true }
-                    ?.answer(gate.vehicleSnapshot(), gate.rangeKm(), language)
-                    ?.let { Resolution.Answer(r.question, it) } ?: Resolution.None(VoiceRefusal.VALUE_UNKNOWN)
-                ParseResult.Unrecognized -> Resolution.None(VoiceRefusal.UNRECOGNIZED)
-            }
+    /** PL/UK: asks "did you mean <nearest phrase>?" instead of "not understood" and keeps the session
+     *  listening for the answer. False when no phrase is near enough, so the caller says "not understood". */
+    private suspend fun askSuggestion(command: String, decodeMs: Long, settings: VoiceLanguage): Boolean {
+        val lang = utteranceLanguage ?: return false
+        val pack = VoiceLangPack.of(lang) ?: return false
+        val s = NluParser.suggest(command, lang) ?: return false
+        val question = pack.suggestionQuestion(s.phrase)
+        pendingSuggestion = Suggestion(s.phrase, s.result, lang, settings, clock())
+        earcon.fail()
+        _state.value = VoiceUiState.NotUnderstood(command)
+        record(VoiceJournalEntry(transcript = command, route = VoiceJournalEntry.Route.REFUSED,
+            detail = withDecodeMs(command, decodeMs), outcome = VoiceJournalEntry.Outcome.NOT_UNDERSTOOD,
+            refusal = VoiceRefusal.UNRECOGNIZED, asrMs = decodeMs), "Suggestion asked: transcript=\"$command\"")
+        announce(question, question)
+        return true
+    }
+
+    /** The pending question, cleared on read: null when none, older than [MAX_SUGGESTION_AGE_MS] or
+     *  asked under another settings language ([settings]). */
+    private fun takeSuggestion(settings: VoiceLanguage): Suggestion? {
+        val s = pendingSuggestion ?: return null
+        pendingSuggestion = null
+        return s.takeIf { clock() - it.atMs <= MAX_SUGGESTION_AGE_MS && it.base == settings }
+    }
+
+    /** Yes (a word of either local language) runs the question's result through the usual [apply], so
+     *  speed gates read now; no drops it. False when [command] is neither, so it is a new phrase. */
+    private suspend fun answerSuggestion(asked: Suggestion, command: String, decodeMs: Long): Boolean {
+        val pack = VoiceLangPack.entries.firstOrNull { p ->
+            p.language.localOnly && p.words(command).joinToString(" ").let { it in p.yesAnswers || it in p.noAnswers }
+        } ?: return false
+        heard(decodeMs, "suggestion")
+        _state.value = VoiceUiState.Thinking
+        if (pack.words(command).joinToString(" ") in pack.yesAnswers) {
+            apply(understood(asked.result, asked.language), asked.phrase, decodeMs)
+        } else {
+            announce(pack.declined, pack.declined, done = true)
         }
+        return true
+    }
+
+    private fun understood(r: ParseResult, language: VoiceLanguage): Resolution = when (r) {
+        is ParseResult.Command -> Resolution.Cmd(r.commands, VoiceCommandLabels.of(r.commands))
+        is ParseResult.RelativeTemp -> Resolution.RelTemp(r.sign)
+        is ParseResult.Volume -> Resolution.Vol(r.payload)
+        ParseResult.Music -> Resolution.Music
+        is ParseResult.Navigate -> Resolution.Navigate(r.shortcut, r.go)
+        ParseResult.OpenNavigator -> Resolution.OpenNavigator
+        // A value the car does not report goes to the agent, never a made-up answer; so does
+        // every question while the snapshot is not live: it is never cleared on transport
+        // loss, and the range, kept elsewhere, would be just as old.
+        is ParseResult.Ask -> r.question
+            .takeIf { gate.snapshotAgeMs()?.let { it <= ASK_MAX_SNAPSHOT_AGE_MS } == true }
+            ?.answer(gate.vehicleSnapshot(), gate.rangeKm(), language)
+            ?.let { Resolution.Answer(r.question, it) } ?: Resolution.None(VoiceRefusal.VALUE_UNKNOWN)
+        ParseResult.Unrecognized -> Resolution.None(VoiceRefusal.UNRECOGNIZED)
     }
 
     /** Execute a resolved command and set the terminal voice UI state. */
@@ -853,7 +929,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             _state.value = VoiceUiState.Blocked(reason)
             record(nluEntry(transcript, decodeMs, label, VoiceJournalEntry.Outcome.BLOCKED)
                 .copy(reason = reason, refusal = VoiceRefusal.gate("speed_unknown")), "NLU blocked (speed unknown): cmd=$cmdLog transcript=\"$transcript\"")
-            announce(VoiceOverlayText.refused(agentIdentity().language, transcript, reason), "Не получилось")
+            announce(VoiceOverlayText.refused(replyLanguage(), transcript, reason), "Не получилось")
             return
         }
         // The live snapshot is passed through so ActionDispatcher's safety gates
@@ -878,7 +954,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             _state.value = VoiceUiState.Done(transcript)
             record(nluEntry(transcript, decodeMs, label, VoiceJournalEntry.Outcome.OK),
                 "NLU dispatched: cmd=$cmdLog transcript=\"$transcript\"")
-            announce(VoiceOverlayText.done(agentIdentity().language, transcript), "Готово", done = true)
+            announce(VoiceOverlayText.done(replyLanguage(), transcript), "Готово", done = true)
             // Fire-and-forget: the note must never make the voice announce path wait on the
             // agent's mutex, which may be held by a concurrent ask().
             scope.launch { runCatching { agentOrchestrator.noteAction(transcript) } }
@@ -887,7 +963,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             _state.value = VoiceUiState.Blocked(failReason)
             record(nluEntry(transcript, decodeMs, label, VoiceJournalEntry.Outcome.BLOCKED)
                 .copy(reason = failReason, refusal = VoiceRefusal.DISPATCH_FAILED), "NLU blocked: cmd=$cmdLog transcript=\"$transcript\" reason=$failReason")
-            announce(VoiceOverlayText.refused(agentIdentity().language, transcript, failReason), "Не получилось")
+            announce(VoiceOverlayText.refused(replyLanguage(), transcript, failReason), "Не получилось")
         }
     }
 
@@ -897,7 +973,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         val acTemp = gate.vehicleSnapshot()?.acTemp
         if (acTemp == null) {
             earcon.fail()
-            val lang = agentIdentity().language
+            val lang = replyLanguage()
             val reason = VoiceOverlayText.tempUnknown(lang)
             _state.value = VoiceUiState.Blocked(reason)
             record(nluEntry(transcript, decodeMs, "ac_temp_step=$sign", VoiceJournalEntry.Outcome.BLOCKED)
@@ -934,7 +1010,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     private suspend fun dispatchHomeWork(shortcut: String, go: Boolean, transcript: String, decodeMs: Long) {
         val route = agentTools.routeHomeWork(shortcut, go)
         val name = route.placeName
-        val lang = agentIdentity().language
+        val lang = replyLanguage()
         val failure = route.error?.let { error ->
             Failure(error, when {
                 installedNavigator() == null -> VoiceOverlayText.noNavigator(lang)
@@ -956,7 +1032,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         val pkg = installedNavigator()
         if (pkg == null) {
             report("app_launch=navigator", "cmd=app_launch package=none",
-                Failure("no navigator package installed", VoiceOverlayText.noNavigator(agentIdentity().language)),
+                Failure("no navigator package installed", VoiceOverlayText.noNavigator(replyLanguage())),
                 transcript, decodeMs)
             return
         }
@@ -985,7 +1061,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     /** Reports a dictionary action like any command; [label] is its journal command, [what]
      *  names it in the log line, [failure] is null when it ran. */
     private suspend fun report(label: String, what: String, failure: Failure?, transcript: String, decodeMs: Long) {
-        val lang = agentIdentity().language
+        val lang = replyLanguage()
         if (failure == null) {
             earcon.ok()
             _state.value = VoiceUiState.Done(transcript)
@@ -1020,7 +1096,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     }
 
     private suspend fun fireAutomation(match: VoiceAutomationMatch, transcript: String, decodeMs: Long) {
-        val lang = agentIdentity().language
+        val lang = replyLanguage()
         val ruleId = match.ruleId
         fun entry(outcome: VoiceJournalEntry.Outcome, reason: String? = null, refusal: String? = null) =
             VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.AUTOMATION,
@@ -1077,7 +1153,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     private suspend fun agentFallback(transcript: String, decodeMs: Long) {
         // Why no local resolver took the phrase: the agent entries below carry it.
         val why = turn.agentReason ?: VoiceRefusal.UNRECOGNIZED
-        val lang = agentIdentity().language
+        val lang = replyLanguage()
         if (why == VoiceRefusal.VALUE_UNKNOWN && lang.localOnly) {
             val message = if (lang == VoiceLanguage.PL) {
                 "Nie mam aktualnych danych z samochodu."
@@ -1098,7 +1174,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             record(VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.REFUSED,
                 detail = withDecodeMs(transcript, decodeMs), outcome = VoiceJournalEntry.Outcome.NOT_UNDERSTOOD,
                 refusal = VoiceRefusal.ASR_EMPTY, asrMs = decodeMs), "Agent skipped: blank transcript")
-            announce(VoiceOverlayText.notUnderstoodBlank(agentIdentity().language), "Не понял")
+            announce(VoiceOverlayText.notUnderstoodBlank(replyLanguage()), "Не понял")
             return
         }
         val queue = if (gate.ttsEnabled()) runCatching { ttsEngine.startQueue() }.getOrNull() else null
@@ -1125,7 +1201,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                         { phrase ->
                             // Same hard stop gate as the sentence callback below.
                             if (!stopRequested.get() && !askJob.isCancelled &&
-                                runCatching { q.enqueue(phrase) }.getOrDefault(false)
+                                runCatching { q.enqueue(phrase, utteranceLanguage) }.getOrDefault(false)
                             ) {
                                 noteOwnSpeech(phrase)
                                 fillerQueued = true
@@ -1138,7 +1214,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                     // non-suspend, so it must check for itself (the TTS queue is already
                     // superseded by tts.stop(), but the orb dialog repaint is not).
                     if (stopRequested.get() || askJob.isCancelled) return@ask
-                    if (queue != null && runCatching { queue.enqueue(sentence) }.getOrDefault(false)) {
+                    if (queue != null && runCatching { queue.enqueue(sentence, utteranceLanguage) }.getOrDefault(false)) {
                         noteOwnSpeech(sentence)
                         queuedAny = true
                     }
@@ -1198,7 +1274,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 if (!queuedAny && gate.ttsEnabled()) {
                     // See announce() for why this is stamped at call time, not only per-frame,
                     // and only when speak() actually enqueued playback.
-                    if (runCatching { ttsEngine.speak(result.text) }.getOrDefault(false)) {
+                    if (runCatching { ttsEngine.speak(result.text, utteranceLanguage) }.getOrDefault(false)) {
                         noteOwnSpeech(result.text)
                         didSpeak = true
                     }
@@ -1228,10 +1304,10 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 record(VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.REFUSED,
                     detail = withDecodeMs(transcript, decodeMs), outcome = VoiceJournalEntry.Outcome.NOT_UNDERSTOOD,
                     refusal = why, asrMs = decodeMs), "Agent disabled: transcript=\"$transcript\"")
-                announce(VoiceOverlayText.notUnderstood(agentIdentity().language, transcript), "Не понял")
+                announce(VoiceOverlayText.notUnderstood(replyLanguage(), transcript), "Не понял")
             }
             is AgentResult.Error -> {
-                val lang = agentIdentity().language
+                val lang = replyLanguage()
                 val reason = VoiceOverlayText.localizeKnownError(lang, result.message)
                 earcon.fail(); _state.value = VoiceUiState.Blocked(reason)
                 record(VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.AGENT,
@@ -1313,6 +1389,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
 
         // Oldest vehicle snapshot a dictionary question is answered from; an older one goes to the agent.
         private const val ASK_MAX_SNAPSHOT_AGE_MS = 30_000L
+        private const val MAX_SUGGESTION_AGE_MS = 15_000L
 
         // Continuous session (Wave B): silence auto-stop. Wave P removed the hard session cap --
         // long conversations must never be cut off; silence is the only automatic exit.

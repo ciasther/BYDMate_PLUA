@@ -2685,5 +2685,5 @@
     <string name="settings_preset_warn_voice_lang_agent">Język asystenta „%1$s” zmieni tryb pracy agenta głosowego</string>
     <string name="settings_preset_warn_voice_lang_voice">Język asystenta „%1$s” dobierze odpowiedni głos lektora</string>
     <string name="settings_preset_warn_unknown_keys">Pominięto nieznanych parametrów: %1$d (prawdopodobnie z innej wersji aplikacji)</string>
-    <string name="setup_asr_desc_whisper">Lokalny model rozpoznawania mowy Whisper Base INT8, %1$d MB. Pobierany jednorazowo.</string>
+    <string name="setup_asr_desc_parakeet">Lokalne rozpoznawanie mowy polskiej i ukraińskiej. Jeden model NVIDIA Parakeet dla obu języków, pobieranie ok. 490 MB. Po pobraniu działa bez internetu.</string>
 </resources>

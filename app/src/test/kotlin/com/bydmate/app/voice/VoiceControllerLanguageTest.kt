@@ -9,6 +9,7 @@ import com.bydmate.app.agent.AgentTools
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.DispatchResult
+import com.bydmate.app.data.automation.VoiceFireResult
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.remote.diParsData
@@ -22,10 +23,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -49,8 +54,23 @@ class VoiceControllerLanguageTest {
         val tts: TtsEngine,
         val journal: VoiceJournal,
         val context: Context,
+        val resolver: VoiceAutomationResolver,
+        val engine: AutomationEngine,
+        val spoken: MutableList<Pair<String, VoiceLanguage?>>,
     ) {
         val shown = AtomicReference<String?>(null)
+        val overlayUpdates = AtomicInteger(0)
+    }
+
+    private val rigs = CopyOnWriteArrayList<Rig>()
+
+    @After fun closeSessions() {
+        rigs.filter { it.controller.sessionActive() }.forEach { it.controller.onPttPressed() }
+        rigs.forEach { r ->
+            val deadline = System.currentTimeMillis() + 2_000L
+            while (r.controller.sessionActive() && System.currentTimeMillis() < deadline) Thread.sleep(20)
+        }
+        rigs.clear()
     }
 
     private fun awaitTrue(timeoutMs: Long = 10_000L, condition: () -> Boolean) {
@@ -67,6 +87,7 @@ class VoiceControllerLanguageTest {
         language: VoiceLanguage = VoiceLanguage.RU,
         rangeKm: Double? = null,
         agentResult: AgentResult = AgentResult.Disabled,
+        agentName: String = "",
     ): Rig {
         val gate = mockk<VoiceGate> {
             every { isEnabled() } returns true
@@ -79,29 +100,37 @@ class VoiceControllerLanguageTest {
         every { audioCapture.captureSession(any(), any<(ShortArray) -> Any?>()) } returns flow { }
         val resolver = mockk<VoiceAutomationResolver>()
         coEvery { resolver.match(any()) } returns null
+        coEvery { resolver.isNear(any()) } returns false
         val agent = mockk<AgentOrchestrator>(relaxed = true)
         coEvery { agent.ask(any(), any(), any()) } returns agentResult
         coEvery { agent.expectsFollowUp() } returns false
         val ctx = mockk<Context>(relaxed = true)
+        val spoken = CopyOnWriteArrayList<Pair<String, VoiceLanguage?>>()
         val tts = mockk<TtsEngine>(relaxed = true) {
             every { speaking } returns MutableStateFlow(false)
-            every { speak(any()) } returns true
+            every { speak(any(), any()) } answers {
+                spoken += firstArg<String>() to secondArg<VoiceLanguage?>()
+                true
+            }
         }
         val dispatcher = mockk<ActionDispatcher>(relaxed = true)
         coEvery { dispatcher.dispatch(any<ActionDef>(), any()) } returns DispatchResult(true)
         val asr = FakeContinuousAsr()
         val journal = VoiceJournal()
+        val engine = mockk<AutomationEngine>(relaxed = true)
         val controller = VoiceController(
             audioCapture, dispatcher, mockk(relaxed = true), gate,
-            mockk<AutomationEngine>(relaxed = true), resolver, agent, ctx, tts, journal, asr,
-            agentIdentity = { AgentIdentity("", AgentPersona.NAVIGATOR, language = language) },
+            engine, resolver, agent, ctx, tts, journal, asr,
+            agentIdentity = { AgentIdentity(agentName, AgentPersona.NAVIGATOR, language = language) },
             ttsModelManager = mockk(relaxed = true),
             ruStressMarker = RuStressMarker { null },
             selectedTtsVoice = { TtsVoiceCatalog.byId("dmitri") },
             appStrings = appStringsOver(ctx),
         )
-        return Rig(controller, asr, agent, dispatcher, tts, journal, ctx).also { r ->
+        return Rig(controller, asr, agent, dispatcher, tts, journal, ctx, resolver, engine, spoken).also { r ->
+            rigs += r
             controller.showAnswerHook = { r.shown.set(it) }
+            controller.updateListeningOverlay = { r.overlayUpdates.incrementAndGet() }
         }
     }
 
@@ -281,5 +310,137 @@ class VoiceControllerLanguageTest {
                 VoiceOverlayText.tempUnknown(VoiceLanguage.EN),
             )
         }
+    }
+
+    // --- PL/UK: the language of one utterance is its script, not the setting ---
+
+    private fun Rig.start() {
+        controller.onPttPressed()
+        awaitTrue { controller.listening.value }
+        awaitTrue { asr.events.subscriptionCount.value >= 1 }
+    }
+
+    /** One utterance of the running session, returned once its routing (two overlay updates) is over. */
+    private fun Rig.next(text: String) {
+        val before = overlayUpdates.get()
+        asr.events.tryEmit(ContinuousAsrEvent.Utterance(text))
+        awaitTrue { overlayUpdates.get() >= before + 2 }
+    }
+
+    private fun Rig.sayDone(text: String) {
+        start()
+        next(text)
+    }
+
+    private fun Rig.noDispatch() = coVerify(exactly = 0) { dispatcher.dispatch(any<ActionDef>(), any()) }
+
+    @Test fun `PL setting with a Ukrainian question answers in Ukrainian and speaks it as UK`() {
+        val r = rig(diParsData(soc = 72), language = VoiceLanguage.PL)
+        r.sayDone("який заряд батареї")
+
+        val entry = r.journal.entries.value.first()
+        assertEquals("ask:soc", entry.command)
+        assertEquals("Заряд батареї 72 відсотки.", entry.answer)
+        assertEquals(listOf("Заряд батареї 72 відсотки." to VoiceLanguage.UK), r.spoken.toList())
+        assertEquals("Заряд батареї 72 відсотки.", r.shown.get())
+        r.noDispatch()
+    }
+
+    @Test fun `UK setting with a Polish question answers in Polish and speaks it as PL`() {
+        val r = rig(diParsData(soc = 72), language = VoiceLanguage.UK)
+        r.sayDone("ile mam procent baterii")
+
+        assertEquals("Poziom naładowania baterii to 72 procent.", r.journal.entries.value.first().answer)
+        assertEquals(listOf("Poziom naładowania baterii to 72 procent." to VoiceLanguage.PL), r.spoken.toList())
+    }
+
+    @Test fun `a Ukrainian sentence written in Latin letters runs no command and gets no answer`() {
+        for (setting in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            val r = rig(diParsData(soc = 72), language = setting)
+            r.sayDone("yakyi zaryad batareyi")
+            r.next("uvimkny kondytsioner")
+
+            assertTrue(setting.name, r.journal.entries.value.none { it.answer != null || it.route == VoiceJournalEntry.Route.NLU })
+            assertTrue(setting.name, r.spoken.none { it.second == VoiceLanguage.UK })
+            r.noDispatch()
+        }
+    }
+
+    @Test fun `the Latin assistant name is dropped before the script is judged`() {
+        val name = "Aleksandrowiczkowalski"
+        val r = rig(diParsData(soc = 72), language = VoiceLanguage.PL, agentName = name)
+        r.sayDone("$name який заряд батареї")
+
+        assertEquals("Заряд батареї 72 відсотки.", r.journal.entries.value.first().answer)
+        assertEquals(listOf("Заряд батареї 72 відсотки." to VoiceLanguage.UK), r.spoken.toList())
+    }
+
+    @Test fun `the language of the previous utterance does not leak into the next one`() {
+        val r = rig(diParsData(soc = 72), language = VoiceLanguage.PL)
+        r.sayDone("який заряд батареї")
+        r.next("123")
+
+        assertEquals(VoiceLanguage.UK to VoiceLanguage.PL, r.spoken.first().second to r.spoken.last().second)
+        assertEquals(VoiceLanguage.PL.notUnderstood, r.spoken.last().first)
+        assertEquals(VoiceOverlayText.notUnderstood(VoiceLanguage.PL, "123"), r.shown.get())
+    }
+
+    @Test fun `RU EN and ES with a typo get no fuzzy match, no suggestion and no language override`() {
+        for ((language, typo) in listOf(
+            VoiceLanguage.RU to "закрой люкк",
+            VoiceLanguage.EN to "close the sunrooof",
+            VoiceLanguage.ES to "cierra el techoo",
+        )) {
+            val r = rig(diParsData(soc = 72), language = language)
+            r.sayDone(typo)
+
+            assertTrue(language.name, r.spoken.isNotEmpty() && r.spoken.all { it.second == null })
+            assertTrue(language.name, r.spoken.none { it.first.contains("chodziło") || it.first.contains("увазі") })
+            r.noDispatch()
+            coVerify(exactly = 1) { r.agent.ask(typo, any(), any()) }
+            coVerify(exactly = 0) { r.resolver.isNear(any()) }
+        }
+    }
+
+    // --- PL/UK: an ASR slip in a safe command still runs it ---
+
+    @Test fun `a misheard climate command runs through the controller and is spoken in the utterance language`() {
+        val r = rig(diParsData(soc = 72), language = VoiceLanguage.PL)
+        r.sayDone("włącz kimatyzację")
+
+        coVerify(exactly = 1) { r.dispatcher.dispatch(match { it.command == "自动空调" }, any()) }
+        assertEquals(VoiceLanguage.PL.done to VoiceLanguage.PL, r.spoken.last())
+        coVerify(exactly = 0) { r.agent.ask(any(), any(), any()) }
+    }
+
+    @Test fun `a misheard Ukrainian temperature command sets 22 degrees`() {
+        val r = rig(diParsData(soc = 72), language = VoiceLanguage.UK)
+        r.sayDone("Встановить температуру на 22 градуси")
+
+        coVerify(exactly = 1) { r.dispatcher.dispatch(match { it.command == "设置温度22" }, any()) }
+        assertEquals(VoiceLanguage.UK, r.spoken.last().second)
+    }
+
+    @Test fun `a misheard protected verb runs nothing`() {
+        val r = rig(diParsData(soc = 72), language = VoiceLanguage.UK)
+        r.sayDone("Увімкний кондиціонер")
+
+        r.noDispatch()
+    }
+
+    @Test fun `a phrase near a user automation runs no built-in command while the exact phrase still fires it`() {
+        val r = rig(diParsData(soc = 72), language = VoiceLanguage.PL)
+        coEvery { r.resolver.isNear("włącz kimatyzację") } returns true
+        coEvery { r.resolver.match("włącz klimatyzację") } returns VoiceAutomationMatch(7L, "garaż")
+        coEvery { r.engine.fireVoiceRule(7L, any()) } returns VoiceFireResult.Fired
+
+        r.sayDone("włącz kimatyzację")
+        r.noDispatch()
+        assertTrue(r.spoken.none { it.first.contains("chodziło") })
+        coVerify(exactly = 0) { r.engine.fireVoiceRule(any(), any()) }
+
+        r.next("włącz klimatyzację")
+        coVerify(exactly = 1) { r.engine.fireVoiceRule(7L, any()) }
+        r.noDispatch()
     }
 }

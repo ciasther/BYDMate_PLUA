@@ -45,16 +45,18 @@ class GigaAmModelManager(
     ) : IOException("needs $requiredBytes free bytes, only $availableBytes available")
 
     private val isV3: Boolean get() = spec.dirName == AsrModelSpec.GIGAAM_V3_RU.dirName
+    private val isTransducer: Boolean get() = spec.kind == AsrModelKind.TRANSDUCER
 
     private fun baseDir() = File(context.filesDir, "asr/${spec.dirName}")
 
     private fun stagingDir() = File(context.filesDir, "asr/.staging-${spec.dirName}")
 
-    /** v2 model dir left behind by pre-v3.7 installs; swept on the next v3 download/delete. */
-    private fun legacyDir() = File(context.filesDir, "asr/gigaam-v2-ru")
-
-    /** v2-era staging dir orphaned by a download killed mid-unpack; swept alongside legacyDir(). */
-    private fun legacyStagingDir() = File(context.filesDir, "asr/.staging-gigaam-v2-ru")
+    /** Dirs of replaced models (GigaAM v2 for v3, the old base model for Parakeet), incl. staging dirs orphaned by a killed unpack. */
+    private fun legacyDirs(): List<File> = when {
+        isV3 -> listOf("gigaam-v2-ru")
+        isTransducer -> listOf("whisper-base-pl", "whisper-base-uk")
+        else -> emptyList()
+    }.flatMap { listOf(File(context.filesDir, "asr/$it"), File(context.filesDir, "asr/.staging-$it")) }
 
     private fun vadFile() = File(context.filesDir, "asr/silero_vad.onnx")
 
@@ -79,23 +81,24 @@ class GigaAmModelManager(
 
     fun modelPath(): String = File(baseDir(), MODEL_FILE).absolutePath
 
-    fun encoderPath(): String = File(baseDir(), encoderFile()).absolutePath
+    fun encoderPath(): String = File(baseDir(), ENCODER_FILE).absolutePath
 
-    fun decoderPath(): String = File(baseDir(), decoderFile()).absolutePath
+    fun decoderPath(): String = File(baseDir(), DECODER_FILE).absolutePath
 
-    fun tokensPath(): String = File(baseDir(), tokensFile()).absolutePath
+    fun joinerPath(): String = File(baseDir(), JOINER_FILE).absolutePath
 
-    private fun encoderFile() = if (spec.whisperLanguage != null) "base-encoder.int8.onnx" else ENCODER_FILE
-    private fun decoderFile() = if (spec.whisperLanguage != null) "base-decoder.int8.onnx" else DECODER_FILE
-    private fun tokensFile() = if (spec.whisperLanguage != null) "base-tokens.txt" else TOKENS_FILE
+    fun tokensPath(): String = File(baseDir(), TOKENS_FILE).absolutePath
 
-    fun isCanary(): Boolean = spec.isCanary
+    val kind: AsrModelKind get() = spec.kind
 
     fun vadPath(): String = vadFile().absolutePath
 
     private fun requiredModelFiles(): List<String> =
-        if (spec.isCanary || spec.whisperLanguage != null) listOf(encoderFile(), decoderFile(), tokensFile())
-        else listOf(MODEL_FILE, TOKENS_FILE)
+        when (spec.kind) {
+            AsrModelKind.CANARY -> listOf(ENCODER_FILE, DECODER_FILE, TOKENS_FILE)
+            AsrModelKind.TRANSDUCER -> listOf(ENCODER_FILE, DECODER_FILE, JOINER_FILE, TOKENS_FILE)
+            AsrModelKind.CTC -> listOf(MODEL_FILE, TOKENS_FILE)
+        }
 
     private fun isModelComplete(dir: File): Boolean =
         requiredModelFiles().all { name ->
@@ -113,11 +116,11 @@ class GigaAmModelManager(
     /** True once this model dir has loaded successfully in native sherpa-onnx at least once. */
     fun hasLoadedOk(): Boolean = loadedOkMarker().isFile
 
-    /** True when any directory for this spec (model, staging, or v2 leftovers for v3) exists on disk. */
+    /** True when any directory for this spec (model, staging, or replaced-model leftovers) exists on disk. */
     fun hasFilesOnDisk(): Boolean =
         baseDir().exists() ||
             stagingDir().exists() ||
-            (isV3 && (legacyDir().exists() || legacyStagingDir().exists()))
+            legacyDirs().any { it.exists() }
 
     /** Serializes all disk mutations under filesDir/asr/ across every spec manager instance:
      *  a delete can never interleave with download's commit (unpack / rename) sections, and
@@ -125,15 +128,12 @@ class GigaAmModelManager(
     internal val diskMutex: Mutex
         get() = sharedDiskMutex
 
-    /** Removes this spec's recognition model (and v2 leftovers for V3), keeping the shared VAD. */
+    /** Removes this spec's recognition model (and replaced-model leftovers), keeping the shared VAD. */
     suspend fun delete() {
         diskMutex.withLock {
             baseDir().deleteRecursively()
             stagingDir().deleteRecursively()
-            if (isV3) {
-                legacyDir().deleteRecursively()
-                legacyStagingDir().deleteRecursively()
-            }
+            legacyDirs().forEach { it.deleteRecursively() }
             unverifiedMarker().delete()
         }
     }
@@ -366,9 +366,6 @@ class GigaAmModelManager(
         }
 
     private fun verifyArchiveSha256(archive: File) {
-        if (spec.whisperLanguage != null) {
-            check(archive.length() == spec.archiveBytes) { "Unexpected Whisper archive size" }
-        }
         val expected = spec.archiveSha256 ?: return
         val actual = sha256(archive)
         check(actual.equals(expected, ignoreCase = true)) {
@@ -396,11 +393,8 @@ class GigaAmModelManager(
                 // Atomic publish: the final dir only ever appears as a fully verified unpack.
                 target.deleteRecursively()
                 check(staging.renameTo(target)) { "failed to publish staged model" }
-                if (isV3) {
-                    // v2 -> v3 migration: sweep old dir with the same lock held.
-                    legacyDir().deleteRecursively()
-                    legacyStagingDir().deleteRecursively()
-                }
+                // Replaced-model migration: sweep old dirs with the same lock held.
+                legacyDirs().forEach { it.deleteRecursively() }
             } catch (t: Throwable) {
                 staging.deleteRecursively()
                 throw t
@@ -492,7 +486,7 @@ class GigaAmModelManager(
         canonicalTarget: File,
     ) {
         val relativeName = name.substringAfter('/')
-        if (spec.whisperLanguage != null && !isDirectory && relativeName !in requiredModelFiles()) return
+        if (isTransducer && !isDirectory && relativeName !in requiredModelFiles()) return
         val outFile = tarEntryFile(relativeName, target, canonicalTarget) ?: return
         if (isDirectory) outFile.mkdirs() else copyEntry(tar, outFile)
     }
@@ -519,6 +513,7 @@ class GigaAmModelManager(
         private const val MODEL_FILE = "model.int8.onnx"
         private const val ENCODER_FILE = "encoder.int8.onnx"
         private const val DECODER_FILE = "decoder.int8.onnx"
+        private const val JOINER_FILE = "joiner.int8.onnx"
         private const val TOKENS_FILE = "tokens.txt"
         private const val VAD_KEY = "silero_vad.onnx"
         private const val MODEL_MANIFEST = "sha256.txt"

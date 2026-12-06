@@ -1942,7 +1942,7 @@ class VoiceControllerSessionTest {
         val speaking = MutableStateFlow(false)
         val played = CompletableDeferred<Unit>()
         val queue = object : TtsEngine.SpeechQueue {
-            override fun enqueue(text: String): Boolean = true
+            override fun enqueue(text: String, language: VoiceLanguage?): Boolean = true
             override fun finish() = Unit
             override suspend fun awaitPlayed() = played.await()
         }

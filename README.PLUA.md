@@ -1,6 +1,6 @@
 # BYDMate PLUA — testowanie forka
 
-Wersja z lokalnym rozpoznawaniem mowy PL/UA (Whisper Base INT8, sherpa-onnx),
+Wersja z lokalnym rozpoznawaniem mowy PL/UA (NVIDIA Parakeet TDT 0.6b v3 INT8, sherpa-onnx),
 lokalną syntezą Supertonic 3 i deterministycznym słownikiem poleceń.
 PL/UA nie korzystają z agentów i TTS online, nawet przy zachowanych kluczach API.
 Po pierwszym pobraniu modelu ASR, VAD i TTS polecenia samochodu nie wymagają internetu.
@@ -11,8 +11,17 @@ Nawigacja pozostaje osobną aplikacją i może wymagać internetu.
   `ru_commands.txt`, bez Yandex Music. Komendy: okna, szyberdach i roleta, fotele, kierownica,
   lusterka, klimatyzacja i nawiew, światła, bagażnik i przedni bagażnik, zamki, tryby jazdy,
   głośność, nawigacja dom/praca.
+- Język wypowiedzi wybierany automatycznie: cyrylica → ukraiński, alfabet łaciński → polski.
+  Odpowiedź w języku pytania.
 - Dopasowanie dokładne, słowo w słowo. Polecenia zanegowane („nie otwieraj…”) i liczby spoza zakresu
   są odrzucane. Bramki bezpieczeństwa pojazdu bez zmian.
+- Tolerancja drobnych przekręceń (do 2 pomyłek w słowie): tylko dla pytań o stan auta, temperatury,
+  głośności, klimatyzacji, ogrzewania/wentylacji foteli, ogrzewania kierownicy oraz zamykania
+  i blokowania. Słowa chronione (np. włącz/wyłącz, otwórz/zamknij, lewy/prawy) muszą być dokładne.
+  Otwieranie, odblokowanie, bagażnik, światła, lusterka, tryby jazdy i nawigacja: tylko dokładne zdanie.
+- „Czy chodziło o: …?”: gdy asystent nie rozumie, proponuje najbliższą komendę. „Tak” wykonuje,
+  „nie” anuluje. Propozycja ważna 15 s i tylko dla następnej wypowiedzi. Bramki prędkości działają
+  także po „tak”. Nigdy nie proponuje odblokowania drzwi, otwarcia bagażnika ani nawigacji.
 - Pytania lokalne z odczytów auta (sekcja Questions w słownikach):
 
 | Kategoria | PL | UK |
@@ -27,8 +36,14 @@ Nawigacja pozostaje osobną aplikacją i może wymagać internetu.
 - Ignorowane wypełniacze: PL „proszę, poproszę, dziękuję, hej, powiedz (mi)”;
   UK „будь ласка, дякую, скажи (мені), гей”.
 - Komendy złożone: PL „i / oraz / a także”, UK „і / та / а також”.
-- Ograniczenie (zmierzone na głosie syntetycznym, nie ludzkim): Whisper Base często myli polskie
-  i ukraińskie słowa. Nierozpoznana fraza daje „Nie rozumiem”.
+- Model mowy PL i UK: jeden wspólny Parakeet TDT 0.6b v3 (int8). Pobieranie 487 MB, na dysku ok. 640 MB,
+  sprawdzana suma SHA-256. Zastąpił Whisper Base. Licencja CC-BY-4.0, autor wag: NVIDIA
+  (`https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3`).
+- Pomiar (głos syntetyczny, cisza, komputer x86, nie auto): Whisper Base 8/24 polskich zdań bezbłędnie,
+  Parakeet 23/24 PL i 10/14 UK. Pamięć i szybkość na DiLink: niezmierzone, wymaga testu w aucie.
+  Nierozpoznana fraza daje „Nie rozumiem”.
+- Przycisk „Otwórz wybór języka” (Ustawienia, sekcja „System samochodu”) otwiera fabryczne okno BYD
+  z listą języków. Tylko oprogramowanie UI7. Aplikacja sama języka auta nie zmienia.
 
 ## Kompilacja
 ```bash
@@ -58,5 +73,6 @@ Nie publikuje artefaktów na GitHubie. APK zostaje na runnerze w `app/build/outp
 5. Przy braku danych porównaj odczyty z oryginalnym ekranem pojazdu i dziennikiem BYDMate.
 6. Zmień język PL/UA i ponownie sprawdź rozpoznawanie oraz odpowiedź.
 
+Wszystko powyżej jest niepotwierdzone na fizycznym DiLink.
 Testy JVM nie potwierdzają działania bibliotek JNI, mikrofonu ani dostępu do danych
 na konkretnej wersji firmware DiLink. Wymagana jest weryfikacja na urządzeniu.

@@ -330,20 +330,44 @@ class LanguageRoutedAsrTest {
     }
 
     @Test
-    fun `late PL transcript is discarded after switching to UA`() = runTest {
+    fun `PL and UK share one engine so a PL to UK switch keeps the transcript and builds one engine`() = runTest {
+        var currentLanguage = VoiceLanguage.PL
+        val built = mutableListOf<AsrModelSpec?>()
+        val shared = object : ContinuousAsr {
+            override fun isReady() = true
+            override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = flow {
+                currentLanguage = VoiceLanguage.UK
+                emit(ContinuousAsrEvent.Utterance("same model"))
+            }
+        }
+        val router = LanguageRoutedAsr({ currentLanguage }) { spec ->
+            built += spec
+            shared
+        }
+        assertEquals(
+            listOf(ContinuousAsrEvent.Utterance("same model")),
+            router.transcribe(flowOf(ShortArray(160))).toList(),
+        )
+        currentLanguage = VoiceLanguage.UK
+        router.transcribe(flowOf(ShortArray(160))).toList()
+        assertEquals(listOf<AsrModelSpec?>(AsrModelSpec.PARAKEET_V3_PL_UK), built)
+    }
+
+    @Test
+    fun `late PL transcript is discarded after switching to RU`() = runTest {
         var currentLanguage = VoiceLanguage.PL
         val plEngine = object : ContinuousAsr {
             override fun isReady() = true
             override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = flow {
-                currentLanguage = VoiceLanguage.UK
+                currentLanguage = VoiceLanguage.RU
                 emit(ContinuousAsrEvent.Utterance("old transcript"))
             }
         }
-        val ukEngine = RecordingAsr(event = ContinuousAsrEvent.Utterance("new transcript"))
+        val ruEngine = RecordingAsr(event = ContinuousAsrEvent.Utterance("new transcript"))
         val router = LanguageRoutedAsr({ currentLanguage }) { spec ->
             when (spec) {
-                AsrModelSpec.WHISPER_PL -> plEngine
-                AsrModelSpec.WHISPER_UK -> ukEngine
+                AsrModelSpec.PARAKEET_V3_PL_UK -> plEngine
+                AsrModelSpec.GIGAAM_V4_RU_EN -> ruEngine
                 else -> error("Unexpected cloud fallback: $spec")
             }
         }

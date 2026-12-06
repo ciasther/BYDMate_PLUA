@@ -335,6 +335,52 @@ class LocalVoicePlUkTest {
             assertTrue(pack.name, result != ParseResult.Unrecognized)
         }
     }
+
+    // --- detectLocalLanguage: the script of the utterance decides, the setting breaks a tie ---
+
+    private fun lang(text: String, default: VoiceLanguage) = detectLocalLanguage(text, default)
+
+    @Test fun latinScriptIsPolishAndCyrillicScriptIsUkrainianWhateverTheSetting() {
+        for (default in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            assertEquals(default.name, VoiceLanguage.PL, lang("Ile mam procent baterii", default))
+            assertEquals(default.name, VoiceLanguage.UK, lang("який заряд батареї", default))
+            assertEquals(default.name, VoiceLanguage.PL, lang("zażółć gęślą jaźń", default))
+            assertEquals(default.name, VoiceLanguage.UK, lang("їжак є ґанок", default))
+        }
+    }
+
+    @Test fun theScriptWithMoreLettersWinsInAMixedUtterance() {
+        assertEquals(VoiceLanguage.UK, lang("відкрий window", VoiceLanguage.PL))
+        assertEquals(VoiceLanguage.PL, lang("otwórz вікно", VoiceLanguage.UK))
+        assertEquals(VoiceLanguage.UK, lang("ustaw температуру на 22", VoiceLanguage.PL))
+    }
+
+    @Test fun aTieOrNoLettersKeepsTheSettingLanguage() {
+        for (default in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            assertEquals(default, lang("ab вг", default))
+            assertEquals(default, lang("22", default))
+            assertEquals(default, lang("", default))
+            assertEquals(default, lang("   ", default))
+            assertEquals(default, lang("?! 2,5 %", default))
+            assertEquals(default, lang("αβγ", default))
+        }
+    }
+
+    @Test fun everyNonLocalSettingKeepsItsLanguageForAnyText() {
+        val texts = listOf("open the window", "відкрий вікно", "otwórz okno", "", "123", "ab вг")
+        for (default in VoiceLanguage.entries.filter { !it.localOnly }) {
+            texts.forEach { assertEquals("$default $it", default, lang(it, default)) }
+        }
+    }
+
+    @Test fun russianOnlyLettersCountAsCyrillicAndCaseDoesNotMatter() {
+        assertEquals(VoiceLanguage.UK, lang("ы э ъ", VoiceLanguage.PL))
+        assertEquals(VoiceLanguage.UK, lang("объём", VoiceLanguage.PL))
+        assertEquals(VoiceLanguage.UK, lang("ЯКИЙ ЗАРЯД", VoiceLanguage.PL))
+        assertEquals(VoiceLanguage.PL, lang("JAKI ZARYAD", VoiceLanguage.UK))
+        assertEquals(VoiceLanguage.PL, lang("ŁÓDŹ", VoiceLanguage.UK))
+        assertEquals(VoiceLanguage.PL, lang("a1", VoiceLanguage.UK))
+    }
 }
 
 private fun outputs(dictionary: VoiceDictionary): Set<String> {

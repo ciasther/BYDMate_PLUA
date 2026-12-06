@@ -2,6 +2,7 @@ package com.bydmate.app.voice.online
 
 import com.bydmate.app.voice.TtsEngine
 import com.bydmate.app.voice.TtsGender
+import com.bydmate.app.voice.VoiceLanguage
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -41,7 +42,7 @@ class TtsRouterInFlightTest {
     private class FakeTtsEngine : TtsEngine {
         val playPcmCalls: MutableList<FloatArray> = Collections.synchronizedList(mutableListOf())
         override fun isReady() = true
-        override fun speak(text: String) = true
+        override fun speak(text: String, language: VoiceLanguage?) = true
         override fun stop() = Unit
         override fun warmUp() = Unit
         override val speaking: StateFlow<Boolean> = MutableStateFlow(false)
