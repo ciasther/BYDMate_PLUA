@@ -22,6 +22,8 @@ enum class VehicleQuestion(val id: String) {
         when (language) {
             VoiceLanguage.EN -> answerEn(d, rangeKm)
             VoiceLanguage.ES -> answerEs(d, rangeKm)
+            VoiceLanguage.PL -> answerPl(d, rangeKm)
+            VoiceLanguage.UK -> answerUk(d, rangeKm)
             else -> answerRu(d, rangeKm)
         }
 
@@ -49,7 +51,48 @@ enum class VehicleQuestion(val id: String) {
         AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "El clima está en ${esDegrees(it)}." }
     }
 
+    private fun answerPl(d: DiParsData?, rangeKm: Double?): String? = when (this) {
+        OUTSIDE_TEMP -> d?.exteriorTemp?.let { "Na zewnątrz jest ${plDegrees(it)}." }
+        CABIN_TEMP -> d?.insideTemp?.let { "W kabinie jest ${plDegrees(it)}." }
+        SOC -> d?.soc?.takeIf { it in 1..100 }?.let { "Poziom naładowania baterii to $it procent." }
+        RANGE -> rangeKm?.takeIf { it.isFinite() && it >= 0 }?.roundToInt()?.let {
+            "Zasięg wynosi $it ${plPlural(it, "kilometr", "kilometry", "kilometrów")}."
+        }
+        AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "Klimatyzacja jest ustawiona na ${plDegrees(it)}." }
+    }
+
+    private fun answerUk(d: DiParsData?, rangeKm: Double?): String? = when (this) {
+        OUTSIDE_TEMP -> d?.exteriorTemp?.let { "На вулиці ${ukDegrees(it)}." }
+        CABIN_TEMP -> d?.insideTemp?.let { "У салоні ${ukDegrees(it)}." }
+        SOC -> d?.soc?.takeIf { it in 1..100 }?.let {
+            "Заряд батареї $it ${plural(it, "відсоток", "відсотки", "відсотків")}."
+        }
+        RANGE -> rangeKm?.takeIf { it.isFinite() && it >= 0 }?.roundToInt()?.let {
+            "Запас ходу $it ${plural(it, "кілометр", "кілометри", "кілометрів")}."
+        }
+        AC_TEMP -> d?.acTemp?.takeIf { it > 0 }?.let { "Кондиціонер встановлено на ${ukDegrees(it)}." }
+    }
+
     companion object {
+        private fun plPlural(n: Int, one: String, few: String, many: String): String = when {
+            n == 1 -> one
+            n % 100 in 12..14 -> many
+            n % 10 in 2..4 -> few
+            else -> many
+        }
+
+        private fun plDegrees(t: Int): String {
+            val n = abs(t)
+            val units = plPlural(n, "stopień", "stopnie", "stopni")
+            return if (t < 0) "minus $n $units" else "$n $units"
+        }
+
+        private fun ukDegrees(t: Int): String {
+            val n = abs(t)
+            val units = plural(n, "градус", "градуси", "градусів")
+            return if (t < 0) "мінус $n $units" else "$n $units"
+        }
+
         fun of(id: String): VehicleQuestion? = entries.firstOrNull { it.id == id }
 
         private fun degrees(t: Int): String {
