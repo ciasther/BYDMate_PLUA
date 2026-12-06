@@ -3155,7 +3155,7 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertFalse(vm.uiState.value.agentEnabled)
 
-        vm.setVoiceLanguage("pl")
+        vm.setVoiceLanguage("ro")
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.agentEnabled)
         assertEquals("true", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
@@ -3175,11 +3175,11 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertFalse(vm.uiState.value.agentEnabled)
 
-        vm.setVoiceLanguage("pl")
+        vm.setVoiceLanguage("ro")
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.agentEnabled)
 
-        vm.setVoiceLanguage("uk")
+        vm.setVoiceLanguage("de")
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.agentEnabled)
 
@@ -3200,7 +3200,7 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.agentEnabled)
 
-        vm.setVoiceLanguage("pl")
+        vm.setVoiceLanguage("ro")
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.agentEnabled)
 
@@ -3244,8 +3244,8 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         verify(exactly = 1) { ruDownloads.deleteAsr(com.bydmate.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN) }
 
-        // PL (online-only) -> neither download nor delete
-        val (plVm, plDownloads) = buildWithSpy("pl")
+        // RO (online-only) -> neither download nor delete
+        val (plVm, plDownloads) = buildWithSpy("ro")
         plVm.downloadLanguageAsrModel()
         plVm.deleteLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()

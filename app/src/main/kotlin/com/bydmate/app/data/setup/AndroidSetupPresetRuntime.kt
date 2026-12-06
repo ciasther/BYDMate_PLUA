@@ -543,7 +543,9 @@ class AndroidSetupPresetRuntime(
                 effectiveSource
             } else {
                 val offlineUsable = nextVoice.speaks(target) && nextVoice.id in readyVoices
-                if (!offlineUsable && hasOpenRouterKey) OnlineVoiceCatalog.GEMINI else effectiveSource
+                if (!offlineUsable && hasOpenRouterKey && target != VoiceLanguage.PL && target != VoiceLanguage.UK) {
+                    OnlineVoiceCatalog.GEMINI
+                } else effectiveSource
             }
             return nextVoice to nextSource
         }

@@ -609,13 +609,13 @@ class AgentOrchestratorTest {
             identity = {
                 com.bydmate.app.voice.AgentIdentity(
                     "", com.bydmate.app.voice.AgentPersona.NAVIGATOR,
-                    language = com.bydmate.app.voice.VoiceLanguage.PL,
+                    language = com.bydmate.app.voice.VoiceLanguage.RO,
                 )
             },
         ).also { it.nowMs = { clock } }
 
         val plResult = plOrch.ask("cześć")
-        assertTrue("expected non-Disabled result for PL, got $plResult", plResult !is AgentResult.Disabled)
+        assertTrue("expected non-Disabled result for RO, got $plResult", plResult !is AgentResult.Disabled)
         assertEquals(AgentResult.Answer("Gotowe."), plResult)
         assertEquals(1, plBackend.requests.size)
 
