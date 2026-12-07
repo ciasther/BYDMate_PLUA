@@ -2272,6 +2272,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     fun pickPresetFile(file: File) {
         if (_uiState.value.presetInProgress || _uiState.value.restoreInProgress) return
         presetPickJob?.cancel()
+        _uiState.update { it.copy(presetPickError = null) }
         presetPickJob = viewModelScope.launch(ioDispatcher) {
             val text = try {
                 SetupPresetFiles.readLimited(file)

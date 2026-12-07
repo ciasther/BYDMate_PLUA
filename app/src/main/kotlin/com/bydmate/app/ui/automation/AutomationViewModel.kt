@@ -1033,6 +1033,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
                 .putBoolean(TG_TEMPLATES_KEY, true)
                 .putBoolean(WIPER_OFF_TEMPLATE_KEY, true)
                 .putBoolean(COMFORT_TEMPLATES_KEY, true)
+                .putBoolean(ALERT_TEMPLATES_KEY, true)
                 .apply()
             return
         }
@@ -1053,6 +1054,11 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             val ids = RuleInserts.insertAllWithinLimit(ruleDao, comfortTemplates(lang), MAX_RULES)
             Log.i("AutomationViewModel", "comfort templates: added=${ids != null} (limit $MAX_RULES rules)")
             prefs.edit().putBoolean(COMFORT_TEMPLATES_KEY, true).apply()
+        }
+        if (!prefs.getBoolean(ALERT_TEMPLATES_KEY, false)) {
+            val ids = RuleInserts.insertAllWithinLimit(ruleDao, alertTemplates(lang), MAX_RULES)
+            Log.i("AutomationViewModel", "alert templates: added=${ids != null} (limit $MAX_RULES rules)")
+            prefs.edit().putBoolean(ALERT_TEMPLATES_KEY, true).apply()
         }
     }
 }
@@ -1075,6 +1081,7 @@ private const val TG_TEMPLATES_KEY = "templates_tg_report_inserted"
 /** Set once the power-off wiper template was offered (4.8), on fresh and older installs alike. */
 private const val WIPER_OFF_TEMPLATE_KEY = "templates_wiper_off_inserted"
 private const val COMFORT_TEMPLATES_KEY = "templates_comfort_inserted"
+private const val ALERT_TEMPLATES_KEY = "templates_alerts_inserted"
 
 /** How old the telemetry snapshot may be for a test run to send a speed-gated action. */
 internal const val TEST_RUN_MAX_SNAPSHOT_AGE_MS = 10_000L

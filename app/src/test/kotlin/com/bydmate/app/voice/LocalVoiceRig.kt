@@ -7,6 +7,7 @@ import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.DispatchResult
 import com.bydmate.app.data.local.entity.ActionDef
+import com.bydmate.app.data.local.entity.TripEntity
 import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.remote.diParsData
 import com.bydmate.app.util.appStringsOver
@@ -54,6 +55,9 @@ internal class LocalVoiceRig(
         }
     }
 
+    @Volatile var lastTrip: TripEntity? = null
+    @Volatile var lastTripFailure: Throwable? = null
+
     private val asr = FakeAsr()
     val frames = MutableSharedFlow<ShortArray>(extraBufferCapacity = 16)
     val journal = VoiceJournal()
@@ -78,6 +82,7 @@ internal class LocalVoiceRig(
             every { phoneSession() } answers { phoneSession }
             every { vehicleSnapshot() } answers { snapshot }
             every { snapshotAgeMs() } returns 1_000L
+            coEvery { lastTrip() } answers { lastTripFailure?.let { throw it }; lastTrip }
             every { rangeKm() } returns null
             every { ttsEnabled() } returns true
             every { closeAfterCommand() } returns false

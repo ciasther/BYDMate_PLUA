@@ -151,6 +151,7 @@ internal fun AppSection(state: SettingsUiState, viewModel: SettingsViewModel) {
                 buttonLabel = stringResource(R.string.settings_update_check_button),
                 onClick = { viewModel.showUpdateDialog() },
             )
+            CompatibilityRows()
         }
     }
 

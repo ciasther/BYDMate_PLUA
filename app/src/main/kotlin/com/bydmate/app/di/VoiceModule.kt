@@ -8,6 +8,8 @@ import android.util.Log
 import android.widget.Toast
 import com.bydmate.app.R
 import com.bydmate.app.agent.LlmConnectionResolver
+import com.bydmate.app.data.local.dao.TripDao
+import com.bydmate.app.data.local.entity.TripEntity
 import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.platform.LegacyHeadUnit
@@ -263,6 +265,7 @@ object VoiceModule {
     fun provideVoiceGate(
         @ApplicationContext ctx: Context,
         controller: Provider<VoiceController>,
+        tripDao: TripDao,
     ): VoiceGate = object : VoiceGate {
         private val phone = AndroidPhoneSessionGuard(ctx).also { it.onCallStarted { controller.get().endSessionForCall() } }
         override fun isEnabled(): Boolean = masterEnabled() && phone.current() == null
@@ -274,6 +277,7 @@ object VoiceModule {
         override fun snapshotAgeMs(): Long? =
             TrackingService.lastDataAtMs.takeIf { it > 0L }?.let { System.currentTimeMillis() - it }
         override fun rangeKm(): Double? = TrackingService.lastRangeKm.value
+        override suspend fun lastTrip(): TripEntity? = tripDao.getLastClosed()
         override fun ttsEnabled(): Boolean =
             ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getBoolean("tts_enabled", false)

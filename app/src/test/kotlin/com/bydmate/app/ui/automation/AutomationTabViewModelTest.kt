@@ -60,7 +60,7 @@ class AutomationTabViewModelTest {
         Dispatchers.setMain(testDispatcher)
         LocalePreferences(ctx).setLanguage("ru")
         ctx.getSharedPreferences("automation", Context.MODE_PRIVATE).edit()
-            .putBoolean("templates_inserted", true).putBoolean("templates_tg_report_inserted", true).putBoolean("templates_wiper_off_inserted", true).putBoolean("templates_comfort_inserted", true).commit()
+            .putBoolean("templates_inserted", true).putBoolean("templates_tg_report_inserted", true).putBoolean("templates_wiper_off_inserted", true).putBoolean("templates_comfort_inserted", true).putBoolean("templates_alerts_inserted", true).commit()
         every { ruleDao.getAll() } returns stored
         every { ruleLogDao.getRecent(any()) } returns flowOf(emptyList())
         every { ruleLogDao.getLastPerRule() } returns flowOf(emptyList())
@@ -131,6 +131,51 @@ class AutomationTabViewModelTest {
         assertEquals("a name was inserted twice", inserted.size, inserted.map { it.name }.toSet().size)
         assertTrue(inserted.none { it.enabled })
         assertTrue(automationPrefs().getBoolean("templates_comfort_inserted", false))
+        assertTrue(automationPrefs().getBoolean("templates_alerts_inserted", false))
+        assertEquals(4, inserted.count { r -> alertTemplates("ru").any { it.name == r.name } })
+    }
+
+    @Test fun `an install from before the alerts gets the four once, switched off`() {
+        automationPrefs().edit().remove("templates_alerts_inserted").commit()
+        val inserted = mutableListOf<RuleEntity>()
+        coEvery { ruleDao.insert(capture(inserted)) } returns 1L
+
+        vm()
+        vm()
+
+        assertEquals(alertTemplates("ru").map { it.name }, inserted.map { it.name })
+        assertTrue(inserted.none { it.enabled })
+        assertTrue(automationPrefs().getBoolean("templates_alerts_inserted", false))
+    }
+
+    @Test fun `alerts are all or none under the rule limit, and offered only once`() {
+        for ((existing, expected) in listOf(45 to 4, 46 to 4, 47 to 0, 48 to 0, 50 to 0)) {
+            automationPrefs().edit().remove("templates_alerts_inserted").commit()
+            val inserted = mutableListOf<RuleEntity>()
+            coEvery { ruleDao.getCount() } returns existing
+            coEvery { ruleDao.insert(capture(inserted)) } returns 1L
+
+            vm()
+
+            assertEquals("with $existing rules", expected, inserted.size)
+            assertTrue("with $existing rules the offer is spent", automationPrefs().getBoolean("templates_alerts_inserted", false))
+
+            coEvery { ruleDao.getCount() } returns 0
+            vm()
+            assertEquals("with $existing rules, a later start must not insert", expected, inserted.size)
+        }
+    }
+
+    @Test fun `a restart after a fresh install adds no second copy of any alert`() {
+        automationPrefs().edit().clear().commit()
+        val inserted = mutableListOf<RuleEntity>()
+        coEvery { ruleDao.insert(capture(inserted)) } returns 1L
+
+        vm()
+        val afterFirst = inserted.size
+        vm()
+
+        assertEquals(afterFirst, inserted.size)
     }
 
     @Test fun `comfort profiles are all or none under the rule limit, and offered only once`() {

@@ -609,6 +609,7 @@ internal fun ServiceSection(
                 onClick = { viewModel.openPresetPicker() },
                 enabled = !state.presetInProgress && !state.restoreInProgress,
             )
+            SavedPresetRows(state, viewModel)
             state.presetStatus?.let { SettingHint(text = it) }
             SettingDivider()
             DiagnosticsRows(state, viewModel)

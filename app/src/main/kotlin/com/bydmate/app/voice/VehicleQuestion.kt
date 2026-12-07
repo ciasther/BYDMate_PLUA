@@ -1,5 +1,6 @@
 package com.bydmate.app.voice
 
+import com.bydmate.app.data.local.entity.TripEntity
 import com.bydmate.app.data.remote.DiParsData
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -24,13 +25,23 @@ enum class VehicleQuestion(val id: String) {
     CHARGING("charging"),
     ENERGY_KWH("energy_kwh"),
     ALL_CLOSED("all_closed"),
-    WORK_MODE("work_mode");
+    WORK_MODE("work_mode"),
+    LAST_TRIP_DISTANCE("last_trip_distance"),
+    LAST_TRIP_CONSUMPTION("last_trip_consumption"),
+    LAST_TRIP_SUMMARY("last_trip_summary");
+
+    val isTrip: Boolean get() = this == LAST_TRIP_DISTANCE || this == LAST_TRIP_CONSUMPTION || this == LAST_TRIP_SUMMARY
 
     /** [rangeKm] is the estimate the dashboard shows: the snapshot itself holds no range. A
      *  charge or a climate setpoint of 0 is a cold-start reading, not a value. The status
-     *  questions are asked and answered in Polish and Ukrainian only. */
-    fun answer(d: DiParsData?, rangeKm: Double?, language: VoiceLanguage = VoiceLanguage.RU): String? =
-        VehicleQuestionStatus.answer(this, d, language) ?: when (language) {
+     *  and last-trip questions are asked and answered in Polish and Ukrainian only. */
+    fun answer(
+        d: DiParsData?,
+        rangeKm: Double?,
+        language: VoiceLanguage = VoiceLanguage.RU,
+        lastTrip: TripEntity? = null,
+    ): String? =
+        VehicleQuestionTrip.answer(this, lastTrip, language) ?: VehicleQuestionStatus.answer(this, d, language) ?: when (language) {
             VoiceLanguage.EN -> answerEn(d, rangeKm)
             VoiceLanguage.ES -> answerEs(d, rangeKm)
             VoiceLanguage.PL -> answerPl(d, rangeKm)

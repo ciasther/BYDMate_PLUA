@@ -309,6 +309,38 @@ class SettingsViewModelPresetTest {
     }
 
     @Test
+    fun `pickPresetFile clears the previous error at once and a good file leaves none`() = runTest {
+        val downloadDir = tmp.newFolder("Download")
+        val invalid = File(downloadDir, "bydmate_setup_bad.json").apply { writeText("{bad") }
+        val good = File(downloadDir, "bydmate_setup_good.json").apply {
+            writeText(
+                SetupPresetCodec.exportJson(
+                    SetupPreset(name = "Miles", values = mapOf(SetupField.APP_UNITS to SetupValue.Str("miles"))),
+                    "4.6.0",
+                ),
+            )
+        }
+        val vm = buildViewModel().apply {
+            ioDispatcher = testDispatcher
+            presetDownloadDir = downloadDir
+            presetApplierFactory = {
+                SetupPresetApplier(FakeSetupPresetRuntime(snapshot = mapOf(SetupField.APP_UNITS to SetupValue.Str("km"))))
+            }
+        }
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.pickPresetFile(invalid)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.uiState.value.presetPickError.isNullOrBlank())
+
+        vm.pickPresetFile(good)
+        assertNull("the old error stays visible while the next file loads", vm.uiState.value.presetPickError)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(vm.uiState.value.presetPickError)
+        assertNotNull(vm.uiState.value.presetPreview)
+    }
+
+    @Test
     fun `pickPresetFile with valid preset opens presetPreview and closes picker`() = runTest {
         val downloadDir = tmp.newFolder("Download")
         val presetFile = File(downloadDir, "bydmate_setup_miles.json").apply {

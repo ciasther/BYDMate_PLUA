@@ -27,6 +27,9 @@ interface TripDao {
     @Query("SELECT * FROM trips ORDER BY start_ts DESC LIMIT :limit")
     fun getRecent(limit: Int = 5): Flow<List<TripEntity>>
 
+    @Query("SELECT * FROM trips WHERE end_ts IS NOT NULL ORDER BY start_ts DESC LIMIT 1")
+    suspend fun getLastClosed(): TripEntity?
+
     @Query("SELECT COUNT(*) FROM trips")
     suspend fun getCount(): Int
 

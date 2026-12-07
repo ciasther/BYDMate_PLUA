@@ -489,6 +489,9 @@ solo sprawdź czy wszystko jest zamknięte => ASK all_closed
 solo jaki (jest|mam) tryb (pracy|napędu)|jaki tryb (pracy|napędu) => ASK work_mode
 solo (czy jadę|czy jedziemy|czy jedzie auto) na (prądzie|elektryku|baterii) => ASK work_mode
 solo (czy jadę|czy jedziemy) na (silniku spalinowym|benzynie|hybrydzie) => ASK work_mode
+solo ile przejechałem w ostatniej (podróży|trasie)|ile przejechałam w ostatniej (podróży|trasie)|ile kilometrów miała ostatnia (podróż|trasa)|jaki dystans miała ostatnia (podróż|trasa)|jaka była długość ostatniej (podróży|trasy)|jaki był dystans ostatniej (podróży|trasy) => ASK last_trip_distance
+solo jakie było zużycie w ostatniej (podróży|trasie)|ile zużyłem w ostatniej (podróży|trasie)|ile zużyłam w ostatniej (podróży|trasie)|jakie zużycie miała ostatnia (podróż|trasa)|ile prądu zużyła ostatnia (podróż|trasa) => ASK last_trip_consumption
+solo podsumuj ostatnią (podróż|trasę)|jak wyglądała ostatnia (podróż|trasa)|podsumowanie ostatniej (podróży|trasy)|co z ostatnią (podróżą|trasą) => ASK last_trip_summary
 
 # Hybrid vehicle telemetry
 rule by_fuel: na paliwie|na benzynie

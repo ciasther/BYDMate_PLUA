@@ -7,6 +7,7 @@ import com.bydmate.app.data.local.entity.RuleEntity
 import com.bydmate.app.data.local.entity.TriggerDef
 import com.bydmate.app.data.telegram.ReportField
 import com.bydmate.app.data.telegram.TELEGRAM_REPORT_KIND
+import org.json.JSONObject
 
 /** [names] in order: zh, en, ru, pl, uk. */
 private fun tName(lang: String, vararg names: String): String =
@@ -167,7 +168,7 @@ internal fun starterTemplates(lang: String): List<RuleEntity> {
             )),
             cooldownSeconds = 600
         ),
-    ) + comfortTemplates(lang) + telegramReportTemplates(lang) + powerOffWiperTemplate(lang)
+    ) + comfortTemplates(lang) + alertTemplates(lang) + telegramReportTemplates(lang) + powerOffWiperTemplate(lang)
 }
 
 /**
@@ -236,6 +237,76 @@ internal fun comfortTemplates(lang: String): List<RuleEntity> {
         ),
     )
 }
+
+/** Ready-made alerts, disabled: spoken text plus a notification; thresholds are editable. */
+internal fun alertTemplates(lang: String): List<RuleEntity> {
+    fun alert(name: String, triggers: List<TriggerDef>, logic: String, text: String) = RuleEntity(
+        name = name,
+        enabled = false,
+        triggerLogic = logic,
+        triggers = TriggerDef.listToJson(triggers),
+        actions = ActionDef.listToJson(listOf(
+            ActionDef("", text, kind = "speak", payload = JSONObject().put("text", text).toString()),
+            ActionDef(
+                "", text, kind = "notification",
+                payload = JSONObject().put("title", name).put("text", text).toString(),
+            ),
+        )),
+        cooldownSeconds = ALERT_COOLDOWN_SECONDS,
+    )
+    fun tire(param: String, zh: String, en: String, ru: String, pl: String, uk: String) =
+        TriggerDef(param, zh, "<", "200", tName(lang, zh, en, ru, pl, uk))
+    return listOf(
+        alert(
+            tName(lang, "电量低", "Low battery", "Низкий заряд", "Niski poziom baterii", "Низький заряд"),
+            listOf(TriggerDef("SOC", "电量百分比", "<", "20",
+                tName(lang, "电量 < 20%", "SOC < 20%", "SOC < 20%", "SOC < 20%", "SOC < 20%"))),
+            "AND",
+            tName(lang, "电量低于20%", "Battery is below 20 percent", "Заряд батареи ниже 20 процентов",
+                "Poziom baterii poniżej 20 procent", "Заряд батареї нижче 20 відсотків"),
+        ),
+        alert(
+            tName(lang, "油量低", "Low fuel", "Мало топлива", "Mało paliwa", "Мало пального"),
+            listOf(TriggerDef("FuelPercent", "油量百分比", "<", "15",
+                tName(lang, "油量 < 15%", "Fuel < 15%", "Топливо < 15%", "Paliwo < 15%", "Пальне < 15%"))),
+            "AND",
+            tName(lang, "油量低于15%", "Fuel is below 15 percent", "Топлива меньше 15 процентов",
+                "Poziom paliwa poniżej 15 procent", "Пального менше 15 відсотків"),
+        ),
+        alert(
+            tName(lang, "胎压低", "Low tire pressure", "Низкое давление в шинах",
+                "Niskie ciśnienie w oponach", "Низький тиск у шинах"),
+            listOf(
+                tire("TirePressFL", "左前轮气压 < 200 kPa", "Front left tire < 200 kPa",
+                    "Левое переднее колесо < 200 kPa", "Lewe przednie koło < 200 kPa", "Ліве переднє колесо < 200 kPa"),
+                tire("TirePressFR", "右前轮气压 < 200 kPa", "Front right tire < 200 kPa",
+                    "Правое переднее колесо < 200 kPa", "Prawe przednie koło < 200 kPa", "Праве переднє колесо < 200 kPa"),
+                tire("TirePressRL", "左后轮气压 < 200 kPa", "Rear left tire < 200 kPa",
+                    "Левое заднее колесо < 200 kPa", "Lewe tylne koło < 200 kPa", "Ліве заднє колесо < 200 kPa"),
+                tire("TirePressRR", "右后轮气压 < 200 kPa", "Rear right tire < 200 kPa",
+                    "Правое заднее колесо < 200 kPa", "Prawe tylne koło < 200 kPa", "Праве заднє колесо < 200 kPa"),
+            ),
+            "OR",
+            tName(lang, "胎压过低", "Low tire pressure", "Низкое давление в шинах",
+                "Niskie ciśnienie w oponach", "Низький тиск у шинах"),
+        ),
+        alert(
+            tName(lang, "已充电", "Charged", "Заряжено", "Naładowano", "Заряджено"),
+            listOf(
+                TriggerDef("SOC", "电量百分比", ">=", "80",
+                    tName(lang, "电量 >= 80%", "SOC >= 80%", "SOC >= 80%", "SOC >= 80%", "SOC >= 80%")),
+                TriggerDef("ChargingStatus", "充电状态", "==", "2",
+                    tName(lang, "充电状态 = 充电中", "Charging Status = Charging", "Зарядка = Начата",
+                        "Ładowanie = w toku", "Заряджання = триває")),
+            ),
+            "AND",
+            tName(lang, "电量已达80%", "Battery reached 80 percent", "Батарея заряжена до 80 процентов",
+                "Bateria naładowana do 80 procent", "Батарею заряджено до 80 відсотків"),
+        ),
+    )
+}
+
+private const val ALERT_COOLDOWN_SECONDS = 1800
 
 /** The two Telegram report rules of 3.19, disabled: also added once to installs made before it. */
 internal fun telegramReportTemplates(lang: String): List<RuleEntity> {

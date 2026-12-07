@@ -90,7 +90,10 @@ class VehicleQuestionTest {
         dictionary.phrases().mapNotNull { (it.second as? ParseResult.Ask)?.question }.toSet()
 
     @Test fun `Russian dictionary asks only the questions it always had`() {
-        assertEquals(VehicleQuestion.entries.toSet() - statusQuestions, askedBy(VoiceDictionary.load()))
+        assertEquals(
+            VehicleQuestion.entries.toSet() - statusQuestions - VehicleQuestion.entries.filter { it.isTrip }.toSet(),
+            askedBy(VoiceDictionary.load()),
+        )
     }
 
     @Test fun `Polish and Ukrainian dictionaries ask every question`() {

@@ -1,16 +1,19 @@
 package com.bydmate.app.ui.automation
 
 import com.bydmate.app.data.automation.ActionDispatcher
+import com.bydmate.app.data.automation.RuleDraftValidator
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.TriggerDef
 import com.bydmate.app.data.vehicle.CommandTranslator
 import com.bydmate.app.data.vehicle.WriteAllowlist
 import com.bydmate.app.voice.VoicePhrase
 import com.bydmate.app.voice.VoiceTriggerValidation
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -285,5 +288,97 @@ class StarterTemplatesTest {
             }
         }
         assertEquals(VoiceTriggerValidation.Collision.None, VoiceTriggerValidation.check("profil zimowy", emptyMap()))
+    }
+
+    // --- Alerts: low battery, low fuel, low tires, charged ---
+
+    private val alertLangs = comfortLangs
+
+    private fun alertActions(rule: com.bydmate.app.data.local.entity.RuleEntity) = ActionDef.listFromJson(rule.actions)
+
+    private fun spoken(rule: com.bydmate.app.data.local.entity.RuleEntity): String =
+        JSONObject(alertActions(rule).first { it.kind == "speak" }.payload!!).getString("text")
+
+    @Test fun `alert templates are four disabled rules with a 30 minute cooldown`() {
+        for (lang in alertLangs) {
+            val rules = alertTemplates(lang)
+            assertEquals(lang, 4, rules.size)
+            for (r in rules) {
+                assertFalse("$lang ${r.name} enabled", r.enabled)
+                assertTrue("$lang ${r.name} cooldown ${r.cooldownSeconds}", r.cooldownSeconds >= 1800)
+                assertTrue("$lang name", r.name.isNotBlank())
+            }
+        }
+    }
+
+    @Test fun `alert conditions are the documented thresholds and logic`() {
+        val rules = alertTemplates("en")
+        fun cond(i: Int) = TriggerDef.listFromJson(rules[i].triggers).map { Triple(it.param, it.operator, it.value) }
+        assertEquals(listOf(Triple("SOC", "<", "20")), cond(0))
+        assertEquals(listOf(Triple("FuelPercent", "<", "15")), cond(1))
+        assertEquals(
+            listOf("TirePressFL", "TirePressFR", "TirePressRL", "TirePressRR").map { Triple(it, "<", "200") },
+            cond(2),
+        )
+        assertEquals("OR", rules[2].triggerLogic)
+        assertEquals(listOf(Triple("SOC", ">=", "80"), Triple("ChargingStatus", "==", "2")), cond(3))
+        assertEquals("AND", rules[3].triggerLogic)
+        assertEquals("AND", rules[0].triggerLogic)
+        assertEquals("AND", rules[1].triggerLogic)
+    }
+
+    @Test fun `every alert passes the rule editor checks in every language`() {
+        for (lang in alertLangs) for (r in alertTemplates(lang)) {
+            val where = "$lang ${r.name}"
+            assertNull(where, RuleDraftValidator.validateActions(alertActions(r)))
+            for (t in TriggerDef.listFromJson(r.triggers)) {
+                assertTrue("$where ${t.param} is a catalog parameter", TRIGGER_PARAMS.any { it.param == t.param })
+            }
+        }
+    }
+
+    @Test fun `alerts only speak and notify, never change the car`() {
+        for (lang in alertLangs) for (r in alertTemplates(lang)) {
+            val kinds = alertActions(r).map { it.kind }
+            assertEquals("$lang ${r.name}", listOf("speak", "notification"), kinds)
+            assertTrue(alertActions(r).all { it.command.isEmpty() })
+        }
+    }
+
+    @Test fun `alert spoken text and notification are not empty`() {
+        for (lang in alertLangs) for (r in alertTemplates(lang)) {
+            assertTrue("$lang ${r.name} speak", spoken(r).isNotBlank())
+            val notification = JSONObject(alertActions(r).first { it.kind == "notification" }.payload!!)
+            assertEquals("$lang ${r.name} title", r.name, notification.getString("title"))
+            assertTrue("$lang ${r.name} text", notification.getString("text").isNotBlank())
+        }
+    }
+
+    @Test fun `Polish and Ukrainian alerts speak their own language`() {
+        val ru = alertTemplates("ru").map { spoken(it) }
+        val en = alertTemplates("en").map { spoken(it) }
+        for (lang in listOf("pl", "uk")) {
+            val own = alertTemplates(lang)
+            own.forEachIndexed { i, r ->
+                assertNotEquals("$lang ${r.name} = ru", ru[i], spoken(r))
+                assertNotEquals("$lang ${r.name} = en", en[i], spoken(r))
+                assertNotEquals("$lang name = ru", alertTemplates("ru")[i].name, r.name)
+                assertNotEquals("$lang name = en", alertTemplates("en")[i].name, r.name)
+            }
+        }
+        for (r in alertTemplates("uk")) {
+            val text = spoken(r) + r.name + r.triggers
+            assertFalse("Russian letter in uk: $text", text.any { it in "ыэъёЫЭЪЁ" })
+        }
+    }
+
+    @Test fun `alerts are in the starter set exactly once, with names unique among all templates`() {
+        for (lang in alertLangs) {
+            val all = starterTemplates(lang)
+            for (rule in alertTemplates(lang)) {
+                assertEquals("$lang ${rule.name}", 1, all.count { it.name == rule.name })
+            }
+            assertEquals("$lang: names must be unique", all.size, all.map { it.name }.toSet().size)
+        }
     }
 }

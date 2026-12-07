@@ -85,6 +85,7 @@ val TRIGGER_PARAMS = listOf(
         TriggerParamOption("Voltage12V", "蓄电池电压", R.string.auto_param_voltage12v, R.string.auto_cat_energy, R.string.auto_unit_volt),
         TriggerParamOption("MinCellVoltage", "单体最低电压", R.string.auto_param_mincellvoltage, R.string.auto_cat_energy, R.string.auto_unit_volt),
         TriggerParamOption("MaxCellVoltage", "单体最高电压", R.string.auto_param_maxcellvoltage, R.string.auto_cat_energy, R.string.auto_unit_volt),
+        TriggerParamOption("FuelPercent", "油量百分比", R.string.auto_param_fuelpercent, R.string.auto_cat_energy, R.string.auto_unit_percent),
         // The range the Dashboard shows (TrackingService), not a fid of its own
         TriggerParamOption("RangeKm", "续航里程", R.string.auto_param_rangekm, R.string.auto_cat_energy, R.string.auto_unit_km),
         TriggerParamOption("ExtTemp", "车外温度", R.string.auto_param_exttemp, R.string.auto_cat_temperature, R.string.auto_unit_celsius),

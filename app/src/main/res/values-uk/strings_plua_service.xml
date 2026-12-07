@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_service_compat_title">Сумісність</string>
+    <string name="plua_service_compat_model">Модель авто: %1$s</string>
+    <string name="plua_service_compat_model_unknown">невідома</string>
+    <string name="plua_service_compat_build">Збірка: %1$s</string>
+    <string name="plua_service_compat_unverified">Робота на цій моделі не підтверджена тестом</string>
+    <string name="plua_service_update_backup_hint">Перед оновленням зробіть копію</string>
+    <string name="plua_service_update_backup_button">Зробити копію</string>
+</resources>

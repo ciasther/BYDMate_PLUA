@@ -380,6 +380,7 @@ fun DashboardScreen(
                                     ?.let { "$it ${stringResource(R.string.dashboard_unit_km)}" } ?: "—",
                                 onClick = { fuelExpanded = true },
                             )
+                            EnergyFlowCard(energyFlowUi(state.workMode, state.batteryPowerW, state.engineRpm))
                         }
                         // TRIP 1 / TRIP 2 resettable counters row
                         Row(

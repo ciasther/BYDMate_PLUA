@@ -66,6 +66,9 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 | Czy wszystko zamknięte | „czy wszystko zamknięte” | „чи все зачинено” |
 | Tryb pracy | „jaki mam tryb pracy” | „який режим роботи” |
 
+- Pytania o ostatnią podróż (`voice/VehicleQuestionTrip.kt`): dystans, zużycie, podsumowanie. Lokalnie z bazy podróży;
+  brakujące pole jest pomijane, brak podróży → brak odpowiedzi z danymi.
+  PL „podsumuj ostatnią podróż”, UK „підсумуй останню поїздку”.
 - „ile kilometrów zostało” / „скільки залишилося кілометрів” celowo nie jest pytaniem o zasięg (trasa).
 - Model mowy PL i UK: jeden wspólny Parakeet TDT 0.6b v3 (int8). Pobieranie 487 MB, na dysku ok. 640 MB,
   sprawdzana suma SHA-256. Zastąpił Whisper Base. Licencja CC-BY-4.0, autor wag: NVIDIA
@@ -111,6 +114,27 @@ DiPlay `com.shihab.diplay`, fabryczny CarPlay `com.byd.carplay.ui` oraz własne 
 - Szablony komfortu (`ui/automation/RuleTemplates.kt`), wyłączone domyślnie: „Profil zimowy”, „Profil letni”,
   „Przeciw parowaniu”. Każdy startuje przyciskiem widżetu lub frazą głosową (np. „profil zimowy”).
 - Automatyzacje mają akcje multimedialne: następny i poprzedni utwór.
+- Alerty jako gotowe reguły (`alertTemplates`), wyłączone domyślnie, progi do edycji. Akcje: mowa + powiadomienie.
+  Najwyżej raz na 30 min (cooldown 1800 s). Odpalają tylko na przejściu przez próg (silnik reguł: false→true).
+
+| Alert | Próg |
+|---|---|
+| Niski poziom baterii | SOC < 20% |
+| Mało paliwa (parametr `FuelPercent`) | < 15% |
+| Niskie ciśnienie w oponach | którekolwiek koło < 200 kPa |
+| Naładowano | SOC >= 80% i ładowanie w toku |
+
+  Brak alertu „niedomknięte przy wyłączeniu auta” — silnik reguł tego nie wykonuje.
+- Pulpit hybrydy: karta „Przepływ energii” (`energyFlowUi`): tryb (postój, EV, wymuszony EV, HEV), kierunek i moc baterii,
+  praca silnika. Bez mocy silnika i generatora — brak odczytu.
+- Ustawienia: lista zapisanych profili z podglądem przed zastosowaniem (`SettingsPluaService.kt`); wiersz „Zgodność”
+  (model, wersja oprogramowania, „niepotwierdzone”); w oknie aktualizacji przycisk kopii — tylko ręczna, nigdy automatyczna.
+
+## Czego nie ma i dlaczego
+- Profil nocny / przyciemnianie ekranu: brak API jasności (akcja ekranu tylko włącza i wyłącza podświetlenie).
+- Opisy kodów usterek: tylko EN/ZH i bez porad — dane nie zawierają wagi usterki ani tłumaczeń.
+- Widżet ma 4 przyciski; więcej się nie mieści.
+- Automatyczna kopia przed aktualizacją: nie, bo kopia trafia do publicznego folderu.
 
 ## Kompilacja
 ```bash
@@ -149,6 +173,10 @@ Po zielonych testach każdego pusha (`main`, `offline-pl-uk`) CI publikuje podpi
 9. Projekcja i rozmowa: uruchom DiPlay lub CarPlay, naciśnij klawisz głosu (ma trafić do projekcji),
    sprawdź ukrycie widżetu i nakładek. Podczas rozmowy asystent i automatyzacje nie mówią.
    Sprawdź oba przełączniki w „Projekcja telefonu”.
+10. Alerty: włącz regułę (np. próg baterii podniesiony powyżej bieżącego SOC). Ma odezwać się mową i powiadomieniem
+    raz, przy przejściu przez próg, nie częściej niż co 30 min.
+11. Pytania o podróż: „podsumuj ostatnią podróż” / „підсумуй останню поїздку”; porównaj z listą podróży.
+12. Hybryda: karta „Przepływ energii” — porównaj tryb, kierunek mocy baterii i pracę silnika z ekranem pojazdu.
 
 Wszystko powyżej jest niepotwierdzone na fizycznym DiLink.
 Testy JVM nie potwierdzają działania bibliotek JNI, mikrofonu ani dostępu do danych

@@ -1,5 +1,6 @@
 package com.bydmate.app.voice
 
+import com.bydmate.app.data.local.entity.TripEntity
 import com.bydmate.app.data.remote.DiParsData
 
 /** Runtime gate for voice sessions: whether voice is enabled (master switch)
@@ -23,6 +24,9 @@ interface VoiceGate {
 
     /** The range estimate the dashboard and the widget show, km; null when there is none. */
     fun rangeKm(): Double? = null
+
+    /** The newest finished trip; null when there is none. */
+    suspend fun lastTrip(): TripEntity? = null
 
     /** True when the user enabled spoken agent answers (Settings mirror). */
     fun ttsEnabled(): Boolean

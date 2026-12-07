@@ -118,6 +118,7 @@ fun SettingsScreen(
                     else -> viewModel.checkForUpdate()
                 }
             },
+            onBackup = { viewModel.saveConfiguration(state.manualBackupParts) },
             onDismiss = { viewModel.hideUpdateDialog() }
         )
     }

@@ -856,7 +856,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         return true
     }
 
-    private fun understood(r: ParseResult, language: VoiceLanguage): Resolution = when (r) {
+    private suspend fun understood(r: ParseResult, language: VoiceLanguage): Resolution = when (r) {
         is ParseResult.Command -> Resolution.Cmd(r.commands, VoiceCommandLabels.of(r.commands))
         is ParseResult.RelativeTemp -> Resolution.RelTemp(r.sign)
         is ParseResult.Volume -> Resolution.Vol(r.payload)
@@ -868,12 +868,15 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         // A value the car does not report goes to the agent, never a made-up answer; so does
         // every question while the snapshot is not live: it is never cleared on transport
         // loss, and the range, kept elsewhere, would be just as old.
-        is ParseResult.Ask -> r.question
-            .takeIf { gate.snapshotAgeMs()?.let { it <= ASK_MAX_SNAPSHOT_AGE_MS } == true }
-            ?.answer(gate.vehicleSnapshot(), gate.rangeKm(), language)
-            ?.let { Resolution.Answer(r.question, it) } ?: Resolution.None(VoiceRefusal.VALUE_UNKNOWN)
+        is ParseResult.Ask -> resolveQuestion(r.question, language)
         ParseResult.Unrecognized -> Resolution.None(VoiceRefusal.UNRECOGNIZED)
     }
+
+    private suspend fun resolveQuestion(question: VehicleQuestion, language: VoiceLanguage): Resolution =
+        question
+            .takeIf { it.isTrip || gate.snapshotAgeMs()?.let { age -> age <= ASK_MAX_SNAPSHOT_AGE_MS } == true }
+            ?.answer(gate.vehicleSnapshot(), gate.rangeKm(), language, if (question.isTrip) lastTripOrNull() else null)
+            ?.let { Resolution.Answer(question, it) } ?: Resolution.None(VoiceRefusal.VALUE_UNKNOWN)
 
     /** Execute a resolved command and set the terminal voice UI state. */
     private suspend fun apply(res: Resolution, transcript: String, decodeMs: Long) {
@@ -1242,6 +1245,13 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
 
     /** PL/UK never reach the cloud agent, and a phrase with no words is no question: both end in a
      *  local refusal. True when [transcript] was refused here. */
+    private suspend fun lastTripOrNull() = runCatching { gate.lastTrip() }
+        .onFailure {
+            if (it is CancellationException) throw it
+            Log.w(TAG, "last trip read failed", it)
+        }
+        .getOrNull()
+
     private suspend fun refuseWithoutAgent(transcript: String, decodeMs: Long, why: String): Boolean {
         val lang = replyLanguage()
         val pack = VoiceLangPack.of(lang)?.takeIf { lang.localOnly }

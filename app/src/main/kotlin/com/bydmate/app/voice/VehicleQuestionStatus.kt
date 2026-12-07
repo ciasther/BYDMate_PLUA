@@ -38,7 +38,7 @@ internal object VehicleQuestionStatus {
         }
     }
 
-    private fun decimal(v: Double): String = String.format(Locale.ROOT, "%.1f", v).replace('.', ',')
+    internal fun decimal(v: Double): String = String.format(Locale.ROOT, "%.1f", v).replace('.', ',')
 
     private fun tires(d: DiParsData, uk: Boolean): String? {
         val bar = listOf(d.tirePressFL, d.tirePressFR, d.tirePressRL, d.tirePressRR)
