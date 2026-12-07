@@ -47,6 +47,30 @@ class LocalVoiceFuzzyTest {
         assertTrue(cmd("вимкни кондиціонерр", VoiceLanguage.UK) != "自动空调")
     }
 
+    private fun assertOwnOrNothing(language: VoiceLanguage, text: String, own: ParseResult) {
+        val r = fuzzy(text, language)
+        assertTrue("$text -> $r", r == ParseResult.Unrecognized || r == own)
+    }
+
+    @Test fun `a typo in the direction word of a natural pair never runs the opposite`() {
+        val pl = VoiceLanguage.PL
+        val uk = VoiceLanguage.UK
+        val open = ParseResult.Command("主驾打开100")
+        val close = ParseResult.Command("主驾打开0")
+        for (t in listOf("okno w dul", "okno w dół", "okno w dołu", "okno w dó")) assertOwnOrNothing(pl, t, open)
+        for (t in listOf("okno w gore", "okno w gure", "okno w góre", "okno w gór")) assertOwnOrNothing(pl, t, close)
+        for (t in listOf("вікно внис", "вікно вни", "вікно вннз")) assertOwnOrNothing(uk, t, open)
+        for (t in listOf("вікно вгіру", "вікно вгор", "вікно вгуру")) assertOwnOrNothing(uk, t, close)
+        val hotter = ParseResult.RelativeTemp(1)
+        val colder = ParseResult.RelativeTemp(-1)
+        for (t in listOf("grzej mocnej", "grzej mocnie", "grzej mocnijej", "grzj mocniej")) assertOwnOrNothing(pl, t, hotter)
+        for (t in listOf("grzej słabej", "grzej słabeij", "grzej slabiej", "grzj słabiej")) assertOwnOrNothing(pl, t, colder)
+        for (t in listOf("wiecej ciepła", "więcej cieplą", "więcej ciepł", "wiencej ciepła")) assertOwnOrNothing(pl, t, hotter)
+        for (t in listOf("mniej cieplą", "miej ciepła", "mnie ciepła", "mniej ciepł")) assertOwnOrNothing(pl, t, colder)
+        for (t in listOf("грій сильнше", "грій сильніш", "гріј сильніше")) assertOwnOrNothing(uk, t, hotter)
+        for (t in listOf("грій слабщe", "грій слабше", "грій слабш", "гріј слабше")) assertOwnOrNothing(uk, t, colder)
+    }
+
     // --- a broken protected verb: never run, at most asked about the right phrase ---
 
     private fun commandsOf(r: ParseResult?): List<String> = (r as? ParseResult.Command)?.commands.orEmpty()

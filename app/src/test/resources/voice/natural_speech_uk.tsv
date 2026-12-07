@@ -295,3 +295,162 @@ REJECT	ей агов вже	UNRECOGNIZED
 REJECT	скільки кілометрів залишилося	UNRECOGNIZED
 REJECT	дай 40 градусів	UNRECOGNIZED
 REJECT	швидко закрий двері	UNRECOGNIZED
+MUST	ну закрий ці вікна	车窗关闭
+MUST	закрий вікно бо холодно	主驾打开0
+MUST	закрий цю шибку	主驾打开0
+MUST	вікно вниз	主驾打开100
+MUST	вікна донизу	车窗全开
+MUST	вікна вгору	车窗关闭
+MUST	вікно догори	主驾打开0
+MUST	прикрий вікно	主驾通风
+MUST	причини вікна	车窗通风
+MUST	відкрий вікно за мною	后左打开100
+MUST	закрий скло за пасажиром	后右打开0
+MUST	вивітри салон	车窗通风
+MUST	закрий мені вікна	车窗关闭
+MUST	увімкни підігрів спини	主驾座椅加热1档
+MUST	вимкни обігрів спини	主驾座椅加热关闭
+MUST	мерзне спина	主驾座椅加热1档
+MUST	мерзнуть руки	方向盘加热
+MUST	погрій кермо	方向盘加热
+MUST	перестань гріти кермо	关闭方向盘加热
+MUST	досить гріти крісло	主驾座椅加热关闭
+MUST	увімкни підігріті крісла	主驾座椅加热1档+副驾座椅加热1档
+MUST	охолоди мені спину	主驾座椅通风1档
+MUST	увімкни тепле кермо	方向盘加热
+MUST	блін холодно	TEMP:+1
+MUST	знову холодно	TEMP:+1
+MUST	оце дубак	TEMP:+1
+MUST	замерзаю	TEMP:+1
+MUST	яка духота	TEMP:-1
+MUST	плавлюсь	TEMP:-1
+MUST	підкрути пічку	TEMP:+1
+MUST	прикрути опалення	TEMP:-1
+MUST	грій сильніше	TEMP:+1
+MUST	грій слабше	TEMP:-1
+MUST	більше тепла	TEMP:+1
+MUST	менше тепла	TEMP:-1
+MUST	хай буде тепліше	TEMP:+1
+MUST	дай мені трохи прохолодніше	TEMP:-1
+MUST	дай мені 22 градуси	设置温度22
+MUST	клімат на 22	设置温度22
+MUST	зміни на 23 градуси	设置温度23
+MUST	скло пітніє	吹前挡
+MUST	просуши скло	吹前挡
+MUST	розморозь мені скло	吹前挡
+MUST	увімкни внутрішній обіг	内循环
+MUST	увімкни свіже повітря	外循环
+MUST	смердить	内循环
+MUST	вимкни внутрішню циркуляцію	外循环
+MUST	дуйка на двійку	风量2
+MUST	дай дуйку на трійку	风量3
+MUST	вимкни дуйку	关闭空调
+MUST	дай кондиціонер	自动空调
+MUST	дай опалення	自动空调
+MUST	прибав звук	VOL:+1
+MUST	накрути музику	VOL:+1
+MUST	погано чути	VOL:+1
+MUST	зроби звук тихіше	VOL:-1
+MUST	занадто голосно	VOL:-1
+MUST	тиша	VOL:mute
+MUST	вимкни колонки	VOL:mute
+MUST	увімкни звук знову	VOL:unmute
+MUST	поверни звук	VOL:unmute
+MUST	гучність наполовину	VOL:50
+MUST	скіпни	MEDIA:next
+MUST	пропусти	MEDIA:next
+MUST	перемотай назад	MEDIA:prev
+MUST	попередню	MEDIA:prev
+MUST	призупини	MEDIA:pause
+MUST	зроби паузу	MEDIA:pause
+MUST	пускай	MEDIA:play
+MUST	зніми з паузи	MEDIA:play
+MUST	закинь якийсь музон	MUSIC
+MUST	постав музику	MUSIC
+MUST	хочу послухати музику	MUSIC
+MUST	заграй пісню Тиша	PLAY:тиша
+MUST	навігуй до Потім Кафе	SEARCH:потім кафе
+MUST	покажи gps	OPEN_NAVIGATOR
+MUST	де я	OPEN_NAVIGATOR
+MUST	погнали додому	NAVIGATE:home
+MUST	рушаймо на роботу	NAVIGATE:work
+MUST	вертаюсь до хати	NAVIGATE:home
+MUST	повертайся додому	NAVIGATE:home
+MUST	час їхати до роботи	NAVIGATE:work
+MUST	гайда на працю	NAVIGATE:work
+MUST	вези до хати	NAVIGATE:home
+MUST	замкни тачку	车门上锁
+MUST	заблокуй всі двері	车门上锁
+MUST	закрий машину на ключ	车门上锁
+MUST	увімкни центральний замок	车门上锁
+MUST	багажник відкрий	开后备箱
+MUST	кришку багажника закрий	关后备箱
+MUST	темно	打开车内灯
+MUST	посвіти мені	打开车内灯
+MUST	дай трохи світла	打开车内灯
+MUST	засвіти плафон	打开车内灯
+MUST	аварійка	双闪打开
+MUST	кинь аварійку	双闪打开
+MUST	охолоди напої	冰箱制冷
+MUST	зміни режим на спорт	运动模式
+MUST	переключи режим їзди на еко	ECO模式
+MUST	дай режим їзди сніг	雪地模式
+MUST	режим їзди спорт	运动模式
+MUST	вруби спортивний режим	运动模式
+MUST	їдьмо в еко режимі	ECO模式
+MUST	перейди на режим сніг	雪地模式
+MUST	скільки ще батареї	ASK:soc
+MUST	покажи заряд	ASK:soc
+MUST	що по заряду	ASK:soc
+MUST	скільки ходу	ASK:range
+MUST	далеко заїду	ASK:range
+MUST	чи пробите колесо	ASK:tire_pressure
+MUST	який кілометраж	ASK:mileage
+MUST	чи зарядка працює	ASK:charging
+MUST	чи все позачиняно	ASK:all_closed
+MUST	чи є пальне	ASK:fuel_percent
+MUST	чи працює двигун	ASK:work_mode
+MUST	остання поїздка	ASK:last_trip_summary
+MUST	чи батарея тепла	ASK:battery_temp
+MUST	просто закрий вікно	主驾打开0
+MUST	привіт увімкни кондиціонер	自动空调
+MUST	ок увімкни кондиціонер	自动空调
+MUST	пліз увімкни кондиціонер	自动空调
+MUST	привіт закрий це вікно	主驾打开0
+MUST	якщо можна закрий вікно	主驾打开0
+MUST	увімкни кондиціонер на хвилинку	自动空调
+MUST	можна попросити закрити вікно	主驾打开0
+MUST	будь така ласкава закрий вікно	主驾打开0
+MUST	закрий вікно бо дме	主驾打开0
+MUST	увімкни кондиціонер бо жарко	自动空调
+MUST	закрий вікно бо дощ	主驾打开0
+MUST	чи можна відкрити вікно	主驾打开100
+MUST	закрий вікна а потім увімкни кондиціонер	车窗关闭+自动空调
+MUST	увімкни кондиціонер потім закрий вікно	自动空调+主驾打开0
+MUST	відкрий вікно і потім увімкни кондиціонер	主驾打开100+自动空调
+MUST	закрий вікно бо холодно а потім увімкни тепле кермо	主驾打开0+方向盘加热
+MUST	увімкни аварійки а потім замкни тачку	双闪打开+车门上锁
+MUST	ну закрий це вікно бо дме потім увімкни кондиціонер	主驾打开0+自动空调
+REJECT	не смердить	UNRECOGNIZED
+REJECT	не темно	UNRECOGNIZED
+REJECT	не замерзаю	UNRECOGNIZED
+REJECT	не прикривай вікно	UNRECOGNIZED
+REJECT	не підкручуй температуру	UNRECOGNIZED
+REJECT	зміни на спорт	UNRECOGNIZED
+REJECT	дай спорт	UNRECOGNIZED
+REJECT	закрий всі двері	UNRECOGNIZED
+REJECT	відкрий машину на ключ	UNRECOGNIZED
+REJECT	бо холодно	UNRECOGNIZED
+REJECT	це цей	UNRECOGNIZED
+REJECT	знову	UNRECOGNIZED
+REJECT	просто	UNRECOGNIZED
+REJECT	пліз	UNRECOGNIZED
+REJECT	потім	UNRECOGNIZED
+REJECT	а потім	UNRECOGNIZED
+REJECT	увімкни кондиціонер а потім	UNRECOGNIZED
+REJECT	закрий вікно а потім	UNRECOGNIZED
+REJECT	темно а потім увімкни кондиціонер	UNRECOGNIZED
+REJECT	холодно а потім увімкни кондиціонер	UNRECOGNIZED
+REJECT	скільки ще батареї а потім закрий вікно	UNRECOGNIZED
+REJECT	тиша а потім закрий вікно	UNRECOGNIZED
+REJECT	клімат 40 градусів	UNRECOGNIZED

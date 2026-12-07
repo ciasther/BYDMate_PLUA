@@ -160,7 +160,12 @@ private val PL_PROTECTED: Set<String> = (
         "podgrzej podgrzać ogrzej ogrzać nagrzej grzej schłodź chłodź wentyluj przewietrz odmroź odparuj odszroń " +
         "pogłośnij podgłoś przycisz ucisz ścisz wycisz wyciszyć daj dawaj chcę " +
         "puść zagraj graj odtwórz odtwarzaj wrzuć zatrzymaj wstrzymaj cofnij pokaż " +
-        "zarygluj wracam wracajmy jadę wieź"
+        "zarygluj wracam wracajmy jadę wieź " +
+        "przymknij przymknąć wywietrz zapodaj przestań skończ grzać podgrzewać zmień zmienić przełącz przełączyć " +
+        "podkręć skręć przykręć obniż obniżyć mocniej słabiej bardziej dogrzej osusz usuń zdejmij zabezpiecz poświeć " +
+        "dół górę góry przewiń skip skipnij pomiń wcześniejszą wcześniejszy wstecz odcisz odciszyć " +
+        "spauzuj puszczaj odpauzuj wróć wracaj lecimy spadamy zbieramy ruszamy ruszajmy pojedźmy wracać wrócić " +
+        "jedź jedziemy jedźmy przejdź być mieć"
     ).split(' ').map(VoiceText::fold).toSet()
 private val UK_PROTECTED: Set<String> = (
     "не увімкни вимкни відкрий закрий розблокуй заблокуй збільш зменш підніми опусти " +
@@ -175,7 +180,12 @@ private val UK_PROTECTED: Set<String> = (
         "підігрій підігріти нагрій погрій зігрій відігрій розморозь охолоди охолодити провітри провентилюй " +
         "вруби врубай запускай вирубай вируби дай давай хочу додай піддай підкрути притиши приглуши убав заглуши " +
         "пусти заграй відтвори закинь грай відтворюй покажи замкни їду повертаюсь повертаюся повертаємось повертаємося " +
-        "відпотій обдуй знеміст призупини відмотай постав"
+        "відпотій обдуй знеміст призупини відмотай постав " +
+        "причини причинити прикрий прикрити вивітри вниз вгору донизу догори наверх перестань припини досить годі " +
+        "гріти зміни бути грій сильніше слабше охолоджуй просуши висуши прибери забери підвищ знизь прикрути " +
+        "накрути прибав поверни верни перемотай скіп скіпни пропусти перемкни переключи перейди зніми пускай " +
+        "рушаймо рушаємо вертаємось вертаємося вертаюсь вертаюся повертайся вертайся повернутися вернутися " +
+        "їхати гайда погнали вези відвези їдь їдьмо їдемо посвіти засвіти запали кинь остуди"
     ).split(' ').map(VoiceText::fold).toSet()
 
 private val EN_DEGREE = Regex("°[cC]?")
@@ -214,8 +224,22 @@ private val PL_SINGLE_FILLERS: Set<String> = setOf(
     "proszę", "poproszę", "dziękuję", "hej", "powiedz", "możesz", "mógłbyś", "bardzo", "no", "to", "weź",
     "teraz", "słuchaj", "dobra", "okej", "ej", "halo", "już", "szybko", "natychmiast", "prosiłbym", "prosiłabym",
     "chciałbym", "chciałabym", "mogłabyś", "może", "kochana", "kochany",
+    "cześć", "siema", "hejka", "ok", "oki", "dobrze", "dzięki", "uprzejmie", "ładnie", "pięknie",
+    "kurde", "kurczę", "kurna", "kurwa", "cholera", "jezu", "oj", "ojej",
+    "ech", "uff", "znowu", "znów", "ponownie", "wreszcie", "zaraz", "można", "ten", "tę", "tą", "te", "tego",
 )
 private val PL_FILLER_SEQUENCES: List<List<String>> = listOf(
+    listOf("czy", "mógłbym", "prosić", "o"), listOf("czy", "mogę", "prosić", "o"), listOf("mogę", "prosić", "o"),
+    listOf("poproszę", "o"), listOf("prosiłbym", "o"), listOf("prosiłabym", "o"), listOf("proszę", "o"),
+    listOf("bądź", "tak", "miła"), listOf("bądź", "tak", "dobra"),
+    listOf("jakbyś", "mógł"), listOf("jakbyś", "mogła"), listOf("gdybyś", "mógł"), listOf("gdybyś", "mogła"),
+    listOf("czy", "dałoby", "się"), listOf("dałoby", "się"), listOf("czy", "da", "się"), listOf("da", "się"),
+    listOf("czy", "można"), listOf("z", "łaski", "swojej"), listOf("od", "razu"),
+    listOf("na", "chwilę"), listOf("na", "chwilkę"), listOf("na", "moment"), listOf("z", "powrotem"),
+    listOf("po", "prostu"), listOf("wiesz", "co"), listOf("w", "końcu"),
+    listOf("bo", "zimno", "mi"), listOf("bo", "mi", "zimno"), listOf("bo", "mi", "gorąco"), listOf("bo", "zimno"),
+    listOf("bo", "wieje"), listOf("bo", "pada"), listOf("bo", "leje"), listOf("bo", "głośno"), listOf("bo", "hałas"),
+    listOf("bo", "gorąco"), listOf("bo", "duszno"), listOf("bo", "śmierdzi"), listOf("bo", "ciemno"),
     listOf("czy", "możesz", "mi"), listOf("czy", "mógłbyś", "mi"), listOf("czy", "mogłabyś", "mi"),
     listOf("czy", "mogłabyś"), listOf("możesz", "mi"), listOf("mógłbyś", "mi"), listOf("mogłabyś", "mi"),
     listOf("proszę", "cię"), listOf("bądź", "tak", "miły"), listOf("bądź", "tak", "dobry"),
@@ -225,16 +249,30 @@ private val PL_FILLER_SEQUENCES: List<List<String>> = listOf(
 private val UK_SINGLE_FILLERS: Set<String> = setOf(
     "дякую", "скажи", "гей", "прошу", "можеш", "ану", "ну", "слухай", "добре", "окей",
     "ей", "агов", "вже", "швидко", "негайно", "можна", "кохана", "коханий",
+    "привіт", "ок", "спасибі", "пліз", "блін", "ой", "ех", "знову",
+    "знов", "нарешті", "швиденько", "терміново", "просто", "цей", "цю", "це", "ці", "цього",
 )
 private val UK_FILLER_SEQUENCES: List<List<String>> = listOf(
+    listOf("чи", "не", "могла", "б", "ти"), listOf("чи", "могла", "б", "ти"), listOf("могла", "б", "ти"),
+    listOf("чи", "не", "можна"), listOf("можна", "попросити"), listOf("якщо", "не", "важко"), listOf("якщо", "можна"),
+    listOf("будь", "така", "ласкава"), listOf("будь", "такий", "ласкавий"), listOf("будь", "така", "добра"),
+    listOf("будь", "такий", "добрий"), listOf("на", "хвилинку"), listOf("на", "хвилину"), listOf("на", "секунду"),
+    listOf("бо", "мені", "холодно"), listOf("бо", "холодно"), listOf("бо", "дме"), listOf("бо", "дує"),
+    listOf("бо", "дощ"), listOf("бо", "шумно"), listOf("бо", "жарко"), listOf("бо", "душно"),
+    listOf("бо", "спекотно"), listOf("бо", "смердить"), listOf("бо", "темно"),
     listOf("чи", "не", "міг", "би", "ти"), listOf("чи", "міг", "би", "ти"), listOf("міг", "би", "ти"),
     listOf("чи", "можеш", "мені"), listOf("можеш", "мені"), listOf("чи", "можна"), listOf("прошу", "тебе"),
     listOf("якщо", "можеш"), listOf("будь", "ласкавий"), listOf("будь", "добрий"),
     listOf("будь", "ласка"), listOf("скажи", "мені"), listOf("чи", "можеш"),
 )
 
-private val PL_JOINERS: List<List<String>> = listOf(listOf("a", "także"), listOf("i"), listOf("oraz"))
-private val UK_JOINERS: List<List<String>> = listOf(listOf("а", "також"), listOf("і"), listOf("та"))
+private val PL_JOINERS: List<List<String>> = listOf(
+    listOf("a", "potem"), listOf("i", "potem"), listOf("potem"), listOf("następnie"),
+    listOf("a", "także"), listOf("i"), listOf("oraz"),
+)
+private val UK_JOINERS: List<List<String>> = listOf(
+    listOf("а", "потім"), listOf("і", "потім"), listOf("потім"), listOf("а", "також"), listOf("і"), listOf("та"),
+)
 private val RU_JOINERS: List<List<String>> = listOf(listOf("а", "также"), listOf("и"))
 private val EN_JOINERS: List<List<String>> = listOf(listOf("and", "also"), listOf("and", "then"), listOf("and"))
 private val ES_JOINERS: List<List<String>> = listOf(listOf("y", "tambien"), listOf("y"))

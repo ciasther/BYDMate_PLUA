@@ -184,4 +184,65 @@ class VoiceLangPackTest {
         assertTrue(pl.words("ej halo już").isEmpty())
         assertTrue(uk.words("ей агов вже").isEmpty())
     }
+
+    @Test fun pl_and_uk_verbs_and_directions_of_natural_speech_are_protected_from_fuzzy_changes() {
+        val pl = "przymknij przymknąć wywietrz zapodaj przestań skończ grzać podgrzewać zmień zmienić przełącz przełączyć " +
+            "podkręć skręć przykręć obniż obniżyć mocniej słabiej bardziej dogrzej osusz usuń zdejmij zabezpiecz poświeć " +
+            "dół górę góry przewiń skip skipnij pomiń wcześniejszą wcześniejszy wstecz odcisz odciszyć " +
+            "spauzuj puszczaj odpauzuj wróć wracaj lecimy spadamy zbieramy ruszamy ruszajmy pojedźmy wracać wrócić " +
+            "jedź jedziemy jedźmy przejdź być mieć"
+        val uk = "причини причинити прикрий прикрити вивітри вниз вгору донизу догори наверх перестань припини досить годі " +
+            "гріти зміни бути грій сильніше слабше охолоджуй просуши висуши прибери забери підвищ знизь прикрути " +
+            "накрути прибав поверни верни перемотай скіп скіпни пропусти перемкни переключи перейди зніми пускай " +
+            "рушаймо рушаємо вертаємось вертаємося вертаюсь вертаюся повертайся вертайся повернутися вернутися " +
+            "їхати гайда погнали вези відвези їдь їдьмо їдемо посвіти засвіти запали кинь остуди"
+        for ((pack, words) in listOf(VoiceLangPack.PL to pl, VoiceLangPack.UK to uk)) {
+            val missing = words.split(' ').filter { pack.tokens(it).single() !in pack.protectedWords }
+            assertEquals("${pack.name} words missing from protectedWords", emptyList<String>(), missing)
+        }
+    }
+
+    @Test fun pl_and_uk_natural_speech_fillers_are_dropped_whole_and_nothing_else() {
+        val pl = VoiceLangPack.PL
+        val uk = VoiceLangPack.UK
+        val base = pl.words("zamknij okno")
+        for (f in listOf("kurde", "ten", "tę", "tą", "te", "tego", "można", "zaraz", "dobrze", "ok", "siema", "cześć", "znowu", "ponownie")) {
+            assertEquals(f, base, pl.words("zamknij $f okno"))
+        }
+        for (seq in listOf(
+            "z powrotem", "na chwilę", "na moment", "od razu", "po prostu", "czy można", "czy da się", "da się", "bo zimno", "bo zimno mi",
+            "bo mi zimno", "bo wieje", "bo pada", "bo ciemno", "poproszę o", "czy mogę prosić o",
+        )) assertEquals(seq, base, pl.words("zamknij okno $seq"))
+        val ukBase = uk.words("закрий вікно")
+        for (f in listOf("це", "цей", "цю", "ці", "просто", "знову", "пліз", "привіт", "спасибі", "блін")) {
+            assertEquals(f, ukBase, uk.words("закрий $f вікно"))
+        }
+        for (seq in listOf("на хвилинку", "на секунду", "бо холодно", "бо мені холодно", "бо дме", "бо дощ", "якщо можна", "можна попросити", "будь така ласкава")) {
+            assertEquals(seq, ukBase, uk.words("закрий вікно $seq"))
+        }
+        assertEquals(listOf("bo"), pl.words("bo"))
+        assertEquals(listOf("бо"), uk.words("бо"))
+        assertEquals(pl.tokens("zimno mi"), pl.words("zimno mi"))
+        assertEquals(pl.tokens("zimno"), pl.words("zimno"))
+        assertEquals(pl.tokens("na dwójkę"), pl.words("na dwójkę"))
+        assertEquals(uk.tokens("мені холодно"), uk.words("мені холодно"))
+        assertTrue(pl.words("kurde ten").isEmpty() && pl.words("bo zimno").isEmpty() && pl.words("z powrotem").isEmpty())
+        assertTrue(uk.words("це цей").isEmpty() && uk.words("бо холодно").isEmpty() && uk.words("пліз").isEmpty())
+    }
+
+    @Test fun pl_and_uk_potem_joiners_split_whole_and_in_the_right_order() {
+        val pl = VoiceLangPack.PL
+        val uk = VoiceLangPack.UK
+        val a = pl.words("zamknij okna")
+        val b = pl.words("włącz klimę")
+        for (joiner in listOf("a potem", "i potem", "potem", "następnie", "a także", "i", "oraz")) {
+            assertEquals(joiner, listOf(a, b), pl.split(pl.words("zamknij okna $joiner włącz klimę")))
+        }
+        val ua = uk.words("закрий вікна")
+        val ub = uk.words("увімкни кондиціонер")
+        for (joiner in listOf("а потім", "і потім", "потім", "а також", "і", "та")) {
+            assertEquals(joiner, listOf(ua, ub), uk.split(uk.words("закрий вікна $joiner увімкни кондиціонер")))
+        }
+        assertEquals(listOf(a), pl.split(a))
+    }
 }

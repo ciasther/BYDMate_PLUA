@@ -111,6 +111,30 @@ class VoiceTailCommandsTest {
         assertEquals(ParseResult.Unrecognized, nlu("ей агов вже", uk))
     }
 
+    @Test fun `a joiner word inside a free text target stays and never splits it`() {
+        assertEquals(ParseResult.NavigateSearch("potem bistro", go = true), nlu("nawiguj do Potem Bistro", pl))
+        assertEquals(ParseResult.NavigateSearch("następnie bar", go = true), nlu("nawiguj do Następnie Bar", pl))
+        assertEquals(ParseResult.PlayMusic("cisza", null), nlu("puść piosenkę Cisza", pl))
+        assertEquals(ParseResult.PlayMusic("a potem", null), nlu("zagraj piosenkę A Potem", pl))
+        assertEquals(ParseResult.NavigateSearch("потім кафе", go = true), nlu("навігуй до Потім Кафе", uk))
+        assertEquals(ParseResult.PlayMusic("тиша", null), nlu("заграй пісню Тиша", uk))
+    }
+
+    @Test fun `a filler inside a free text target stays`() {
+        assertEquals(ParseResult.PlayMusic("abba z powrotem hit", null), tail("zagraj abba z powrotem hit", pl))
+        assertEquals(ParseResult.NavigateSearch("bar ten hit", go = true), tail("nawiguj do bar ten hit", pl))
+        assertEquals(ParseResult.PlayMusic("абба це хіт", null), tail("заграй абба це хіт", uk))
+    }
+
+    // Words that open place and song names are not fillers: the prefix would swallow them.
+    @Test fun `a target that starts with a name word keeps it`() {
+        assertEquals(ParseResult.NavigateSearch("stary sącz", go = true), nlu("nawiguj do Stary Sącz", pl))
+        assertEquals(ParseResult.NavigateSearch("boże pole", go = true), nlu("nawiguj do Boże Pole", pl))
+        assertEquals(ParseResult.PlayMusic("kochanie", null), nlu("zagraj piosenkę Kochanie", pl))
+        assertEquals(ParseResult.PlayMusic("сонце", null), nlu("заграй пісню Сонце", uk))
+        assertEquals(ParseResult.PlayMusic("люба", null), nlu("заграй пісню Люба", uk))
+    }
+
     @Test fun `a prefix with an empty or filler only tail is nothing`() {
         assertNull(tail("zagraj", pl))
         assertNull(tail("zagraj piosenkę", pl))

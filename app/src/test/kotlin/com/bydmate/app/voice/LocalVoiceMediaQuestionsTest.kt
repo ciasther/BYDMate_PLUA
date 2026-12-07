@@ -128,6 +128,27 @@ class LocalVoiceMediaQuestionsTest {
         for (text in listOf("ні", "ну ні", "ні ні", "скасуй", "неважливо", "ей ні")) assertTrue(text, said(uk, text) in uk.noAnswers)
     }
 
+    @Test fun `yes and no answers survive the natural speech fillers`() {
+        val pl = VoiceLangPack.PL
+        val uk = VoiceLangPack.UK
+        fun said(pack: VoiceLangPack, text: String) = pack.words(text).joinToString(" ")
+        for (text in listOf("ok tak", "tak siema", "kurde tak", "tak zaraz", "cześć tak", "tak dzięki", "no tak kurde", "tak, ten")) {
+            assertEquals(text, "tak", said(pl, text))
+            assertTrue(text, said(pl, text) in pl.yesAnswers)
+        }
+        for (text in listOf("ok nie", "nie siema", "kurde nie", "nie dzięki")) {
+            assertEquals(text, "nie", said(pl, text))
+            assertTrue(text, said(pl, text) in pl.noAnswers)
+        }
+        for (text in listOf("ок так", "так пліз", "привіт так", "так це")) {
+            assertEquals(text, "так", said(uk, text))
+            assertTrue(text, said(uk, text) in uk.yesAnswers)
+        }
+        for (text in listOf("ні пліз", "блін ні", "ні привіт")) assertTrue(text, said(uk, text) in uk.noAnswers)
+        for (text in listOf("ok", "siema", "zaraz", "kurde ten", "dzięki")) assertTrue(text, pl.words(text).isEmpty())
+        for (text in listOf("ок", "пліз", "це", "блін")) assertTrue(text, uk.words(text).isEmpty())
+    }
+
     @Test fun `filler or near words are neither yes nor no`() {
         for ((pack, texts) in listOf(
             VoiceLangPack.PL to listOf("dobra", "dobrze", "okej", "no to", "nie wiem", "tak nie", "taki"),
