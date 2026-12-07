@@ -172,7 +172,7 @@ class LocalVoiceNewCommandsTest {
     }
 
     private fun isBenign(result: ParseResult): Boolean = when (result) {
-        is ParseResult.RelativeTemp -> true
+        is ParseResult.RelativeTemp, is ParseResult.Ask -> true
         is ParseResult.Command -> result.commands.none { c -> OPENING_FRAGMENTS.any { it in c } }
         is ParseResult.Choice -> result.options.all { isBenign(ParseResult.Command(it.commands)) }
         else -> false
