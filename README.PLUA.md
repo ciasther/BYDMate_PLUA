@@ -76,8 +76,12 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 - Pomiar (głos syntetyczny, cisza, komputer x86, nie auto): Whisper Base 8/24 polskich zdań bezbłędnie,
   Parakeet 23/24 PL i 10/14 UK. Pamięć i szybkość na DiLink: niezmierzone, wymaga testu w aucie.
   Nierozpoznana fraza daje „Nie rozumiem”.
-- Słownik komend w pamięci (pomiar na JVM, nie w aucie): PL 35 MB, UK 39 MB. Ładuje się tylko język z ustawień;
+- Słownik komend w pamięci (pomiar na JVM, nie w aucie): PL 37 MB, UK 41 MB. Ładuje się tylko język z ustawień;
   drugi dociąga się przy pierwszej wypowiedzi w tym języku.
+- Korpus naturalnej mowy (test `NaturalSpeechCorpusPlUkTest`, sam tekst, bez mikrofonu): PL 182 wypowiedzi,
+  UK 154. Wymagane (PL 142, UK 114) muszą dać dokładnie oczekiwaną komendę, np. „otwórz mi okno”,
+  „włącz mi klimę”. Zakazane (36 na język: negacje, literówki przy zamkach, liczby poza zakresem) muszą zostać
+  odrzucone. Zwroty niejednoznaczne („ustaw dwadzieścia dwa”, „podkręć klimę”) celowo nie są komendą.
 - Przycisk „Otwórz wybór języka” (Ustawienia, sekcja „System samochodu”) otwiera fabryczne okno BYD
   z listą języków. Tylko oprogramowanie UI7. Aplikacja sama języka auta nie zmienia.
 

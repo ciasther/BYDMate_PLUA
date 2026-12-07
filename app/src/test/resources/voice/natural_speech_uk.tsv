@@ -1,0 +1,155 @@
+# kind<TAB>utterance<TAB>expected (RuGoldenCorpus.render form). MUST: required result. REJECT: must stay UNRECOGNIZED. ASPIRATIONAL: should work, doubtful against the templates; reported only.
+MUST	увімкни кондиціонер	自动空调
+MUST	ввімкни клімат	自动空调
+MUST	увімкни кондей	自动空调
+MUST	будь ласка увімкни кондиціонер	自动空调
+MUST	ну увімкни кондей	自动空调
+MUST	слухай увімкни клімат	自动空调
+MUST	увімкни кондиціонер дякую	自动空调
+MUST	чи можеш увімкнути кондиціонер	自动空调
+MUST	вмикай клімат	自动空调
+MUST	добре увімкни кондиціонер	自动空调
+MUST	Увімкни кондиціонер!	自动空调
+MUST	вимкни кондиціонер	关闭空调
+MUST	вимкни кондей будь ласка	关闭空调
+MUST	клімат авто	自动空调+空调自动
+MUST	увімкни ручний режим кондиціонера	空调手动
+MUST	встанови температуру на 22 градуси	设置温度22
+MUST	постав температуру на двадцять два	设置温度22
+MUST	зміни температуру на двадцять градусів	设置温度20
+MUST	постав 24 градуси	设置温度24
+MUST	21 градус	设置温度21
+MUST	температура 23 градуси	设置温度23
+MUST	встанови температуру на шістнадцять	设置温度16
+MUST	мені холодно	TEMP:+1
+MUST	холодно	TEMP:+1
+MUST	я змерз	TEMP:+1
+MUST	тут холодно	TEMP:+1
+MUST	дуже холодно	TEMP:+1
+MUST	обігрій салон	TEMP:+1
+MUST	зігрій машину	TEMP:+1
+MUST	зроби тепліше	TEMP:+1
+MUST	потепліше	TEMP:+1
+MUST	мені спекотно	TEMP:-1
+MUST	жарко	TEMP:-1
+MUST	занадто тепло	TEMP:-1
+MUST	охолоди салон	TEMP:-1
+MUST	зроби холодніше	TEMP:-1
+MUST	запотіло	吹前挡
+MUST	скло запотіло	吹前挡
+MUST	зроби гучніше	VOL:+1
+MUST	тихіше	VOL:-1
+MUST	додай гучність	VOL:+1
+MUST	зменш гучність	VOL:-1
+MUST	встанови гучність на 30	VOL:30
+MUST	вимкни звук	VOL:mute
+MUST	далі	MEDIA:next
+MUST	наступна пісня	MEDIA:next
+MUST	перемкни пісню	MEDIA:next
+MUST	попередній	MEDIA:prev
+MUST	пауза	MEDIA:pause
+MUST	зупини музику	MEDIA:pause
+MUST	віднови	MEDIA:play
+MUST	пусти музику	MUSIC
+MUST	заграй щось	MUSIC
+MUST	увімкни музику	MUSIC
+MUST	відкрий вікно	主驾打开100
+MUST	відкрий вікно водія	主驾打开100
+MUST	опусти вікно водія	主驾打开100
+MUST	відкрий вікно пасажира	副驾打开100
+MUST	закрий вікно	主驾打开0
+MUST	закрий всі вікна	车窗关闭
+MUST	відкрий всі вікна	车窗全开
+MUST	відкрий люк	天窗打开100
+MUST	закрий люк	天窗打开0
+MUST	зупини люк	天窗停止
+MUST	відкрий шторку наполовину	遮阳帘打开50
+MUST	відкрий багажник	开后备箱
+MUST	відкрий передній багажник	前备箱打开
+MUST	закрий машину	车门上锁
+MUST	заблокуй двері	车门上锁
+MUST	відкрий машину	车门解锁
+MUST	розблокуй двері	车门解锁
+MUST	увімкни підігрів сидіння водія на 4	主驾座椅加热4档
+MUST	постав підігрів керма на 5	方向盘加热5档
+MUST	увімкни аварійку	双闪打开
+MUST	вимкни аварійку	双闪关闭
+MUST	увімкни холодильник	冰箱制冷
+MUST	увімкни підігрів батареї	打开电池预热
+MUST	увімкни кондиціонер і постав 21 градус	自动空调+设置温度21
+MUST	відкрий вікно та увімкни кондиціонер	主驾打开100+自动空调
+MUST	їдь додому	NAVIGATE:home
+MUST	їдь до роботи	NAVIGATE:work
+MUST	поїхали додому	NAVIGATE:home
+MUST	відкрий навігацію	OPEN_NAVIGATOR
+MUST	запусти навігатор	OPEN_NAVIGATOR
+MUST	навігуй до Львова	SEARCH:львова
+MUST	відвези мене до Києва	SEARCH:києва
+MUST	покажи на карті Ашану	SEARCH:ашану
+MUST	заграй пісню Океан Ельзи	PLAY:океан ельзи
+MUST	пусти Скрябін	PLAY:скрябін
+MUST	заграй Океан Ельзи на спотіфай	PLAY:океан ельзи@spotify
+MUST	знайди на ютубі коти	YOUTUBE:коти
+MUST	який заряд батареї	ASK:soc
+MUST	скажи мені який заряд батареї	ASK:soc
+MUST	який запас ходу	ASK:range
+MUST	скільки у мене запасу ходу	ASK:range
+MUST	яка температура на вулиці	ASK:outside_temp
+MUST	який пробіг	ASK:mileage
+MUST	який тиск у шинах	ASK:tire_pressure
+MUST	чи авто заряджається	ASK:charging
+MUST	чи все зачинено	ASK:all_closed
+MUST	який режим роботи	ASK:work_mode
+MUST	скільки кіловат годин залишилося	ASK:energy_kwh
+MUST	підсумуй останню поїздку	ASK:last_trip_summary
+MUST	яка дистанція останньої поїздки	ASK:last_trip_distance
+REJECT	не відкривай вікно	UNRECOGNIZED
+REJECT	не вмикай кондиціонер	UNRECOGNIZED
+REJECT	не закривай люк	UNRECOGNIZED
+REJECT	не ставити температуру на 22	UNRECOGNIZED
+REJECT	мені не холодно	UNRECOGNIZED
+REJECT	відкрий	UNRECOGNIZED
+REJECT	закрий	UNRECOGNIZED
+REJECT	увімкни	UNRECOGNIZED
+REJECT	постав	UNRECOGNIZED
+REJECT	постав температуру	UNRECOGNIZED
+REJECT	постав температуру на 40	UNRECOGNIZED
+REJECT	постав температуру на 10	UNRECOGNIZED
+REJECT	постав гучність на 150	UNRECOGNIZED
+REJECT	встанови вентилятор на 9	UNRECOGNIZED
+REJECT	вистачить мені до дому	UNRECOGNIZED
+REJECT	чи встигну доїхати додому	UNRECOGNIZED
+REJECT	яка погода	UNRECOGNIZED
+REJECT	де найближча зарядка	UNRECOGNIZED
+REJECT	скільки коштує зарядка	UNRECOGNIZED
+REJECT	розкажи анекдот	UNRECOGNIZED
+REJECT	бла бла бла	UNRECOGNIZED
+REJECT	asdf qwerty	UNRECOGNIZED
+REJECT	добрий день	UNRECOGNIZED
+REJECT	дякую	UNRECOGNIZED
+REJECT	ну добре	UNRECOGNIZED
+REJECT	розблокуй дверіі	UNRECOGNIZED
+REJECT	відкрий багажнік	UNRECOGNIZED
+REJECT	відкрий двері	UNRECOGNIZED
+REJECT	закрий двері	UNRECOGNIZED
+REJECT	відкрий все	UNRECOGNIZED
+REJECT	вимкни все	UNRECOGNIZED
+REJECT	заграй	UNRECOGNIZED
+REJECT	ще	UNRECOGNIZED
+REJECT	так	UNRECOGNIZED
+REJECT	ні	UNRECOGNIZED
+REJECT	ну так	UNRECOGNIZED
+MUST	відкрий мені вікно	主驾打开100
+MUST	увімкни мені кондиціонер	自动空调
+MUST	вимкни мені кондиціонер	关闭空调
+MUST	постав на двадцять два градуси	设置温度22
+ASPIRATIONAL	постав двадцять два	设置温度22
+MUST	зроби клімат на 22	设置温度22
+MUST	зроби мені тепліше	TEMP:+1
+ASPIRATIONAL	підкрути клімат	TEMP:+1
+MUST	відкрий обидва передні вікна	前排车窗全开
+ASPIRATIONAL	відкрий вікно спереду ліворуч	主驾打开100
+MUST	вруби якусь музику	MUSIC
+MUST	зроби музику тихіше	VOL:-1
+MUST	скільки ще запасу ходу	ASK:range
+ASPIRATIONAL	скільки кілометрів на батареї	ASK:range

@@ -48,19 +48,22 @@ list win: <okno>|moje <okno_n>|(moja|moją) <szyba_f>|<okno> kierowcy|<okno> prz
         |<okno> z tyłu po prawej|<okno> po prawej z tyłu => 后右
 list wins: okna|wszystkie okna|szyby|wszystkie szyby|okienka|okna w aucie|okna w samochodzie
         |wszystkie okna w aucie|przednie i tylne okna => 车窗 ;
-    przednie okna|wszystkie przednie okna|przednie szyby|okna przednie|okna z przodu
+    przednie okna|wszystkie przednie okna|oba przednie okna|przednie szyby|okna przednie|okna z przodu
         |okna kierowcy i pasażera|szyby kierowcy i pasażera => 前排车窗 ;
-    tylne okna|wszystkie tylne okna|tylne szyby|okna tylne|okna z tyłu|tylne okno => 后排车窗
+    tylne okna|wszystkie tylne okna|oba tylne okna|tylne szyby|okna tylne|okna z tyłu|tylne okno => 后排车窗
 
 # Fully open or closed.
 <open> {win} [<full>] => {win}打开100
+<open> mi {win} [<full>] => {win}打开100
 <open> <full> {win} => {win}打开100
 {win} <open> => {win}打开100
 <open> {wins} [<full>] => {wins}全开
+<open> mi {wins} [<full>] => {wins}全开
 <open> <full> {wins} => {wins}全开
 {wins} <open> => {wins}全开
 [zimno|zimno mi] <close> {win} [całkowicie|do końca] => {win}打开0
 {win} <close> => {win}打开0
+<close> mi {win} => {win}打开0
 [zimno|zimno mi] <close> {wins} [całkowicie|do końca] => {wins}关闭
 {wins} <close> => {wins}关闭
 
@@ -213,13 +216,13 @@ rule mirrors: lusterek|wszystkich lusterek|luster|wszystkich luster
 # ---- Climate -------------------------------------------------------------------------------
 
 rule ac: klimatyzację|klimatyzacja|klimę|klima|klimatyzator
-<on> <ac> => 自动空调
+<on> [mi] <ac> => 自动空调
 <on> (tryb auto|tryb automatyczny|automatyczny tryb) (klimatyzacji|klimy) => 自动空调 + 空调自动
 (klima|klimatyzacja) (auto|automatyczna) => 自动空调 + 空调自动
 <on> (automatyczną|auto) (klimatyzację|klimę) => 自动空调 + 空调自动
 <on> (klimatyzację|klimę) (na auto|w trybie auto|w trybie automatycznym|w automacie) => 自动空调 + 空调自动
 solo (klimatyzacja|klima) (na auto|w trybie auto|w trybie automatycznym|w automacie) => 自动空调 + 空调自动
-<off> <ac> => 关闭空调
+<off> [mi] <ac> => 关闭空调
 <on> (nawiew|wentylację|wentylację kabiny|wentylację wnętrza) => 打开空调通风
 <on> (recyrkulację|wewnętrzną recyrkulację|recyrkulację powietrza|obieg wewnętrzny|wewnętrzny obieg) => 内循环
 <off> (recyrkulację|recyrkulację powietrza|obieg wewnętrzny|wewnętrzny obieg) => 外循环
@@ -242,10 +245,10 @@ range temp: 16..33
 rule deg: stopień|stopnie|stopni|stopnia
 (<set>|zmień|zmienić) (temperaturę|klimatyzację|klimę) [na] {temp} [<deg>] => 设置温度{temp}
 temperatura [na] {temp} [<deg>] => 设置温度{temp}
-<set> {temp} <deg> => 设置温度{temp}
+<set> [na] {temp} <deg> => 设置温度{temp}
 solo {temp} <deg> => 设置温度{temp}
 
-(zrób|zrobić) [trochę] cieplej => TEMP +1
+(zrób|zrobić) [mi] [trochę] cieplej => TEMP +1
 solo [trochę] cieplej => TEMP +1
 (zwiększ|zwiększyć|podnieś|podnieść) temperaturę => TEMP +1
 (zrób|zrobić) [trochę] (chłodniej|zimniej) => TEMP -1
@@ -295,6 +298,7 @@ range vol: 0..100
 (zrób|zrobić) [trochę] głośniej => VOL +1
 solo [trochę] głośniej => VOL +1
 (zrób|zrobić) [trochę] ciszej => VOL -1
+(zrób|zrobić) (ciszej muzykę|muzykę ciszej) => VOL -1
 solo [trochę] ciszej => VOL -1
 (zwiększ|zwiększyć|dodaj|podkręć|podgłośnij) (głośność|dźwięk) => VOL +1
 (zmniejsz|zmniejszyć|ścisz|ściszyć) (głośność|dźwięk) => VOL -1
@@ -323,7 +327,7 @@ solo pauzuj|zapauzuj => MEDIA pause
 <off> muzykę => MEDIA pause
 solo wznów|kontynuuj|play|graj dalej|odtwarzaj dalej => MEDIA play
 (wznów|kontynuuj|wznawiaj) (muzykę|odtwarzanie|piosenkę|utwór) => MEDIA play
-(<on>|puść|zagraj|odtwórz|graj) (muzykę|jakąś muzykę) => MUSIC
+(<on>|puść|zagraj|odtwórz|graj|wrzuć) (muzykę|jakąś muzykę) => MUSIC
 solo (puść|zagraj|włącz) coś => MUSIC
 
 # ---- Navigation ----------------------------------------------------------------------------
@@ -458,7 +462,7 @@ solo jak naładowana jest bateria|jak naładowany jest akumulator => ASK soc
 solo naładowanie (baterii|akumulatora) => ASK soc
 
 solo [jaki jest|jaki|jaki mam|podaj] zasięg [auta|samochodu] => ASK range
-solo ile (mam|zostało|jest) zasięgu => ASK range
+solo ile (mam|zostało|jest) [jeszcze] zasięgu => ASK range
 solo ile kilometrów (mogę przejechać|przejadę) => ASK range
 solo ile jeszcze [kilometrów] (mogę przejechać|przejadę) => ASK range
 solo ile kilometrów zasięgu [mam|zostało] => ASK range
