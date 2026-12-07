@@ -33,49 +33,6 @@ class VoiceDictionary internal constructor(
     /** Every word the command keys are made of. */
     internal val vocabulary: Set<String> by lazy { byKey.keys.flatMapTo(HashSet()) { it.split(' ') } }
 
-    internal val keysByWordCount: Map<Int, List<String>> by lazy { byKey.keys.groupBy { k -> k.count { it == ' ' } + 1 } }
-
-    /**
-     * Fuzzy twin of [match] for an ASR slip: every key within the [FuzzyWords] budget of [words]
-     * (words of one key never change into another by gluing or splitting) must run the same single
-     * command, and that command must be in [FUZZY_SAFE_COMMANDS] (or a question, step or volume).
-     * Null otherwise, including when two keys within the budget disagree. Never for a compound part.
-     */
-    fun matchNear(words: List<String>, protectedWords: Set<String>): ParseResult? {
-        if (!FuzzyWords.withinInputLimit(words)) return null
-        val numbers = words.mapNotNull { VoiceNormalizer.number(it) }
-        val input = words.map { if (VoiceNormalizer.number(it) != null) NUM else it }
-        val found = HashSet<ParseResult>()
-        val rows = EditRows(protectedWords)
-        for (key in keysByWordCount[words.size].orEmpty()) {
-            if (!isNear(input, key, rows)) continue
-            byKey.getValue(key).mapNotNullTo(found) { it.resolve(numbers) }
-            if (found.size > 1) return null
-        }
-        return found.singleOrNull()?.takeIf { fuzzySafe(it) }
-    }
-
-    /** A phrase to ask "did you mean" about: [phrase] spelled with the numbers of the utterance. */
-    internal class Suggestion(val phrase: String, val result: ParseResult)
-
-    private fun isNear(input: List<String>, key: String, rows: EditRows): Boolean {
-        var start = 0
-        var total = 0
-        for (word in input) {
-            val end = key.indexOf(' ', start).let { if (it < 0) key.length else it }
-            total += FuzzyWords.edits(word, key, start, end, rows)
-            if (total > FuzzyWords.MAX_EDITS) return false
-            start = end + 1
-        }
-        return true
-    }
-
-    private fun fuzzySafe(result: ParseResult): Boolean = when (result) {
-        is ParseResult.Ask, is ParseResult.RelativeTemp, is ParseResult.Volume -> true
-        is ParseResult.Command -> result.commands.all { it in FUZZY_SAFE_COMMANDS }
-        else -> false
-    }
-
     /** Every phrase the dictionary accepts with what it runs; a phrase two templates share is
      *  listed once per template. */
     fun phrases(): Sequence<Pair<String, ParseResult>> = byKey.asSequence().flatMap { (key, list) ->
@@ -177,15 +134,42 @@ internal sealed interface CommandExpr {
         override fun resolve(values: Map<String, String>) = ParseResult.OpenNavigator
     }
 
-    class Commands(private val terms: List<String>) : CommandExpr {
-        override fun resolve(values: Map<String, String>) = ParseResult.Command(terms.flatMap { fill(it, values) })
+    /**
+     * [alternatives] are the parts of the output split at " ? "; more than one, or a slot value "a?b",
+     * asks the driver which is meant ([ParseResult.Choice]), each option named by its entry of [labels].
+     */
+    class Commands(
+        private val alternatives: List<List<String>>,
+        private val labels: Map<String, List<String>>,
+    ) : CommandExpr {
+        private val slots = alternatives.flatten().flatMap { t -> SLOT_REF.findAll(t).map { it.groupValues[1] } }.toSet()
+
+        override fun resolve(values: Map<String, String>): ParseResult {
+            val either = slots.filter { '?' in values[it].orEmpty() }
+            require(either.size <= 1 && (either.isEmpty() || alternatives.size == 1)) { "more than one choice in the output" }
+            require(either.isEmpty() || slots.none { ',' in values[it].orEmpty() }) { "a choice with a multi-valued slot" }
+            val slot = either.singleOrNull()
+            return when {
+                slot != null -> choice(values.getValue(slot).split('?').map { symbol ->
+                    symbol to fillAll(alternatives.single(), values + (slot to symbol))
+                })
+                alternatives.size > 1 -> choice(alternatives.map { it.joinToString(" + ") to fillAll(it, values) })
+                else -> ParseResult.Command(fillAll(alternatives.single(), values))
+            }
+        }
+
+        private fun fillAll(terms: List<String>, values: Map<String, String>) = terms.flatMap { fill(it, values) }
+
+        private fun choice(options: List<Pair<String, List<String>>>) = ParseResult.Choice(
+            options.map { (name, commands) -> ChoiceOption(requireNotNull(labels[name]) { "no label for \"$name\"" }, commands) },
+        )
     }
 
     companion object {
         private val MEDIA_KEYS = setOf("play", "pause", "toggle", "next", "prev")
-        private val SLOT_REF = Regex("\\{([a-z0-9_]+)\\}")
+        internal val SLOT_REF = Regex("\\{([a-z0-9_]+)\\}")
 
-        fun parse(text: String): CommandExpr = when {
+        fun parse(text: String, labels: Map<String, List<String>> = emptyMap()): CommandExpr = when {
             text == "TEMP +1" -> Temp(1)
             text == "TEMP -1" -> Temp(-1)
             text == "MUSIC" -> Music
@@ -200,9 +184,11 @@ internal sealed interface CommandExpr {
             text.startsWith("ASK ") -> text.removePrefix("ASK ").trim().let { id ->
                 Ask(requireNotNull(VehicleQuestion.of(id)) { "unknown question \"$id\" in \"$text\"" })
             }
-            else -> Commands(text.split(" + ").map { it.trim() }.onEach {
-                require(it.isNotEmpty() && it.none(Char::isWhitespace)) { "bad command \"$it\" in \"$text\"" }
-            })
+            else -> Commands(text.split(" ? ").map { part ->
+                part.split(" + ").map { it.trim() }.onEach {
+                    require(it.isNotEmpty() && it.none(Char::isWhitespace)) { "bad command \"$it\" in \"$text\"" }
+                }
+            }, labels)
         }
 
         /** [term] with each {slot} replaced by its value; a value "a,b" repeats the term per symbol. */

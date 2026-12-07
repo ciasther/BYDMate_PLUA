@@ -2,7 +2,8 @@ package com.bydmate.app.voice
 
 internal enum class TailKind { NAVIGATE, MUSIC, YOUTUBE }
 
-internal class TailPrefix(val words: List<String>, val kind: TailKind)
+/** [go]: a navigation prefix that starts the route; false for "find on the map", which only shows a search. */
+internal class TailPrefix(val words: List<String>, val kind: TailKind, val go: Boolean = true)
 
 /** A music app named after the query ("... na spotify"): [words] are the closing tokens. */
 internal class AppSuffix(val words: List<String>, val app: String)
@@ -10,14 +11,14 @@ internal class AppSuffix(val words: List<String>, val app: String)
 internal class TailRules(
     val prefixes: List<TailPrefix>,
     val appSuffixes: List<AppSuffix>,
-    /** Destinations the dictionary owns (Home/Work): never a map search. */
-    val homeWork: Set<String>,
+    /** Destination words of the driver's Home/Work ("home" / "work"): a route there, never a map search. */
+    val homeWork: Map<String, String>,
 )
 
 private fun split(phrase: String): List<String> = VoiceText.fold(phrase).split(' ')
 
-private fun prefixes(kind: TailKind, phrases: List<String>): List<TailPrefix> =
-    phrases.map { TailPrefix(split(it), kind) }
+private fun prefixes(kind: TailKind, phrases: List<String>, go: Boolean = true): List<TailPrefix> =
+    phrases.map { TailPrefix(split(it), kind, go) }
 
 private fun combos(verbs: String, objects: String): List<String> =
     verbs.split(',').flatMap { v -> objects.split(',').map { "$v $it" } }
@@ -27,15 +28,23 @@ private fun suffixes(app: String, phrases: String): List<AppSuffix> =
 
 private fun words(csv: String): Set<String> = csv.split(',').map(VoiceText::fold).toSet()
 
+private fun places(home: String, work: String): Map<String, String> =
+    words(home).associateWith { "home" } + words(work).associateWith { "work" }
+
+/** Every verb with every preposition, the verbs that need none ([bare]), and the "find on the map" ones ([onMap]). */
+private fun navigation(verbs: String, prepositions: String, bare: String, onMap: String): List<TailPrefix> =
+    prefixes(TailKind.NAVIGATE, combos(verbs, prepositions) + bare.split(',')) +
+        prefixes(TailKind.NAVIGATE, onMap.split(','), go = false)
+
 internal val PL_TAIL = TailRules(
-    prefixes = prefixes(
-        TailKind.NAVIGATE,
-        (
-            "nawiguj do,jedź do,jedziemy do,jedźmy do,prowadź do,prowadź mnie do,poprowadź do,poprowadź mnie do," +
-            "zabierz mnie do,zawieź mnie do,odwieź mnie do,wracamy do,trasa do,trasę do,wyznacz trasę do," +
-            "zaplanuj trasę do,nawigacja do,nawiguj pod adres,jedź pod adres,znajdź na mapie,pokaż na mapie," +
-                "pokaż drogę do,pokaż trasę do"
-            ).split(','),
+    prefixes = navigation(
+        verbs = "nawiguj,nawigacja,prowadź,prowadź mnie,poprowadź,poprowadź mnie,kieruj,kieruj mnie,pokieruj," +
+            "pokieruj mnie,jedź,jedziemy,jedźmy,pojedź,zabierz mnie,zawieź mnie,odwieź mnie,wracamy,trasa,trasę," +
+            "wyznacz trasę,zaplanuj trasę,ustaw trasę,ustaw nawigację,włącz nawigację,pokaż drogę,pokaż trasę," +
+            "chcę jechać,chcę dojechać,dojazd",
+        prepositions = "do,na,pod,pod adres,w kierunku,w stronę",
+        bare = "nawiguj,prowadź,kieruj,pokieruj",
+        onMap = "znajdź na mapie,pokaż na mapie,szukaj na mapie",
     ) + prefixes(
         TailKind.MUSIC,
         combos(
@@ -51,17 +60,17 @@ internal val PL_TAIL = TailRules(
     ),
     appSuffixes = suffixes("spotify", "na spotify,w spotify,na spotifaj,w spotifaj") +
         suffixes("ytmusic", "na youtube music,w youtube music,na yt music,w yt music"),
-    homeWork = words("domu,pracy,dom,praca"),
+    homeWork = places(home = "domu,dom", work = "pracy,praca,pracę,roboty,robotę"),
 )
 
 internal val UK_TAIL = TailRules(
-    prefixes = prefixes(
-        TailKind.NAVIGATE,
-        (
-            "навігуй до,їдь до,їдьмо до,їдемо до,поїхали до,веди до,веди мене до,проклади маршрут до," +
-            "прокласти маршрут до,побудуй маршрут до,маршрут до,знайди на карті,покажи на карті," +
-                "відвези мене до,відвези до,повези мене до,вези мене до,покажи дорогу до,навігація до"
-            ).split(','),
+    prefixes = navigation(
+        verbs = "навігуй,навігація,веди,веди мене,поведи,поведи мене,керуй,прямуй,їдь,їдьмо,їдемо,поїхали,відвези," +
+            "відвези мене,повези мене,вези мене,маршрут,проклади маршрут,прокласти маршрут,побудуй маршрут," +
+            "покажи дорогу,покажи маршрут,хочу поїхати,хочу доїхати",
+        prepositions = "до,на,в,у,в напрямку,у напрямку",
+        bare = "навігуй,веди",
+        onMap = "знайди на карті,покажи на карті,шукай на карті",
     ) + prefixes(
         TailKind.MUSIC,
         combos(
@@ -74,5 +83,5 @@ internal val UK_TAIL = TailRules(
     ),
     appSuffixes = suffixes("spotify", "на спотіфай,у спотіфай,в спотіфай,на спотифай,у спотифай") +
         suffixes("ytmusic", "на ютуб музик,у ютуб музик,на ютуб мюзік,у ютуб мюзік"),
-    homeWork = words("дому,роботи,додому,дім,робота"),
+    homeWork = places(home = "дому,додому,дім", work = "роботи,роботу,робота"),
 )

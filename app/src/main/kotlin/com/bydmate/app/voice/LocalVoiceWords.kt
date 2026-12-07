@@ -20,7 +20,9 @@ internal object LocalVoiceWords {
         val minus = if (language == VoiceLanguage.PL) "minus" else "мінус"
         val prepared = text.replace(Regex("""[-−]\s*(?=\d)"""), " $minus ")
             .replace(Regex("°[cC]?"), " $degree ").replace("%", " $percent ")
-        return VoiceText.fold(prepared)
+        val folded = VoiceText.fold(prepared)
+        // The recognizer writes Ukrainian speech with Russian spelling: letters Ukrainian lacks fold to its own.
+        return (if (language == VoiceLanguage.UK) folded.replace('ы', 'и').replace('э', 'е').replace("ъ", "") else folded)
             .split(' ').filter(String::isNotBlank)
     }
 

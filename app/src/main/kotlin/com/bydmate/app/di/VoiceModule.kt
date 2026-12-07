@@ -52,6 +52,9 @@ internal fun migrateLegacyTtsSource(stored: String, persist: (String) -> Unit): 
 @Module
 @InstallIn(SingletonComponent::class)
 object VoiceModule {
+    /** Speech kept before the VAD trigger: the first phoneme is lost without it. */
+    private const val SPEECH_PRE_ROLL_MS = 400
+
     @Provides @Singleton
     fun provideTtsModelManager(@ApplicationContext ctx: Context, http: OkHttpClient) =
         TtsModelManager(ctx, http)
@@ -81,7 +84,7 @@ object VoiceModule {
             mm,
             loadGuard = guard,
             warmVad = LegacyHeadUnit.isAndroid10,
-            preRollMs = if (LegacyHeadUnit.isAndroid10) 400 else 0,
+            preRollMs = SPEECH_PRE_ROLL_MS,
         )
 
     @Provides @Singleton
@@ -104,7 +107,7 @@ object VoiceModule {
                         modelManager = models.vadManager(),
                         loadGuard = guard,
                         warmVad = LegacyHeadUnit.isAndroid10,
-                        preRollMs = if (LegacyHeadUnit.isAndroid10) 400 else 0,
+                        preRollMs = SPEECH_PRE_ROLL_MS,
                         cloudDecode = { samples -> stt.transcribe(samples, GigaAmAsrEngine.SAMPLE_RATE, language()) },
                         cloudReady = { stt.lastKnownConfigured },
                     )

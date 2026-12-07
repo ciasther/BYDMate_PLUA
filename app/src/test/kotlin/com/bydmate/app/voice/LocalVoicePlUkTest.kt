@@ -31,6 +31,15 @@ class LocalVoicePlUkTest {
         for (good in listOf("后左座椅加热2档", "主驾座椅加热4档")) assertTrue(good, isDispatchable(good, emptySet()))
     }
 
+    private fun assertChoiceIsDispatchable(phrase: String, choice: ParseResult.Choice, knownCommands: Set<String>) {
+        assertTrue(phrase, choice.options.size >= 2 && !choice.approx)
+        for (o in choice.options) {
+            assertTrue("$phrase: an option with no label", o.labels.isNotEmpty())
+            assertTrue("$phrase: an option with no command", o.commands.isNotEmpty())
+            o.commands.forEach { assertTrue("$phrase: $it", isDispatchable(it, knownCommands)) }
+        }
+    }
+
     private fun assertPackIsDispatchable(pack: VoiceLangPack, knownCommands: Set<String>) {
         val dictionary = TestDictionaries.of(pack)
         assertEquals(emptyList<String>(), dictionary.conflicts())
@@ -42,6 +51,7 @@ class LocalVoicePlUkTest {
                     assertTrue(command, isDispatchable(command, knownCommands))
                 }
             }
+            if (result is ParseResult.Choice) assertChoiceIsDispatchable(phrase, result, knownCommands)
             if (result is ParseResult.Ask) questions.add(result.question)
         }
         assertEquals(VehicleQuestion.entries.toSet(), questions)
@@ -66,7 +76,7 @@ class LocalVoicePlUkTest {
         assertEquals(ParseResult.Volume("25"), NluParser.parse("Ustaw głośność na 25%", VoiceLanguage.PL))
         assertEquals(ParseResult.Volume("25"), NluParser.parse("Встанови гучність на 25%", VoiceLanguage.UK))
         assertEquals(ParseResult.OpenNavigator, NluParser.parse("Uruchom nawigację", VoiceLanguage.PL))
-        assertEquals(ParseResult.Navigate("home"), NluParser.parse("Їдь додому", VoiceLanguage.UK))
+        assertEquals(ParseResult.Navigate("home", go = true), NluParser.parse("Їдь додому", VoiceLanguage.UK))
     }
 
     @Test fun refusesNegationsAndOutOfRangeValues() {
@@ -418,6 +428,7 @@ private fun outputs(dictionary: VoiceDictionary): Set<String> {
             ParseResult.Music -> out.add("music")
             is ParseResult.Media -> out.add("media:${r.key}")
             is ParseResult.NavigateSearch, is ParseResult.PlayMusic, is ParseResult.YouTube -> out.add("tail:${r::class.simpleName}")
+            is ParseResult.Choice -> out.add("choice:" + r.options.joinToString("|") { it.commands.joinToString("+") })
             ParseResult.Unrecognized -> out.add("unrecognized")
         }
     }

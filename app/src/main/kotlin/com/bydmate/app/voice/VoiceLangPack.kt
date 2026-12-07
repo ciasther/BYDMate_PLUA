@@ -68,6 +68,14 @@ enum class VoiceLangPack(
             else -> emptySet()
         }
 
+    /** Negations (in the form [words] yields them): an utterance holding one is never a near miss. */
+    internal val negations: Set<String>
+        get() = when (this) {
+            PL -> PL_NEGATIONS
+            UK -> UK_NEGATIONS
+            else -> emptySet()
+        }
+
     /** Closed lists (in the form [words] yields them) of a spoken yes and no to a suggestion. */
     internal val yesAnswers: Set<String>
         get() = when (this) {
@@ -92,6 +100,12 @@ enum class VoiceLangPack(
 
     internal fun suggestionQuestion(phrase: String): String =
         if (this == UK) "Ви мали на увазі: $phrase?" else "Czy chodziło o: $phrase?"
+
+    /** "Which: A, B or C?" over the spoken names [names] (two or more) of the options of a choice. */
+    internal fun choiceQuestion(names: List<String>): String {
+        val (asking, or) = if (this == UK) "Котре" to "чи" else "Które" to "czy"
+        return "$asking: ${names.dropLast(1).joinToString(", ")} $or ${names.last()}?"
+    }
 
     internal fun numberQuestion(slot: NumberSlot): String = when {
         this == UK && slot == NumberSlot.TEMP -> "На скільки градусів?"
@@ -130,8 +144,14 @@ private val UK_YES: Set<String> =
     "так,так так,підтверджую,саме так,авжеж".split(',').map(VoiceText::fold).toSet()
 private val UK_NO: Set<String> = "ні,ні ні,скасуй,неважливо".split(',').map(VoiceText::fold).toSet()
 
+private val PL_NEGATIONS: Set<String> = setOf("nie")
+private val UK_NEGATIONS: Set<String> = "не,ні".split(',').map(VoiceText::fold).toSet()
+
 private val PL_PROTECTED: Set<String> = (
     "nie włącz wyłącz otwórz zamknij odblokuj zablokuj zwiększ zmniejsz podnieś opuść uchyl " +
+        "włączyć włączcie włączaj uruchom uruchomić załącz załączyć odpal odpalić zapal zapalić zaświeć " +
+        "wyłączyć wyłączcie wyłączaj zgaś zgasić otworzyć otwórzcie otwieraj opuścić opuśćcie " +
+        "zamknąć zamknijcie zamykaj podnieść podnieście uchylić uchylcie uchylaj " +
         "lewy lewa lewe lewą lewego lewej prawy prawa prawe prawą prawego prawej " +
         "przedni przednia przednie przednią przedniego przedniej przód przodu " +
         "tylny tylna tylne tylną tylnego tylnej tył tyłu kierowcy pasażera wszystkie " +
@@ -139,6 +159,10 @@ private val PL_PROTECTED: Set<String> = (
     ).split(' ').map(VoiceText::fold).toSet()
 private val UK_PROTECTED: Set<String> = (
     "не увімкни вимкни відкрий закрий розблокуй заблокуй збільш зменш підніми опусти " +
+        "ввімкни увімкнути ввімкнути увімкніть включи включити включіть вмикай включай " +
+        "вимкнути вимкніть вимикай виключи виключити виключай відключи відключити погаси погасити " +
+        "відкрити відчини відчинити відкривай опустити закрити зачини зачинити закривай підійми підняти " +
+        "прочини прочинити привідкрий привідкрити приспусти приспустити " +
         "лівий ліва ліве ліву лівого лівої правий права праве праву правого правої " +
         "передній передня переднє передню переднього передньої задній задня заднє задню заднього задньої " +
         "водія пасажира всі усі тепліше холодніше більше менше"

@@ -181,3 +181,7 @@ MUST	wrzuć jakąś muzykę	MUSIC
 MUST	zrób ciszej muzykę	VOL:-1
 MUST	ile mam jeszcze zasięgu	ASK:range
 ASPIRATIONAL	ile mam kilometrów na baterii	ASK:range
+MUST	otwórz lewe okno	CHOICE:主驾打开100|后左打开100
+MUST	zamknij prawą szybę	CHOICE:副驾打开0|后右打开0
+MUST	włącz światła	CHOICE:打开车内灯|氛围灯打开|打开日行灯
+MUST	otwórz tylne lewe okno	后左打开100

@@ -34,6 +34,7 @@ object RuGoldenCorpus {
         is ParseResult.Volume -> "VOL:" + result.payload
         is ParseResult.Ask -> "ASK:" + result.question.id
         is ParseResult.Navigate -> (if (result.go) "NAVIGATE:" else "ROUTE:") + result.shortcut
+        is ParseResult.Choice -> "CHOICE:" + result.options.joinToString("|") { it.commands.joinToString("+") }
         ParseResult.Music -> "MUSIC"
         ParseResult.OpenNavigator -> "OPEN_NAVIGATOR"
         ParseResult.Unrecognized -> UNRECOGNIZED

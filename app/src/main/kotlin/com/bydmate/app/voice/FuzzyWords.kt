@@ -1,16 +1,21 @@
 package com.bydmate.app.voice
 
-/** The word-level edit budget of the ASR-error tolerant match: both words of a pair need 5+ letters
- *  for one edit and 8+ for two; a shorter word, a number slot or a protected word never changes. */
+/** The word-level edit budget of the automation near-miss match ([VoicePhrase.isNear]): both words
+ *  of a pair need 5+ letters for one edit and 8+ for two; a shorter word never changes. */
 internal object FuzzyWords {
     const val MAX_EDITS = 2
     const val NONE = MAX_EDITS + 1
     private const val MAX_INPUT_CHARS = 200
     private const val MAX_INPUT_WORDS = 20
+    private const val PHRASE_ONE_EDIT = 5
+    private const val PHRASE_TWO_EDITS = 10
 
-    /** Longer input skips the fuzzy match and the suggestion: the edit distance costs grow with it. */
+    /** Longer input skips every near match: the edit distance costs grow with it. */
     fun withinInputLimit(words: List<String>): Boolean =
         words.size <= MAX_INPUT_WORDS && words.sumOf { it.length + 1 } - 1 <= MAX_INPUT_CHARS
+
+    /** Edits a whole phrase of [letters] letters (spaces not counted) may differ in: none under 5, one up to 9, else two. */
+    fun phraseBudget(letters: Int): Int = if (letters >= PHRASE_TWO_EDITS) 2 else if (letters >= PHRASE_ONE_EDIT) 1 else 0
 
     /** Edits turning [word] into [key] chars [from, to) within that pair's budget, else [NONE]. */
     fun edits(word: String, key: String, from: Int, to: Int, rows: EditRows): Int {
@@ -19,39 +24,66 @@ internal object FuzzyWords {
         val shorter = minOf(word.length, len)
         val budget = if (shorter >= 8) 2 else if (shorter >= 5) 1 else 0
         if (budget == 0 || Math.abs(word.length - len) > budget) return NONE
-        val other = key.substring(from, to)
-        if (word in rows.protectedWords || other in rows.protectedWords) return NONE
-        return rows.distance(word, other, budget).takeIf { it <= budget } ?: NONE
+        return rows.distance(word, key.substring(from, to), budget).takeIf { it <= budget } ?: NONE
     }
 }
 
-/** Levenshtein rows reused across calls (one instance per search, never shared between threads);
- *  [protectedWords] never change in a word-level match. */
-internal class EditRows(val protectedWords: Set<String> = emptySet()) {
+/** Levenshtein over text without its spaces (gluing or splitting words costs nothing), computed in
+ *  the band [limit] around the diagonal. Buffers are reused across calls: one instance per search,
+ *  never shared between threads; nothing is allocated once they are sized. */
+internal class EditRows {
     private var prev = IntArray(MIN_SIZE)
     private var cur = IntArray(MIN_SIZE)
+    private var left = CharArray(MIN_SIZE)
+    private var right = CharArray(MIN_SIZE)
+    private var leftSize = 0
 
-    /** Distance of [a] and [b], or [limit] + 1 as soon as it must exceed [limit]; no allocation once sized. */
+    /** Fixes [text] as the left side of the following [distanceTo] calls. */
+    fun query(text: String) {
+        if (text.length > left.size) left = CharArray(text.length)
+        leftSize = compact(text, left)
+    }
+
     fun distance(a: String, b: String, limit: Int): Int {
-        if (Math.abs(a.length - b.length) > limit) return limit + 1
-        if (b.length >= prev.size) {
-            prev = IntArray(b.length + 1)
-            cur = IntArray(b.length + 1)
+        query(a)
+        return distanceTo(b, limit)
+    }
+
+    /** Distance of the [query] text and [key], or [limit] + 1 as soon as it must exceed [limit]. */
+    fun distanceTo(key: String, limit: Int): Int {
+        if (key.length > right.size) right = CharArray(key.length)
+        val m = compact(key, right)
+        val n = leftSize
+        val over = limit + 1
+        if (Math.abs(n - m) > limit) return over
+        if (m >= prev.size) {
+            prev = IntArray(m + 1)
+            cur = IntArray(m + 1)
         }
-        for (j in 0..b.length) prev[j] = j
-        for (i in 1..a.length) {
-            cur[0] = i
-            var rowMin = i
-            for (j in 1..b.length) {
-                cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
-                if (cur[j] < rowMin) rowMin = cur[j]
+        for (j in 0..minOf(m, over)) prev[j] = j
+        for (i in 1..n) {
+            val lo = maxOf(1, i - limit)
+            val hi = minOf(m, i + limit)
+            cur[lo - 1] = if (lo == 1) i else over
+            var rowMin = cur[lo - 1]
+            for (j in lo..hi) {
+                val v = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (left[i - 1] == right[j - 1]) 0 else 1)
+                cur[j] = v
+                if (v < rowMin) rowMin = v
             }
-            if (rowMin > limit) return limit + 1
+            if (hi < m) cur[hi + 1] = over
+            if (rowMin > limit) return over
             val swap = prev
             prev = cur
             cur = swap
         }
-        return minOf(prev[b.length], limit + 1)
+        return minOf(prev[m], over)
+    }
+
+    private fun compact(text: String, into: CharArray): Int {
+        var size = 0
+        for (c in text) if (c != ' ') into[size++] = c
+        return size
     }
 
     private companion object {

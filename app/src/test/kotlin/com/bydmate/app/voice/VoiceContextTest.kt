@@ -137,4 +137,38 @@ class VoiceContextTest {
         assertEquals("设置温度22", NumberSlot.TEMP.command(22))
         assertEquals("风量5", NumberSlot.FAN.command(5))
     }
+
+    // --- answerChoice ---
+
+    private val lights = listOf(
+        ChoiceOption(listOf("w kabinie", "kabina"), listOf("打开车内灯")),
+        ChoiceOption(listOf("ambientowe"), listOf("氛围灯打开")),
+        ChoiceOption(listOf("dzienne", "drl"), listOf("打开日行灯")),
+    )
+
+    private fun answer(text: String) = VoiceContext.answerChoice(words(text, pl), lights, pl)
+
+    @Test fun `an answer names the option by any of its labels, alone or inside a phrase`() {
+        assertEquals(lights[1], answer("ambientowe"))
+        assertEquals(lights[0], answer("w kabinie"))
+        assertEquals(lights[0], answer("kabina"))
+        assertEquals(lights[2], answer("drl"))
+        assertEquals(lights[2], answer("poproszę dzienne"))
+        assertEquals(lights[1], answer("Ambientowe!"))
+    }
+
+    @Test fun `an answer naming no option or several is no answer`() {
+        assertNull(answer("klimatyzacja"))
+        assertNull(answer(""))
+        assertNull(answer("ambientowe i dzienne"))
+        assertNull(answer("kabina drl"))
+        assertNull(answer("w kabin"))
+    }
+
+    @Test fun `a label is matched as whole words and Ukrainian labels need the Ukrainian pack`() {
+        assertNull(answer("ambientowego"))
+        val options = listOf(ChoiceOption(listOf("передню"), listOf("主驾打开100")), ChoiceOption(listOf("задню"), listOf("后左打开100")))
+        assertEquals(options[1], VoiceContext.answerChoice(words("задню", uk), options, uk))
+        assertNull(VoiceContext.answerChoice(words("tylną", pl), options, pl))
+    }
 }

@@ -41,15 +41,30 @@ class VoiceOnlineActionsTest {
         assertEquals("pause", pause.action.payload)
     }
 
+    private fun searchPayload(go: Boolean): org.json.JSONObject {
+        val plan = actions(setOf(RouteNavigatorUris.WAZE_PACKAGE), navigator = RouteNavigatorUris.WAZE)
+            .plan(ParseResult.NavigateSearch("kraków", go), pl) as VoiceOnlineActions.Plan.Run
+        return org.json.JSONObject(plan.action.payload.orEmpty())
+    }
+
+    @Test fun `a route search sets go and a map search does not`() {
+        val route = searchPayload(go = true)
+        assertTrue(route.optBoolean("go", false))
+        assertEquals("kraków", route.getString("query"))
+        val map = searchPayload(go = false)
+        assertTrue(!map.has("go"))
+        assertEquals("kraków", map.getString("query"))
+    }
+
     @Test fun `search without any installed navigator is missing and never a silent fallback`() {
-        val plan = actions(emptySet(), navigator = RouteNavigatorUris.YANDEX).plan(ParseResult.NavigateSearch("warszawa"), pl)
+        val plan = actions(emptySet(), navigator = RouteNavigatorUris.YANDEX).plan(ParseResult.NavigateSearch("warszawa", true), pl)
         assertTrue(plan is VoiceOnlineActions.Plan.Missing)
         assertEquals(RouteNavigatorUris.YANDEX, (plan as VoiceOnlineActions.Plan.Missing).app)
     }
 
     @Test fun `search with the chosen navigator not installed stays missing even if another is installed`() {
         val installedAny = setOf(RouteNavigatorUris.GMAPS_PACKAGE)
-        val plan = actions(installedAny, navigator = RouteNavigatorUris.WAZE).plan(ParseResult.NavigateSearch("kraków"), pl)
+        val plan = actions(installedAny, navigator = RouteNavigatorUris.WAZE).plan(ParseResult.NavigateSearch("kraków", true), pl)
         assertTrue(plan is VoiceOnlineActions.Plan.Missing)
         assertEquals(RouteNavigatorUris.WAZE, (plan as VoiceOnlineActions.Plan.Missing).app)
     }

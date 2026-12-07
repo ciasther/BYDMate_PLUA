@@ -113,4 +113,54 @@ class VoiceDictionaryTest {
             assertThrows(IllegalArgumentException::class.java) { VoiceDictionary.parse(bad) }
         }
     }
+
+    // --- Choice: labels and alternatives ---
+
+    private val pl = VoiceLangPack.PL
+
+    private fun choiceOf(dict: VoiceDictionary, text: String): ParseResult.Choice =
+        dict.match(pl.words(text)) as ParseResult.Choice
+
+    @Test fun `an output with alternatives is a choice named by the labels, first form first`() {
+        val dict = VoiceDictionary.parse(
+            "label 打开车内灯: w kabinie|kabina\nlabel 氛围灯打开: ambient\nwłącz światła => 打开车内灯 ? 氛围灯打开", pl,
+        )
+        val choice = choiceOf(dict, "włącz światła")
+        assertEquals(listOf(listOf("打开车内灯"), listOf("氛围灯打开")), choice.options.map { it.commands })
+        assertEquals(listOf(listOf("w kabinie", "kabina"), listOf("ambient")), choice.options.map { it.labels })
+        assertTrue(!choice.approx)
+    }
+
+    @Test fun `a list value with alternatives is a choice too`() {
+        val dict = VoiceDictionary.parse(
+            "label 主驾: przód\nlabel 后左: tył\nlist win: lewe okno => 主驾?后左\notwórz {win} => {win}打开100", pl,
+        )
+        val choice = choiceOf(dict, "otwórz lewe okno")
+        assertEquals(listOf(listOf("主驾打开100"), listOf("后左打开100")), choice.options.map { it.commands })
+    }
+
+    @Test fun `a label no phrase uses fails the load naming it`() {
+        val e = assertThrows(IllegalArgumentException::class.java) {
+            VoiceDictionary.parse("label 氛围灯打开: ambient\nwłącz klimę => 自动空调", pl)
+        }
+        assertTrue(e.message, "defined but never used" in e.message.orEmpty() && "氛围灯打开" in e.message.orEmpty())
+    }
+
+    @Test fun `an alternative with no label fails the load`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            VoiceDictionary.parse("label 打开车内灯: w kabinie\nwłącz światła => 打开车内灯 ? 氛围灯打开", pl)
+        }
+    }
+
+    @Test fun `real PL and UK dictionaries load and every choice option has a spoken label`() {
+        for (pack in listOf(VoiceLangPack.PL, VoiceLangPack.UK)) {
+            val choices = TestDictionaries.of(pack).phrases().map { it.second }.filterIsInstance<ParseResult.Choice>().toList()
+            assertTrue(pack.name, choices.isNotEmpty())
+            for (c in choices) {
+                assertTrue(pack.name, c.options.size >= 2)
+                for (o in c.options) assertTrue("${pack.name} ${o.commands}", o.labels.all { it.isNotBlank() } && o.labels.isNotEmpty())
+                assertEquals(pack.name, c.options.size, c.options.map { it.labels.first() }.toSet().size)
+            }
+        }
+    }
 }

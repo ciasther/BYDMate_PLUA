@@ -34,7 +34,7 @@ internal class VoiceOnlineActions(private val context: Context) {
         is ParseResult.Media -> media(result.key)
         ParseResult.Music -> music(null, null, language)
         is ParseResult.PlayMusic -> music(result.query, result.app, language)
-        is ParseResult.NavigateSearch -> navigate(result.query, language)
+        is ParseResult.NavigateSearch -> navigate(result.query, result.go, language)
         is ParseResult.YouTube -> youtube(result.query)
         else -> null
     }
@@ -91,10 +91,10 @@ internal class VoiceOnlineActions(private val context: Context) {
         prefs.getString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null), language.localOnly, ::installed,
     )
 
-    private fun navigate(query: String, language: VoiceLanguage): Plan {
+    private fun navigate(query: String, go: Boolean, language: VoiceLanguage): Plan {
         val navigator = navigatorOrNull(language)
             ?: return Plan.Missing(effectiveNavigator(language), "navigate_search")
-        val payload = JSONObject().put("query", query).put("navigator", navigator)
+        val payload = JSONObject().put("query", query).put("navigator", navigator).apply { if (go) put("go", true) }
         return Plan.Run(ActionDef(command = "", displayName = "Навигация", kind = "navigate", payload = payload.toString()),
             "navigate_search=$navigator")
     }

@@ -73,6 +73,9 @@ internal class LocalVoiceRig(
     /** The vehicle commands dispatched, in order (media, music and map actions have an empty command). */
     val dispatched: List<String> get() = actions.map { it.command }.filter { it.isNotEmpty() }
 
+    /** What the speaker is physically playing: read by the controller on every captured frame. */
+    @Volatile var audibleNow: Boolean = false
+
     val eventSubscribers: Int get() = asr.events.subscriptionCount.value
 
     init {
@@ -95,6 +98,7 @@ internal class LocalVoiceRig(
         coEvery { agent.expectsFollowUp() } returns false
         val tts = mockk<TtsEngine>(relaxed = true) {
             every { speaking } returns MutableStateFlow(false)
+            every { audible() } answers { audibleNow }
             every { speak(any(), any()) } answers {
                 spoken += firstArg<String>() to secondArg<VoiceLanguage?>()
                 true
@@ -147,6 +151,20 @@ internal class LocalVoiceRig(
             controller.lastSpeakingSeenMs = restoreSpeaking
             now.set(restoreNow)
         }
+    }
+
+    /** Two frames, one with the agent audible and one silent right after: the echo filter sees the playback end now. */
+    fun endPlayback() {
+        val start = now.get()
+        audibleNow = true
+        now.set(start + 10L)
+        frames.tryEmit(ShortArray(1))
+        awaitTrue { controller.lastSpeakingSeenMs == start + 10L }
+        audibleNow = false
+        now.set(start + 20L)
+        frames.tryEmit(ShortArray(1))
+        now.set(start)
+        hear(start + 400L, false)
     }
 
     /** One utterance recorded [AFTER_VOICE_MS] past now (or at [capturedAtMs]), returned once its routing is over. */

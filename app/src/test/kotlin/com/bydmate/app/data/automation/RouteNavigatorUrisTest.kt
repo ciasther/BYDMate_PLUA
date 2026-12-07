@@ -108,7 +108,20 @@ class RouteNavigatorUrisTest {
         )
     }
 
-    private val gmapsPackage = "com.google.android.apps.maps"
+    @Test fun `waze search with go starts the route, without it only lists results`() {
+        val q = "%D0%BA%D0%B0%D1%84%D0%B5"
+        assertEquals("waze://?q=$q&navigate=yes", RouteNavigatorUris.search("waze", "кафе", go = true))
+        assertEquals("waze://?q=$q", RouteNavigatorUris.search("waze", "кафе", go = false))
+        assertEquals("waze://?q=$q", RouteNavigatorUris.search("waze", "кафе"))
+    }
+
+    @Test fun `go changes no other navigator link`() {
+        for (nav in listOf(RouteNavigatorUris.YANDEX, RouteNavigatorUris.DGIS, "gmaps")) {
+            assertEquals(nav, RouteNavigatorUris.search(nav, "кафе"), RouteNavigatorUris.search(nav, "кафе", go = true))
+        }
+    }
+
+    private val gmapsPackage ="com.google.android.apps.maps"
 
     @Test fun `gmaps is a valid selection with its own package and stays pinned`() {
         assertEquals("gmaps", RouteNavigatorUris.normalize("gmaps"))

@@ -17,8 +17,7 @@ class DictionaryFootprintTest {
 
     private fun warmUp(dictionary: VoiceDictionary, pack: VoiceLangPack) {
         val words = pack.words(pack.selfTestPhrase + " x")
-        dictionary.matchNear(words, pack.protectedWords)
-        dictionary.suggest(words)
+        dictionary.near(words, pack)
     }
 
     private fun mb(bytes: Long) = bytes / BYTES_PER_MB

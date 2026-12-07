@@ -1477,7 +1477,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         if (query != null) {
             return startNavigate(
                 navigator, RouteNavigatorUris.MODE_SEARCH,
-                RouteNavigatorUris.search(navigator, query),
+                RouteNavigatorUris.search(navigator, query, payload.optBoolean("go", false)),
                 "navigate_search:$query", fallbackReason,
             )
         }

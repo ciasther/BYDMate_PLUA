@@ -27,16 +27,16 @@ class VoiceTailCommandsTest {
     // --- every kind, both languages ---
 
     @Test fun `Polish navigation prefixes make a map search of the rest`() {
-        assertEquals(ParseResult.NavigateSearch("warszawy"), tail("nawiguj do Warszawy", pl))
-        assertEquals(ParseResult.NavigateSearch("gdańska"), tail("prowadź mnie do Gdańska", pl))
-        assertEquals(ParseResult.NavigateSearch("ul długa 5"), tail("zabierz mnie do ul. Długa 5", pl))
-        assertEquals(ParseResult.NavigateSearch("lidla"), tail("pokaż na mapie Lidla", pl))
+        assertEquals(ParseResult.NavigateSearch("warszawy", go = true), tail("nawiguj do Warszawy", pl))
+        assertEquals(ParseResult.NavigateSearch("gdańska", go = true), tail("prowadź mnie do Gdańska", pl))
+        assertEquals(ParseResult.NavigateSearch("ul długa 5", go = true), tail("zabierz mnie do ul. Długa 5", pl))
+        assertEquals(ParseResult.NavigateSearch("lidla", go = false), tail("pokaż na mapie Lidla", pl))
     }
 
     @Test fun `Ukrainian navigation prefixes make a map search of the rest`() {
-        assertEquals(ParseResult.NavigateSearch("львова"), tail("навігуй до Львова", uk))
-        assertEquals(ParseResult.NavigateSearch("києва"), tail("відвези мене до Києва", uk))
-        assertEquals(ParseResult.NavigateSearch("ашану"), tail("покажи на карті Ашану", uk))
+        assertEquals(ParseResult.NavigateSearch("львова", go = true), tail("навігуй до Львова", uk))
+        assertEquals(ParseResult.NavigateSearch("києва", go = true), tail("відвези мене до Києва", uk))
+        assertEquals(ParseResult.NavigateSearch("ашану", go = false), tail("покажи на карті Ашану", uk))
     }
 
     @Test fun `Polish music prefixes make a play request`() {
@@ -69,7 +69,7 @@ class VoiceTailCommandsTest {
     @Test fun `an app name that is not last, or leaves no query, or sits in another kind stays in the text`() {
         assertEquals(ParseResult.PlayMusic("na spotify abba", null), tail("zagraj na spotify abba", pl))
         assertEquals(ParseResult.YouTube("abba na spotify"), tail("znajdź na youtube abba na spotify", pl))
-        assertEquals(ParseResult.NavigateSearch("kina na spotify"), tail("nawiguj do kina na spotify", pl))
+        assertEquals(ParseResult.NavigateSearch("kina na spotify", go = true), tail("nawiguj do kina na spotify", pl))
         val bare = tail("zagraj na spotify", pl) as ParseResult.PlayMusic
         assertTrue(bare.query.isNotBlank())
     }
@@ -107,7 +107,7 @@ class VoiceTailCommandsTest {
         assertNull(tail("zagraj ${words(13)}", pl))
         assertEquals(ParseResult.YouTube(words(12)), tail("znajdź na youtube ${words(12)}", pl))
         assertNull(tail("znajdź na youtube ${words(13)}", pl))
-        assertEquals(ParseResult.NavigateSearch(words(12)), tail("nawiguj do ${words(12)}", pl))
+        assertEquals(ParseResult.NavigateSearch(words(12), go = true), tail("nawiguj do ${words(12)}", pl))
         assertNull(tail("nawiguj do ${words(13)}", pl))
         assertNull(tail("заграй ${words(13)}", uk))
     }
@@ -146,17 +146,77 @@ class VoiceTailCommandsTest {
         }
     }
 
-    @Test fun `a destination of Home or Work is never a map search`() {
-        for (text in listOf("nawiguj do domu", "jedź do pracy", "nawiguj do dom", "nawiguj do praca")) assertNull(text, tail(text, pl))
-        for (text in listOf("навігуй до дому", "їдь до роботи", "їдь до дім")) assertNull(text, tail(text, uk))
-        assertEquals(ParseResult.NavigateSearch("domu rodziców"), tail("nawiguj do domu rodziców", pl))
+    @Test fun `a destination of Home or Work is a shortcut and never a map search, typos of it too`() {
+        for (text in listOf("nawiguj do domu", "nawiguj do dom")) assertEquals(text, ParseResult.Navigate("home", true), tail(text, pl))
+        for (text in listOf("jedź do pracy", "jedź do praca", "jedź do roboty")) assertEquals(text, ParseResult.Navigate("work", true), tail(text, pl))
+        for (text in listOf("навігуй до дому", "їдь до дім", "навігуй до додому")) assertEquals(text, ParseResult.Navigate("home", true), tail(text, uk))
+        assertEquals(ParseResult.Navigate("work", true), tail("їдь до роботи", uk))
+        assertEquals(ParseResult.NavigateSearch("domu rodziców", true), tail("nawiguj do domu rodziców", pl))
+        assertEquals(ParseResult.NavigateSearch("домівка", true), tail("навігуй до домівка", uk))
+    }
+
+    @Test fun `home and work with a find-on-the-map prefix only show the place`() {
+        assertEquals(ParseResult.Navigate("home", go = false), tail("pokaż na mapie dom", pl))
+        assertEquals(ParseResult.Navigate("work", go = false), tail("znajdź na mapie pracę", pl))
+        assertEquals(ParseResult.Navigate("home", go = false), tail("покажи на карті дім", uk))
+    }
+
+    // --- every verb with every preposition, the go flag ---
+
+    @Test fun `every navigation verb with every preposition drives, every map prefix only shows`() {
+        val rules = checkNotNull(pl.tail)
+        val nav = rules.prefixes.filter { it.kind == TailKind.NAVIGATE }
+        assertTrue(nav.size > 40)
+        for (prefix in nav) {
+            val text = prefix.words.joinToString(" ") + " Gdańska"
+            assertEquals(text, ParseResult.NavigateSearch("gdańska", prefix.go), tail(text, pl))
+        }
+        assertTrue(nav.any { !it.go } && nav.any { it.go })
+        assertTrue(nav.filter { !it.go }.all { "mapie" in it.words })
+        assertTrue(checkNotNull(uk.tail).prefixes.filter { !it.go }.all { "карті" in it.words })
+    }
+
+    // --- an ASR slip in the prefix: only with approx, only navigation ---
+
+    private fun approx(text: String, pack: VoiceLangPack): ParseResult? =
+        VoiceTailCommands.parse(pack.tokens(text), pack, vocabularyOf(pack), approx = true)
+
+    @Test fun `a typo in a navigation prefix is a search only when approx is on`() {
+        assertNull(tail("nawigój do Gdańska", pl))
+        assertEquals(ParseResult.NavigateSearch("gdańska", true), approx("nawigój do Gdańska", pl))
+        assertEquals(ParseResult.NavigateSearch("gdańska", false), approx("pokarz na mapie Gdańska", pl))
+        assertEquals(ParseResult.NavigateSearch("львова", true), approx("навігуй до Львова", uk))
+        assertEquals(ParseResult.NavigateSearch("львова", true), approx("навігой до Львова", uk))
+    }
+
+    @Test fun `a typo in a music or YouTube prefix is never approximated`() {
+        for (text in listOf("zagraj piosenkę abba", "zagroj piosenkę abba", "puść muzykę abba", "pusc muzykę abba", "znajdź na youtubie koty", "znajdz na youtubie koty")) {
+            assertTrue(text, approx(text, pl)?.let { it !is ParseResult.NavigateSearch } ?: true)
+        }
+        assertNull(approx("zagroj piosenkę abba", pl))
+        assertNull(approx("znajdz na youtubie koty", pl))
+        assertNull(approx("заграй пісню abba", uk)?.takeIf { it !is ParseResult.PlayMusic })
+    }
+
+    @Test fun `a prefix nearer to a music prefix than a navigation one is refused when approx is on`() {
+        assertNull(approx("puść szybę kierowcy", pl))
+        assertNull(approx("пусти вікно водія", uk))
+    }
+
+    @Test fun `a bare navigation verb before a vehicle word is no search, in every language and approx mode`() {
+        for (text in listOf("nawiguj klimatyzację", "prowadź szybę kierowcy", "kieruj klimatyzację", "nawiguj klimatyzacja")) {
+            assertNull(text, tail(text, pl))
+            assertNull(text, approx(text, pl))
+        }
+        for (text in listOf("навігуй кондиціонер", "веди вікно водія")) assertNull(text, tail(text, uk))
+        assertEquals(ParseResult.NavigateSearch("klimat", true), tail("nawiguj do klimat", pl))
     }
 
     // --- through the parser: the dictionary goes first ---
 
     @Test fun `navigate home is still the dictionary route`() {
-        assertEquals(ParseResult.Navigate("home"), nlu("nawiguj do domu", pl))
-        assertEquals(ParseResult.Navigate("work"), nlu("jedź do pracy", pl))
+        assertEquals(ParseResult.Navigate("home", go = true), nlu("nawiguj do domu", pl))
+        assertEquals(ParseResult.Navigate("work", go = true), nlu("jedź do pracy", pl))
         assertEquals(ParseResult.Navigate("work", go = false), nlu("wyznacz trasę do pracy", pl))
     }
 
@@ -167,7 +227,7 @@ class VoiceTailCommandsTest {
 
     @Test fun `the tail runs through the parser when the dictionary has nothing`() {
         assertEquals(ParseResult.PlayMusic("abba", "spotify"), nlu("Zagraj ABBA na Spotify", pl))
-        assertEquals(ParseResult.NavigateSearch("warszawy"), nlu("nawiguj do Warszawy", pl))
+        assertEquals(ParseResult.NavigateSearch("warszawy", go = true), nlu("nawiguj do Warszawy", pl))
         assertEquals(ParseResult.YouTube("коти"), nlu("знайди на ютубі коти", uk))
         assertEquals(ParseResult.Unrecognized, nlu("zagraj ${words(13)}", pl))
         assertEquals(ParseResult.Unrecognized, nlu("zagraj piosenkę", pl))

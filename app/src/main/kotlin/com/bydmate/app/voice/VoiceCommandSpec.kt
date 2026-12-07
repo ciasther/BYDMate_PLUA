@@ -139,9 +139,10 @@ object VoiceCatalog {
 
 }
 
-/** The only commands a fuzzy (ASR-error tolerant) dictionary match may run: climate, seat and
- *  wheel heat, and close/lock commands. Everything else (opening, unlocking, trunks, lights,
- *  mirrors, drive modes, spoiler, HUD) needs an exact match. Default is deny. */
+/** The only commands a fuzzy (ASR-error tolerant) dictionary match may run without asking: climate,
+ *  seat and wheel heat, close/lock commands and the cabin and ambient lights. Everything else
+ *  (opening, unlocking, trunks, mirrors, drive modes, spoiler, HUD, daytime lights) needs an exact
+ *  match or the driver's "yes". Default is deny. */
 val FUZZY_SAFE_COMMANDS: Set<String> = buildSet {
     addAll(
         listOf(
@@ -149,6 +150,7 @@ val FUZZY_SAFE_COMMANDS: Set<String> = buildSet {
             "天窗打开0", "遮阳帘关闭", "车门上锁",
             "自动空调", "关闭空调", "空调自动", "打开空调通风", "内循环", "外循环", "吹前挡",
             "吹面", "吹面吹脚", "吹脚", "吹脚除霜", "除霜", "方向盘加热", "关闭方向盘加热",
+            "打开车内灯", "关闭车内灯", "氛围灯打开", "氛围灯关闭",
         ),
     )
     for (level in 1..7) add("风量$level")
@@ -159,12 +161,9 @@ val FUZZY_SAFE_COMMANDS: Set<String> = buildSet {
     }
 }
 
-/** The only commands a "did you mean" suggestion may offer: the fuzzy-safe ones plus opening and
- *  venting windows, sunroof and sunshade (speed gated by the dispatcher). Default is deny. */
-val SUGGESTABLE_COMMANDS: Set<String> = FUZZY_SAFE_COMMANDS + listOf(
-    "车窗全开", "车窗通风", "车窗半开", "前排车窗全开", "前排车窗通风", "前排车窗半开",
-    "后排车窗全开", "后排车窗通风", "后排车窗半开",
-    "主驾打开100", "主驾通风", "主驾半开", "副驾打开100", "副驾通风", "副驾半开",
-    "后左打开100", "后左通风", "后左半开", "后右打开100", "后右通风", "后右半开",
-    "天窗打开100", "天窗打开50", "天窗通风", "遮阳帘打开",
+/** Commands a "did you mean" question never offers: unlocking, trunks, spoiler, daytime lights off and
+ *  every drive mode. Anything else may be asked about; the "yes" still passes the speed gates. */
+val NEVER_SUGGESTED_COMMANDS: Set<String> = setOf(
+    "车门解锁", "开后备箱", "关后备箱", "前备箱打开", "前备箱关闭", "关闭日行灯", "打开尾翼", "关闭尾翼",
+    "ECO模式", "普通模式", "运动模式", "雪地模式", "沙地模式", "泥地模式", "山地模式", "智能模式",
 )

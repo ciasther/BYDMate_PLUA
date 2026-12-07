@@ -70,10 +70,10 @@ object RouteNavigatorUris {
         else -> emptyList()
     } + YANDEX_PACKAGE
 
-    /** Free-text search on the map ("найди кафе"). */
-    fun search(navigator: String, query: String): String = when (normalize(navigator)) {
+    /** Free-text search on the map ("найди кафе"). [go]: Waze starts the route to the first hit. */
+    fun search(navigator: String, query: String, go: Boolean = false): String = when (normalize(navigator)) {
         DGIS -> "dgis://2gis.ru/search/${Uri.encode(query)}"
-        WAZE -> "waze://?q=${Uri.encode(query)}"
+        WAZE -> "waze://?q=${Uri.encode(query)}" + if (go) "&navigate=yes" else ""
         GMAPS -> "google.navigation:q=${Uri.encode(query)}"
         else -> "yandexnavi://map_search?text=${Uri.encode(query)}"
     }

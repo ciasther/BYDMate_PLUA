@@ -26,8 +26,24 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 
 - Język wypowiedzi wybierany automatycznie: cyrylica → ukraiński, alfabet łaciński → polski.
   Odpowiedź w języku pytania.
-- Dopasowanie dokładne, słowo w słowo. Polecenia zanegowane („nie otwieraj…”) i liczby spoza zakresu
-  są odrzucane. Bramki bezpieczeństwa pojazdu bez zmian.
+- Dopasowanie toleruje przekręcenia ASR (`voice/Near.kt`). Porównanie po literach, spacje pomijane.
+  Polecenia zanegowane („nie otwieraj…”, także sklejone „nieotwieraj”) i liczby spoza zakresu są odrzucane.
+  Bramki bezpieczeństwa pojazdu bez zmian.
+- Wykonanie bez pytania: budżet edycji wg liczby liter frazy (5-9: 1, 10+: 2, krócej: 0), słowa chronione
+  (włącz/wyłącz, otwórz/zamknij, lewy/prawy…) muszą się zgadzać, żadna inna fraza o innym skutku nie jest równie blisko
+  i komenda jest na liście bezpiecznej (`FUZZY_SAFE_COMMANDS`): zamykanie szyb, szyberdachu, rolety i zamków,
+  klimatyzacja, nawiew, fotele przednie, kierownica, światła w kabinie i ambient, pytania o stan, temperatura, głośność.
+- Pytanie „Czy chodziło o: …?”: najbliższe frazy w paśmie 30% liter (2-4 edycje, min. 5 liter) muszą wskazywać
+  jedną komendę; remis → brak pytania. Nigdy nie proponuje (`NEVER_SUGGESTED_COMMANDS`): odblokowania drzwi,
+  bagażników, trybów jazdy, spoilera, wyłączenia świateł dziennych. „Tak” wykonuje, „nie” anuluje; liczy się tylko
+  nagrane po pytaniu. Ważne 15 s, tylko dla następnej wypowiedzi. Bramki prędkości działają także po „tak”.
+- Pytanie „Które: …?” (`PendingKind.Choice`): gołe „lewe okno” / „lewa szyba” (przednie czy tylne) oraz
+  „włącz / wyłącz światła” (kabina, ambient, dzienne). Odpowiedź: nazwa jednej opcji (np. „przednie”, „w kabinie”).
+  Ważne 15 s. Odpowiedź nie jest brana za echo mowy asystenta. Zdanie złożone z taką częścią nie jest rozpoznawane.
+- Wypowiedź dłuższa niż 20 słów lub 200 znaków nie jest dopasowywana rozmycie i nie dostaje propozycji.
+- Bufor początku mowy: 400 ms na wszystkich jednostkach (`SPEECH_PRE_ROLL_MS`).
+- UK: rosyjskie litery z rozpoznawania są składane: ы→и, э→е, ъ usuwane. Zapis łaciński ukraińskiej mowy nie jest
+  transliterowany (znane ograniczenie).
 - Wypełniacze są pomijane. PL: „proszę, poproszę, dziękuję, hej, powiedz (mi), możesz, czy możesz, mógłbyś,
   czy mógłbyś, bardzo, no, to, weź, teraz, słuchaj, dobra, okej”. UK: „будь ласка, дякую, скажи (мені), гей,
   прошу, можеш, чи можеш, ану, ну, слухай, добре, окей”.
@@ -37,18 +53,6 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
   ostatni krok temperatury albo głośności. Nigdy nie powtarza komendy otwierającej lub odblokowującej.
   Gdy brakuje liczby („ustaw temperaturę”, „ustaw siłę nawiewu”), asystent pyta o nią; sama liczba
   w zakresie (temperatura 16-33, nawiew 1-7) jest odpowiedzią.
-- Tolerancja drobnych przekręceń (do 2 pomyłek w słowie): tylko dla pytań o stan auta, temperatury,
-  głośności, klimatyzacji, ogrzewania/wentylacji foteli przednich, ogrzewania kierownicy oraz zamykania
-  i blokowania. Słowa chronione (np. włącz/wyłącz, otwórz/zamknij, lewy/prawy) muszą być dokładne.
-  Otwieranie, odblokowanie, bagażnik, światła, tylne fotele, spoiler, lusterka, HUD, tryby jazdy, muzyka,
-  nawigacja i wyłączenie nawiewu na przednią szybę: tylko dokładne zdanie.
-- Wypowiedź dłuższa niż 20 słów lub 200 znaków nie jest dopasowywana rozmycie i nie dostaje propozycji.
-- „Czy chodziło o: …?”: gdy asystent nie rozumie, proponuje najbliższą komendę. Proponuje tylko:
-  pytania o stan auta, temperaturę, głośność, klimatyzację, fotele przednie, kierownicę, zamykanie
-  i blokowanie oraz otwieranie/uchylanie szyb, szyberdachu i rolety (z bramką prędkości). Nigdy nie proponuje:
-  odblokowania drzwi, bagażników, trybów jazdy, świateł, spoilera, lusterek, HUD, nawigacji, muzyki.
-  „Tak” wykonuje, „nie” anuluje; liczy się tylko, gdy zostało nagrane po zadaniu pytania.
-  Propozycja ważna 15 s i tylko dla następnej wypowiedzi. Bramki prędkości działają także po „tak”.
 - Pytania lokalne z odczytów auta (sekcja Questions w słownikach):
 
 | Kategoria | PL | UK |
@@ -73,6 +77,10 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 - Model mowy PL i UK: jeden wspólny Parakeet TDT 0.6b v3 (int8). Pobieranie 487 MB, na dysku ok. 640 MB,
   sprawdzana suma SHA-256. Zastąpił Whisper Base. Licencja CC-BY-4.0, autor wag: NVIDIA
   (`https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3`).
+- Pomiar przekręceń ASR (głos syntetyczny, komputer, nie auto; test `AsrConfusionCorpusTest`):
+  z 106 polskich przekręceń 13 to dokładna fraza, 37 wykonuje się bez pytania, 36 po pytaniu, 1 pytanie o inną
+  komendę, 0 wykonań innej komendy, 32 nierozpoznane. Z 142 ukraińskich: 14 / 33 / 42 / 3 / 0 / 64.
+  Zachowanie w aucie niepotwierdzone.
 - Pomiar (głos syntetyczny, cisza, komputer x86, nie auto): Whisper Base 8/24 polskich zdań bezbłędnie,
   Parakeet 23/24 PL i 10/14 UK. Pamięć i szybkość na DiLink: niezmierzone, wymaga testu w aucie.
   Nierozpoznana fraza daje „Nie rozumiem”.
@@ -89,8 +97,11 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 Wymagają innych aplikacji i internetu. Rozpoznanie i interpretacja są lokalne
 (`voice/VoiceTailCommands.kt`, `VoiceTailPrefixes.kt`), wykonanie idzie przez intencje i deep linki
 (`voice/VoiceOnlineActions.kt`). Brak aplikacji → komunikat „Nie zainstalowano aplikacji …”, bez cichego zastępstwa.
-- Nawigacja do miejsca: prefiks + wolny tekst (do 12 słów), np. PL „nawiguj do Krakowa”, UK „навігуй до Львова”.
-  Dom i praca zostają w słowniku. Domyślnie Waze → Google Maps → Yandex (`data/automation/RouteNavigatorChoice.kt`);
+- Nawigacja do miejsca: czasownik × przyimek + wolny tekst (do 12 słów). PL: „nawiguj do Krakowa”,
+  „kieruj do Gdańska”, „prowadź na dworzec”, „jedź w stronę Łodzi”. UK: „навігуй до Львова”, „веди до Києва”,
+  „їдь на вокзал”. Dom i praca działają z każdym czasownikiem („prowadź do domu”, „веди додому”).
+  Literówka w prefiksie nawigacji jest tolerowana (tylko nawigacja). „Pokaż / znajdź na mapie” („покажи на карті”)
+  tylko wyszukuje; czasowniki jazdy w Waze startują trasę do pierwszego wyniku. Domyślnie Waze → Google Maps → Yandex (`data/automation/RouteNavigatorChoice.kt`);
   wybrany nawigator w ustawieniach ma pierwszeństwo.
 - Muzyka z tytułem: PL „puść muzykę Kult”, UK „увімкни музику Океан Ельзи”; aplikację można nazwać na końcu
   („… na Spotify”, „… na YouTube Music”). Bez nazwy: aplikacja z ustawień (`data/automation/MusicApps.kt`:

@@ -1,5 +1,8 @@
 # Local Polish commands. Exact matching; no guessed vehicle actions.
 # Format: see ru_commands.txt. MUSIC starts the player's default mix; MEDIA play|pause|next|prev drive the active player.
+# Choice (the assistant asks "Które: A czy B?"): a list value "a?b" or a template output "x ? y" offers alternatives.
+# "label SYMBOL: form|form" names one alternative (the symbol of a value, the whole text of an output part):
+# the first form is spoken in the question, every form is accepted as the answer. A missing label fails the load.
 
 # ---- Verbs ---------------------------------------------------------------------------------
 
@@ -11,6 +14,7 @@ rule ajar: uchyl|uchylić|uchylcie|uchylaj
 rule air: przewietrz|przewietrzyć
 rule set: ustaw|ustawić|ustawcie|zrób|zrobić
 rule on: włącz|włączyć|włączcie|włączaj|uruchom|uruchomić|załącz|załączyć|odpal|odpalić
+rule light_on: <on>|zapal|zapalić|zaświeć
 rule off: wyłącz|wyłączyć|wyłączcie|wyłączaj|zgaś|zgasić
 
 # ---- How far an opening goes ---------------------------------------------------------------
@@ -29,8 +33,8 @@ list roof_pct: 7..49 => 天窗通风 ; 50..99 => 天窗打开50 ; 100 => 天窗�
 list roof_frac: na jedną trzecią|na trzecią część|na jedną czwartą|na czwartą część|na ćwierć|na ćwiartkę => 天窗通风 ; na trzy czwarte|na trzy czwartych => 天窗打开50
 
 # ---- Windows -------------------------------------------------------------------------------
-# A bare singular "okno" and "moje okno" are the driver's; "lewe"/"prawe" alone are the rear
-# ones (the front ones are the driver's and the passenger's).
+# A bare singular "okno" and "moje okno" are the driver's; "lewe"/"prawe" alone ask which one
+# (front or rear: the labels below).
 
 rule okno: okno|okienko|szyba|szybę
 rule okno_n: okno|okienko
@@ -42,10 +46,16 @@ list win: <okno>|moje <okno_n>|(moja|moją) <szyba_f>|<okno> kierowcy|<okno> prz
     <okno> pasażera|<okno> przy pasażerze|<okno> po stronie pasażera|<okno> od strony pasażera
         |<okno> z przodu po prawej|<okno> po prawej z przodu|(przednie prawe|prawe przednie) <okno_n>
         |(przednia prawa|przednią prawą|prawa przednia|prawą przednią) <szyba_f> => 副驾 ;
-    (lewe|tylne lewe|lewe tylne) <okno_n>|(lewa|lewą|tylna lewa|tylną lewą|lewa tylna|lewą tylną) <szyba_f>
+    (tylne lewe|lewe tylne) <okno_n>|(tylna lewa|tylną lewą|lewa tylna|lewą tylną) <szyba_f>
         |<okno> z tyłu po lewej|<okno> po lewej z tyłu => 后左 ;
-    (prawe|tylne prawe|prawe tylne) <okno_n>|(prawa|prawą|tylna prawa|tylną prawą|prawa tylna|prawą tylną) <szyba_f>
-        |<okno> z tyłu po prawej|<okno> po prawej z tyłu => 后右
+    (tylne prawe|prawe tylne) <okno_n>|(tylna prawa|tylną prawą|prawa tylna|prawą tylną) <szyba_f>
+        |<okno> z tyłu po prawej|<okno> po prawej z tyłu => 后右 ;
+    lewe <okno_n>|(lewa|lewą) <szyba_f> => 主驾?后左 ;
+    prawe <okno_n>|(prawa|prawą) <szyba_f> => 副驾?后右
+label 主驾: przednią|przednia|przednie|przód|z przodu|przednią szybę|przednie okno
+label 副驾: przednią|przednia|przednie|przód|z przodu|przednią szybę|przednie okno
+label 后左: tylną|tylna|tylne|tył|z tyłu|tylną szybę|tylne okno
+label 后右: tylną|tylna|tylne|tył|z tyłu|tylną szybę|tylne okno
 list wins: okna|wszystkie okna|szyby|wszystkie szyby|okienka|okna w aucie|okna w samochodzie
         |wszystkie okna w aucie|przednie i tylne okna => 车窗 ;
     przednie okna|wszystkie przednie okna|oba przednie okna|przednie szyby|okna przednie|okna z przodu
@@ -386,18 +396,26 @@ solo <wing> w trybie (auto|automatycznym) => 尾翼自动模式
 
 rule ambient: ambient|podświetlenie|oświetlenie ambient|oświetlenie ambientowe|podświetlenie ambientowe|oświetlenie nastrojowe
 rule cabin_light: światło|światło w kabinie|światło w środku|światło wewnątrz|światła w kabinie|światła w środku|oświetlenie wnętrza|oświetlenie kabiny
-<on> <ambient> => 氛围灯打开
+<light_on> <ambient> => 氛围灯打开
 <off> <ambient> => 氛围灯关闭
-<on> <cabin_light> => 打开车内灯
+<light_on> <cabin_light> => 打开车内灯
 <off> <cabin_light> => 关闭车内灯
-<on> (światła dzienne|światła do jazdy dziennej|światła drl|drl) => 打开日行灯
+<light_on> (światła dzienne|światła do jazdy dziennej|światła drl|drl) => 打开日行灯
 <off> (światła dzienne|światła do jazdy dziennej|światła drl|drl) => 关闭日行灯
+<light_on> (światła|oświetlenie) => 打开车内灯 ? 氛围灯打开 ? 打开日行灯
+<off> (światła|oświetlenie) => 关闭车内灯 ? 氛围灯关闭 ? 关闭日行灯
+label 打开车内灯: w kabinie|kabina|w środku|wewnętrzne|wewnątrz
+label 关闭车内灯: w kabinie|kabina|w środku|wewnętrzne|wewnątrz
+label 氛围灯打开: ambientowe|ambient|nastrojowe
+label 氛围灯关闭: ambientowe|ambient|nastrojowe
+label 打开日行灯: dzienne|do jazdy dziennej|drl
+label 关闭日行灯: dzienne|do jazdy dziennej|drl
 
 rule hazard: światła awaryjne|awaryjne|światła awaryjnego ostrzegania|awarie
 <on> <hazard> => 双闪打开
 <off> <hazard> => 双闪关闭
 rule logo: podświetlane logo|podświetlenie logo|oświetlenie logo|tylne logo|logo z tyłu|podświetlane logo z tyłu|tylne podświetlane logo|logo
-<on> <logo> => 后车标灯打开
+<light_on> <logo> => 后车标灯打开
 <off> <logo> => 后车标灯关闭
 
 # ---- Fridge and battery warm-up ------------------------------------------------------------

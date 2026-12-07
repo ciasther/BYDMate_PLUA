@@ -58,8 +58,9 @@ class VoiceControllerCallEndTest {
 
     @Test fun `a pending did you mean question is gone after the call`() {
         val r = started()
-        r.say("ustwa temperaturę na 22 stopnie")
+        r.say("łącz klimatyzację")
         assertEquals(1, r.spoken.size)
+        assertTrue("the first utterance ran nothing", r.dispatched.isEmpty())
         r.endForCall()
         val spokenBefore = r.spoken.size
 

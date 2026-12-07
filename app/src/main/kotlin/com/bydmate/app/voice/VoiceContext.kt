@@ -17,6 +17,11 @@ internal sealed interface PendingKind {
         override val ttlMs = VoiceContext.SUGGESTION_TTL_MS
     }
 
+    /** "Which: A or B?": naming one of [options] runs its commands. */
+    class Choice(val options: List<ChoiceOption>, val language: VoiceLanguage) : PendingKind {
+        override val ttlMs = VoiceContext.SUGGESTION_TTL_MS
+    }
+
     /** "How many degrees?": a bare number in [slot]'s range is the answer. */
     class Number(val slot: NumberSlot) : PendingKind {
         override val ttlMs = VoiceContext.MAX_AGE_MS
@@ -87,6 +92,14 @@ internal class VoiceContext(private val clock: () -> Long) {
             val phrase = words.joinToString(" ")
             return slots.entries.firstOrNull { phrase in it.value }?.key
         }
+
+        /** The one option of [options] that [words] name: some label of it is [words] or a run of them. */
+        fun answerChoice(words: List<String>, options: List<ChoiceOption>, pack: VoiceLangPack): ChoiceOption? =
+            options.filter { o -> o.labels.any { label -> pack.words(label).let { it.isNotEmpty() && words.containsRun(it) } } }
+                .singleOrNull()
+
+        private fun List<String>.containsRun(run: List<String>): Boolean =
+            (0..size - run.size).any { subList(it, it + run.size) == run }
 
         /** The answer to a number question: [words] are one number inside [slot]'s range, else null. */
         fun answerNumber(words: List<String>, slot: NumberSlot): Int? =

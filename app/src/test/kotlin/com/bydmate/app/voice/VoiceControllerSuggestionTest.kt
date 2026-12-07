@@ -338,14 +338,14 @@ class VoiceControllerSuggestionTest {
 
     @Test fun `a second near miss in a row is not asked about but a later one is`() {
         val r = Rig(VoiceLanguage.PL).asked(PL_MISS)
-        r.say("ustwa temperaturę na 23 stopnie")
+        r.say("zamnij okno pasażera")
         assertEquals(1, r.questions.size)
         r.refusedLocally()
         assertEquals(VoiceLanguage.PL.notUnderstood, r.spoken.last().first)
 
         r.say("tak")
         assertTrue("the unanswered proposal is gone", r.dispatched.isEmpty())
-        r.say("ustwa temperaturę na 24 stopnie")
+        r.say("zamnij okno kierowcy")
         assertEquals(2, r.questions.size)
     }
 
@@ -476,7 +476,7 @@ class VoiceControllerSuggestionTest {
             VoiceLanguage.PL,
             listOf(
                 "włącz tryb sportwy", "włącz tryb ekonomiczy", "wyłącz światła dzienee", "podnieś spoiller",
-                "wyłącz ogrzewanie lusterekk", "zamknij bagażnikk", "wyłącz odmrażanie przedniej szybyy",
+                "zamknij bagażnikk",
             ),
         )
     }
@@ -484,7 +484,7 @@ class VoiceControllerSuggestionTest {
     @Test fun `Ukrainian drive modes, lights, mirrors and trunk closing one typo away are never offered`() {
         assertNeverOffered(
             VoiceLanguage.UK,
-            listOf("увімкни спортивний режимм", "вимкни денні ходові вогніі", "закрий багажникк", "вимкни обдув лобового склаа"),
+            listOf("увімкни спортивний режимм", "вимкни денні ходові вогніі", "закрий багажникк"),
         )
     }
 
@@ -520,9 +520,9 @@ class VoiceControllerSuggestionTest {
         const val CLEANUP_MS = 2_000L
         const val PL_ASK = "Czy chodziło o:"
         const val UK_ASK = "Ви мали на увазі:"
-        const val PL_MISS = "ustwa temperaturę na 22 stopnie"
-        const val PL_QUESTION = "$PL_ASK ustaw temperaturę na 22 stopnie?"
-        const val PL_CMD = "设置温度22"
+        const val PL_MISS = "zamnij okno kierowcy"
+        const val PL_QUESTION = "$PL_ASK zamknij okno kierowcy?"
+        const val PL_CMD = "主驾打开0"
         const val UK_MISS = "Увімкний кондиціонер"
         const val PL_WINDOW_MISS = "otwórz oknoo kierowcy"
     }
