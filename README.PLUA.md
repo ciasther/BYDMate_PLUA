@@ -59,8 +59,8 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 - Bufor początku mowy: 400 ms na wszystkich jednostkach (`SPEECH_PRE_ROLL_MS`).
 - UK: rosyjskie litery z rozpoznawania są składane: ы→и, э→е, ъ usuwane. Zapis łaciński ukraińskiej mowy nie jest
   transliterowany (znane ograniczenie).
-- Wypełniacze są pomijane (`VoiceLangPack.kt`). PL pojedyncze: „proszę, poproszę, dziękuję, hej, powiedz, możesz, mógłbyś, bardzo, no, to, weź, teraz, słuchaj, dobra, okej, ej, halo, już, szybko, natychmiast, prosiłbym, prosiłabym, chciałbym, chciałabym, mogłabyś, może, kochana, kochany”; sekwencje: „czy możesz (mi), czy mógłbyś (mi), czy mogłabyś (mi), możesz mi, mógłbyś mi, mogłabyś mi, proszę cię, bądź tak miły, bądź tak dobry, jeśli możesz, jak możesz, powiedz mi”. UK pojedyncze: „дякую, скажи, гей, прошу, можеш, ану, ну, слухай, добре, окей, ей, агов, вже, швидко, негайно, можна, кохана, коханий”; sekwencje: „чи не міг би ти, чи міг би ти, міг би ти, чи можеш (мені), можеш мені, чи можна, прошу тебе, якщо можеш, будь ласкавий, будь добрий, будь ласка, скажи мені”. „mi” (PL) i „мені” (UK) poza sekwencjami nie są pomijane.
-- Komendy złożone: PL „i / oraz / a także”, UK „і / та / а також”.
+- Wypełniacze są pomijane (`VoiceLangPack.kt`, pełne listy: `PL_SINGLE_FILLERS`, `PL_FILLER_SEQUENCES`, `UK_SINGLE_FILLERS`, `UK_FILLER_SEQUENCES`). PL pojedyncze, np. „proszę, poproszę, dziękuję, hej, powiedz, możesz, no, to, weź, teraz, już, szybko, cześć, dzięki, kurde, oj, zaraz, ten / te / tego”; sekwencje, np. „czy możesz (mi), mógłbyś mi, proszę cię, bądź tak miły, jeśli możesz, powiedz mi, poproszę o, da się, na chwilę, od razu, po prostu” oraz powody na końcu zdania: „bo zimno, bo wieje, bo pada, bo gorąco, bo duszno, bo śmierdzi, bo ciemno”. UK pojedyncze, np. „дякую, скажи, прошу, можеш, ну, слухай, добре, вже, швидко, привіт, блін, ой, просто, цей / це / цього”; sekwencje, np. „чи можеш (мені), чи міг би ти, прошу тебе, якщо можеш, будь ласка, скажи мені, на хвилинку” oraz powody: „бо холодно, бо дує, бо жарко, бо душно, бо смердить, бо темно”. „mi” (PL) i „мені” (UK) poza sekwencjami nie są pomijane.
+- Komendy złożone: PL „i / oraz / a także / a potem / i potem / potem / następnie”, UK „і / та / а також / а потім / і потім / потім”.
 - „zimniej” / „холодніше” (i „cieplej” / „тепліше”) zmienia temperaturę klimatyzacji o 1 stopień.
 - Kontekst (`voice/VoiceContext.kt`), ważny 30 s: „jeszcze” („ще”, „jeszcze raz”, „bardziej”) powtarza
   ostatni krok temperatury albo głośności. Nigdy nie powtarza komendy otwierającej lub odblokowującej.
@@ -99,10 +99,10 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
   Nierozpoznana fraza daje „Nie rozumiem”.
 - Słownik komend w pamięci (pomiar na JVM, nie w aucie): PL 37 MB, UK 41 MB. Ładuje się tylko język z ustawień;
   drugi dociąga się przy pierwszej wypowiedzi w tym języku.
-- Korpus naturalnej mowy (test `NaturalSpeechCorpusPlUkTest`, sam tekst, bez mikrofonu): PL 324 wypowiedzi,
-  UK 296. Wymagane (PL 272, UK 248) muszą dać dokładnie oczekiwaną komendę, np. „otwórz mi okno”,
-  „włącz mi klimę”. Zakazane (PL 48, UK 44: negacje, literówki przy zamkach, liczby poza zakresem) muszą zostać
-  odrzucone. Zwroty niejednoznaczne („ustaw dwadzieścia dwa”, „podkręć klimę”) celowo nie są komendą.
+- Korpus naturalnej mowy (test `NaturalSpeechCorpusPlUkTest`, sam tekst, bez mikrofonu): PL 493 wypowiedzi,
+  UK 455. Wymagane (PL 416, UK 384) muszą dać dokładnie oczekiwaną komendę, np. „otwórz mi okno”,
+  „okno w dół”, „zamknij okno bo zimno”, „zamknij okna a potem włącz klimę”. Zakazane (PL 73, UK 67: negacje, literówki przy zamkach, liczby poza zakresem, same łączniki)
+  muszą zostać odrzucone. Aspiracyjne (PL 4, UK 4) nie są wymagane. Zwroty niejednoznaczne („ustaw dwadzieścia dwa”, „podkręć klimę”) celowo nie są komendą.
 - Przycisk „Otwórz wybór języka” (Ustawienia, sekcja „System samochodu”) otwiera fabryczne okno BYD
   z listą języków. Tylko oprogramowanie UI7. Aplikacja sama języka auta nie zmienia.
 
