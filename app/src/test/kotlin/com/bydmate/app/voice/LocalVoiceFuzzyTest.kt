@@ -76,6 +76,55 @@ class LocalVoiceFuzzyTest {
         assertNull(NluParser.suggest("вімкни кондиціонер", VoiceLanguage.UK))
     }
 
+    // --- the sunroof shade: a slipped open/close verb never runs and never offers the other direction ---
+
+    private val shadeOpen = "遮阳帘打开"
+    private val shadeClose = "遮阳帘关闭"
+
+    private fun assertSlippedVerbNeverRuns(pack: VoiceLangPack, text: String, neverOffered: String?) {
+        val n = near(pack, text)
+        assertTrue("$text near $n", n !is Near.Run)
+        assertTrue("$text parse", fuzzy(text, pack.language) !is ParseResult.Command)
+        if (neverOffered != null) {
+            assertTrue("$text near offers $neverOffered", neverOffered !in offered(n))
+            NluParser.suggest(text, pack.language)?.let { assertTrue("$text suggest offers $neverOffered", neverOffered !in offered(it)) }
+        }
+    }
+
+    @Test fun `a Polish shade verb with one wrong letter never runs the opposite or an opening`() {
+        for (text in listOf("adsłoń dach", "otsłoń dach", "adsuń roletę", "ocsuń roletę")) {
+            assertSlippedVerbNeverRuns(pl, text, shadeClose)
+        }
+        for (text in listOf("zesłoń dach", "zesuń roletę", "zazuń roletę")) {
+            assertSlippedVerbNeverRuns(pl, text, shadeOpen)
+        }
+        for (text in listOf("zdsłoń dach", "zdsuń roletę")) assertSlippedVerbNeverRuns(pl, text, null)
+    }
+
+    @Test fun `a Ukrainian shade verb with one wrong letter never runs the opposite or an opening`() {
+        for (text in listOf("вісунь шторку", "відсунт шторку", "відсуннь шторку")) assertSlippedVerbNeverRuns(uk, text, shadeClose)
+        for (text in listOf("зсунь шторку", "засунт шторку", "засуннь шторку")) assertSlippedVerbNeverRuns(uk, text, shadeOpen)
+    }
+
+    @Test fun `the exact shade pairs keep their direction`() {
+        assertEquals(ParseResult.Command(shadeClose), NluParser.parse("zasłoń dach", VoiceLanguage.PL))
+        assertEquals(ParseResult.Command(shadeOpen), NluParser.parse("odsłoń dach", VoiceLanguage.PL))
+        assertEquals(ParseResult.Command(shadeClose), NluParser.parse("zasuń roletę", VoiceLanguage.PL))
+        assertEquals(ParseResult.Command(shadeOpen), NluParser.parse("odsuń roletę", VoiceLanguage.PL))
+        assertEquals(ParseResult.Command(shadeClose), NluParser.parse("засунь шторку", VoiceLanguage.UK))
+        assertEquals(ParseResult.Command(shadeOpen), NluParser.parse("відсунь шторку", VoiceLanguage.UK))
+    }
+
+    @Test fun `a slipped verb of a new window or sunroof phrase never opens anything without asking`() {
+        for ((pack, text) in listOf(
+            pl to "odsun okno", pl to "zjedz okno", pl to "otworz szklany dach", pl to "otwórz szklany dac",
+            uk to "спусте вікно", uk to "відкрий скляний дх",
+        )) {
+            assertTrue("$text near", near(pack, text) !is Near.Run)
+            assertTrue("$text parse", fuzzy(text, pack.language) !is ParseResult.Command)
+        }
+    }
+
     // --- negations ---
 
     @Test fun `a negation is never run and never asked about, spaced or glued`() {

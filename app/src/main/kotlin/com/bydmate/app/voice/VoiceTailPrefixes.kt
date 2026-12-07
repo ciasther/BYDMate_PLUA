@@ -49,7 +49,7 @@ internal val PL_TAIL = TailRules(
         TailKind.MUSIC,
         combos(
             "włącz,puść,zagraj,odtwórz,uruchom,odpal",
-            "piosenkę,utwór,muzykę,album,wykonawcę,artystę,zespół,playlistę,kawałek,płytę",
+            "piosenkę,utwór,muzykę,muzyczkę,album,wykonawcę,artystę,zespół,playlistę,kawałek,płytę",
         ) + "puść,zagraj,odtwórz".split(','),
     ) + prefixes(
         TailKind.YOUTUBE,
@@ -75,7 +75,7 @@ internal val UK_TAIL = TailRules(
         TailKind.MUSIC,
         combos(
             "увімкни,постав,заграй,зіграй,включи,відтвори,запусти,пусти",
-            "пісню,трек,музику,альбом,виконавця,артиста,гурт,плейлист,композицію",
+            "пісню,трек,музику,музичку,альбом,виконавця,артиста,гурт,плейлист,композицію",
         ) + "заграй,зіграй,відтвори,пусти".split(','),
     ) + prefixes(
         TailKind.YOUTUBE,

@@ -300,6 +300,26 @@ class LocalVoicePlUkTest {
         return canon
     }
 
+    @Test fun `new feeling phrases only change the temperature and never open a window`() {
+        for (text in listOf("jest za zimno", "tu jest za gorąco", "zbyt zimno mi", "zimno tutaj", "gorąco w aucie", "ale upał", "ale ziąb")) {
+            assertTrue(text, NluParser.parse(text, VoiceLanguage.PL) is ParseResult.RelativeTemp)
+            assertTrue(text, NluParser.parse(text, VoiceLanguage.PL, fuzzy = true) is ParseResult.RelativeTemp)
+        }
+        for (text in listOf("тут занадто холодно", "мені надто холодно", "в салоні занадто жарко", "жарко тут", "оце холоднеча", "яка спека")) {
+            assertTrue(text, NluParser.parse(text, VoiceLanguage.UK) is ParseResult.RelativeTemp)
+            assertTrue(text, NluParser.parse(text, VoiceLanguage.UK, fuzzy = true) is ParseResult.RelativeTemp)
+        }
+    }
+
+    @Test fun `open everything and the bare door never run in any wording or filler`() {
+        for (text in listOf("otwórz wszystko", "otwórz wszystko już", "ej otwórz wszystko", "zamknij drzwi", "ej zamknij drzwi", "otwórz drzwi")) {
+            assertEquals(text, ParseResult.Unrecognized, NluParser.parse(text, VoiceLanguage.PL, fuzzy = true))
+        }
+        for (text in listOf("відкрий все", "відкрий усе", "не відкривай все", "закрий двері", "швидко закрий двері")) {
+            assertEquals(text, ParseResult.Unrecognized, NluParser.parse(text, VoiceLanguage.UK, fuzzy = true))
+        }
+    }
+
     private val oppositePairs = listOf(
         Phrase("открой окно водителя", "otwórz okno kierowcy", "відкрий вікно водія") to
             Phrase("закрой окно водителя", "zamknij okno kierowcy", "закрий вікно водія"),

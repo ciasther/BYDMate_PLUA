@@ -106,11 +106,11 @@ class LocalVoiceMediaQuestionsTest {
     }
 
     @Test fun `an utterance of fillers only is nothing`() {
-        for (text in listOf("no to teraz", "dobra", "okej", "weź", "słuchaj", "no to", "teraz")) {
+        for (text in listOf("no to teraz", "dobra", "okej", "weź", "słuchaj", "no to", "teraz", "ej halo już", "kochana", "czy możesz mi", "bądź tak miły", "szybko natychmiast")) {
             assertTrue(text, VoiceLangPack.PL.words(text).isEmpty())
             assertEquals(text, ParseResult.Unrecognized, nlu(text, VoiceLangPack.PL))
         }
-        for (text in listOf("ну", "добре", "окей", "ану ну", "слухай")) {
+        for (text in listOf("ну", "добре", "окей", "ану ну", "слухай", "ей агов вже", "кохана", "чи не міг би ти", "будь добрий")) {
             assertTrue(text, VoiceLangPack.UK.words(text).isEmpty())
             assertEquals(text, ParseResult.Unrecognized, nlu(text, VoiceLangPack.UK))
         }
@@ -120,12 +120,12 @@ class LocalVoiceMediaQuestionsTest {
         val pl = VoiceLangPack.PL
         val uk = VoiceLangPack.UK
         fun said(pack: VoiceLangPack, text: String) = pack.words(text).joinToString(" ")
-        for (text in listOf("tak", "Tak!", "no tak", "no tak tak", "tak tak", "potwierdzam", "zgadza się", "dokładnie")) {
+        for (text in listOf("tak", "Tak!", "no tak", "no tak tak", "tak tak", "potwierdzam", "zgadza się", "dokładnie", "ej tak", "tak już")) {
             assertTrue(text, said(pl, text) in pl.yesAnswers)
         }
-        for (text in listOf("nie", "no nie", "nie nie", "anuluj", "nieważne")) assertTrue(text, said(pl, text) in pl.noAnswers)
-        for (text in listOf("так", "ну так", "так так", "підтверджую", "саме так", "авжеж")) assertTrue(text, said(uk, text) in uk.yesAnswers)
-        for (text in listOf("ні", "ну ні", "ні ні", "скасуй", "неважливо")) assertTrue(text, said(uk, text) in uk.noAnswers)
+        for (text in listOf("nie", "no nie", "nie nie", "anuluj", "nieważne", "ej nie")) assertTrue(text, said(pl, text) in pl.noAnswers)
+        for (text in listOf("так", "ну так", "так так", "підтверджую", "саме так", "авжеж", "ей так", "так вже")) assertTrue(text, said(uk, text) in uk.yesAnswers)
+        for (text in listOf("ні", "ну ні", "ні ні", "скасуй", "неважливо", "ей ні")) assertTrue(text, said(uk, text) in uk.noAnswers)
     }
 
     @Test fun `filler or near words are neither yes nor no`() {

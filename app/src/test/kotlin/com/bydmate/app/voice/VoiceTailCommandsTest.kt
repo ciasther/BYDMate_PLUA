@@ -91,6 +91,26 @@ class VoiceTailCommandsTest {
         assertEquals(ParseResult.PlayMusic("abba no to teraz hit", null), tail("zagraj abba no to teraz hit", pl))
     }
 
+    @Test fun `the diminutive music word takes a title, and alone it is the default mix`() {
+        assertEquals(ParseResult.PlayMusic("zenka", null), nlu("puść muzyczkę Zenka", pl))
+        assertEquals(ParseResult.PlayMusic("скрябін", null), nlu("пусти музичку Скрябін", uk))
+        assertEquals(ParseResult.PlayMusic("kult", null), nlu("puść muzykę Kult", pl))
+        assertEquals(ParseResult.Music, nlu("puść muzyczkę", pl))
+        assertEquals(ParseResult.Music, nlu("пусти музичку", uk))
+        assertNull(tail("puść muzyczkę", pl))
+        assertNull(tail("пусти музичку", uk))
+    }
+
+    @Test fun `the new fillers keep navigation and the answers the same, and stay inside a title`() {
+        assertEquals(ParseResult.NavigateSearch("krakowa", go = true), nlu("chcę jechać do Krakowa", pl))
+        assertEquals(ParseResult.NavigateSearch("krakowa", go = true), nlu("nawiguj do Krakowa", pl))
+        assertEquals(ParseResult.NavigateSearch("krakowa", go = true), nlu("ej nawiguj do Krakowa", pl))
+        assertEquals(ParseResult.PlayMusic("abba już hit", null), tail("zagraj abba już hit", pl))
+        assertEquals(ParseResult.PlayMusic("абба вже хіт", null), tail("заграй абба вже хіт", uk))
+        assertEquals(ParseResult.Unrecognized, nlu("ej halo już", pl))
+        assertEquals(ParseResult.Unrecognized, nlu("ей агов вже", uk))
+    }
+
     @Test fun `a prefix with an empty or filler only tail is nothing`() {
         assertNull(tail("zagraj", pl))
         assertNull(tail("zagraj piosenkę", pl))

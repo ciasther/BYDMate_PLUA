@@ -155,7 +155,12 @@ private val PL_PROTECTED: Set<String> = (
         "lewy lewa lewe lewą lewego lewej prawy prawa prawe prawą prawego prawej " +
         "przedni przednia przednie przednią przedniego przedniej przód przodu " +
         "tylny tylna tylne tylną tylnego tylnej tył tyłu kierowcy pasażera wszystkie " +
-        "cieplej chłodniej zimniej więcej mniej"
+        "cieplej chłodniej zimniej więcej mniej " +
+        "odsuń spuść zjedź zasuń domknij podciągnij zasłoń odsłoń zaciągnij rozsuń wszystko " +
+        "podgrzej podgrzać ogrzej ogrzać nagrzej grzej schłodź chłodź wentyluj przewietrz odmroź odparuj odszroń " +
+        "pogłośnij podgłoś przycisz ucisz ścisz wycisz wyciszyć daj dawaj chcę " +
+        "puść zagraj graj odtwórz odtwarzaj wrzuć zatrzymaj wstrzymaj cofnij pokaż " +
+        "zarygluj wracam wracajmy jadę wieź"
     ).split(' ').map(VoiceText::fold).toSet()
 private val UK_PROTECTED: Set<String> = (
     "не увімкни вимкни відкрий закрий розблокуй заблокуй збільш зменш підніми опусти " +
@@ -165,7 +170,12 @@ private val UK_PROTECTED: Set<String> = (
         "прочини прочинити привідкрий привідкрити приспусти приспустити " +
         "лівий ліва ліве ліву лівого лівої правий права праве праву правого правої " +
         "передній передня переднє передню переднього передньої задній задня заднє задню заднього задньої " +
-        "водія пасажира всі усі тепліше холодніше більше менше"
+        "водія пасажира всі усі тепліше холодніше більше менше все усе " +
+        "спусти спускай опускай піднімай підтягни зашторь затули засунь затягни відсунь розсунь " +
+        "підігрій підігріти нагрій погрій зігрій відігрій розморозь охолоди охолодити провітри провентилюй " +
+        "вруби врубай запускай вирубай вируби дай давай хочу додай піддай підкрути притиши приглуши убав заглуши " +
+        "пусти заграй відтвори закинь грай відтворюй покажи замкни їду повертаюсь повертаюся повертаємось повертаємося " +
+        "відпотій обдуй знеміст призупини відмотай постав"
     ).split(' ').map(VoiceText::fold).toSet()
 
 private val EN_DEGREE = Regex("°[cC]?")
@@ -202,15 +212,24 @@ private val EN_FILLER_SEQUENCES: List<List<String>> = listOf(
 // "mi" (PL) and "мені" / "зараз" (UK) stay out: existing phrases use them ("zimno mi", "мені холодно").
 private val PL_SINGLE_FILLERS: Set<String> = setOf(
     "proszę", "poproszę", "dziękuję", "hej", "powiedz", "możesz", "mógłbyś", "bardzo", "no", "to", "weź",
-    "teraz", "słuchaj", "dobra", "okej",
+    "teraz", "słuchaj", "dobra", "okej", "ej", "halo", "już", "szybko", "natychmiast", "prosiłbym", "prosiłabym",
+    "chciałbym", "chciałabym", "mogłabyś", "może", "kochana", "kochany",
 )
 private val PL_FILLER_SEQUENCES: List<List<String>> = listOf(
+    listOf("czy", "możesz", "mi"), listOf("czy", "mógłbyś", "mi"), listOf("czy", "mogłabyś", "mi"),
+    listOf("czy", "mogłabyś"), listOf("możesz", "mi"), listOf("mógłbyś", "mi"), listOf("mogłabyś", "mi"),
+    listOf("proszę", "cię"), listOf("bądź", "tak", "miły"), listOf("bądź", "tak", "dobry"),
+    listOf("jeśli", "możesz"), listOf("jak", "możesz"),
     listOf("powiedz", "mi"), listOf("czy", "możesz"), listOf("czy", "mógłbyś"),
 )
 private val UK_SINGLE_FILLERS: Set<String> = setOf(
     "дякую", "скажи", "гей", "прошу", "можеш", "ану", "ну", "слухай", "добре", "окей",
+    "ей", "агов", "вже", "швидко", "негайно", "можна", "кохана", "коханий",
 )
 private val UK_FILLER_SEQUENCES: List<List<String>> = listOf(
+    listOf("чи", "не", "міг", "би", "ти"), listOf("чи", "міг", "би", "ти"), listOf("міг", "би", "ти"),
+    listOf("чи", "можеш", "мені"), listOf("можеш", "мені"), listOf("чи", "можна"), listOf("прошу", "тебе"),
+    listOf("якщо", "можеш"), listOf("будь", "ласкавий"), listOf("будь", "добрий"),
     listOf("будь", "ласка"), listOf("скажи", "мені"), listOf("чи", "можеш"),
 )
 

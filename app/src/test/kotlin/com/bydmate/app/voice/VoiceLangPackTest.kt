@@ -2,6 +2,7 @@ package com.bydmate.app.voice
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VoiceLangPackTest {
@@ -133,5 +134,54 @@ class VoiceLangPackTest {
             listOf(listOf("abre", "la", "ventana"), listOf("cierra", "el", "techo")),
             VoiceLangPack.ES.split(VoiceLangPack.ES.words("abre la ventana y cierra el techo")),
         )
+    }
+
+    @Test fun pl_and_uk_verbs_added_for_the_wider_dictionary_are_protected_from_fuzzy_changes() {
+        val pl = "odsuń spuść zjedź zasuń domknij podciągnij zasłoń odsłoń zaciągnij rozsuń wszystko " +
+            "podgrzej podgrzać ogrzej ogrzać nagrzej grzej schłodź chłodź wentyluj przewietrz odmroź odparuj odszroń " +
+            "pogłośnij podgłoś przycisz ucisz ścisz wycisz wyciszyć daj dawaj chcę " +
+            "puść zagraj graj odtwórz odtwarzaj wrzuć zatrzymaj wstrzymaj cofnij pokaż zarygluj wracam wracajmy jadę wieź"
+        val uk = "все усе спусти спускай опускай піднімай підтягни зашторь затули засунь затягни відсунь розсунь " +
+            "підігрій підігріти нагрій погрій зігрій відігрій розморозь охолоди охолодити провітри провентилюй " +
+            "вруби врубай запускай вирубай вируби дай давай хочу додай піддай підкрути притиши приглуши убав заглуши " +
+            "пусти заграй відтвори закинь грай відтворюй покажи замкни їду повертаюсь повертаюся повертаємось повертаємося"
+        for ((pack, words) in listOf(VoiceLangPack.PL to pl, VoiceLangPack.UK to uk)) {
+            val missing = words.split(' ').filter { pack.tokens(it).single() !in pack.protectedWords }
+            assertEquals("${pack.name} verbs missing from protectedWords", emptyList<String>(), missing)
+        }
+    }
+
+    @Test fun pl_and_uk_new_fillers_and_sequences_drop_whole_and_leave_the_command() {
+        val pl = VoiceLangPack.PL
+        val uk = VoiceLangPack.UK
+        assertEquals(pl.words("otworzyć okno"), pl.words("czy możesz mi otworzyć okno"))
+        assertEquals(pl.words("włącz klimę"), pl.words("ej włącz klimę już"))
+        for (seq in listOf(
+            "czy możesz mi", "czy mógłbyś mi", "czy mogłabyś mi", "czy mogłabyś", "możesz mi", "mógłbyś mi", "mogłabyś mi",
+            "proszę cię", "bądź tak miły", "bądź tak dobry", "jeśli możesz", "jak możesz",
+        )) assertEquals(seq, pl.words("zamknij okno"), pl.words("$seq zamknij okno"))
+        for (word in listOf("ej", "halo", "już", "szybko", "natychmiast", "prosiłbym", "prosiłabym", "chciałbym", "chciałabym", "mogłabyś", "może", "kochana", "kochany")) {
+            assertEquals(word, pl.words("zamknij okno"), pl.words("zamknij $word okno"))
+        }
+        for (seq in listOf(
+            "чи не міг би ти", "чи міг би ти", "міг би ти", "чи можеш мені", "можеш мені", "чи можна", "прошу тебе",
+            "якщо можеш", "будь ласкавий", "будь добрий",
+        )) assertEquals(seq, uk.words("закрий вікно"), uk.words("$seq закрий вікно"))
+        for (word in listOf("ей", "агов", "вже", "швидко", "негайно", "можна", "кохана", "коханий")) {
+            assertEquals(word, uk.words("закрий вікно"), uk.words("закрий $word вікно"))
+        }
+    }
+
+    @Test fun pl_and_uk_a_part_of_a_filler_sequence_and_the_words_commands_use_stay() {
+        val pl = VoiceLangPack.PL
+        val uk = VoiceLangPack.UK
+        assertEquals(4, pl.words("bądź tak zamknij okno").size)
+        assertEquals(2, pl.words("zimno mi").size)
+        assertEquals(3, pl.words("czy zamknąłem auto").size)
+        assertEquals(3, pl.words("jak daleko dojadę").size)
+        assertEquals(2, uk.words("мені холодно").size)
+        assertEquals(3, uk.words("чи закрив авто").size)
+        assertTrue(pl.words("ej halo już").isEmpty())
+        assertTrue(uk.words("ей агов вже").isEmpty())
     }
 }

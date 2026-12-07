@@ -14,6 +14,21 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
   (auto, ręczna) i nawiew, światła (w tym awaryjne, ambient, DRL, tylne logo), lodówka, podgrzewanie baterii,
   bagażnik i przedni bagażnik, zamki, HUD, tryby jazdy, głośność, multimedia (następny, poprzedni,
   pauza, graj), nawigacja dom/praca.
+- Słowniki mają sekcję „More ways to say it”: potoczne warianty istniejących komend, bez nowych funkcji auta:
+
+| Grupa | PL | UK |
+|---|---|---|
+| Okna | „odsuń okno”, „uchyl trochę okno”, „zamknij wszystko” (okna i szyberdach) | „закрий все”, „відкрий всі чотири вікна” |
+| Szyberdach, roleta | „otwórz szyber”, „zasłoń dach” | „зашторь дах” |
+| Fotele | „podgrzej mi fotel”, „przewietrz fotel pasażera” | „підігрій мені крісло”, „охолоди крісло пасажира” |
+| Temperatura | „daj 22 stopnie”, „za zimno” | „дай 22 градуси” |
+| Głośność | „za głośno”, „pogłośnij” | „занадто гучно”, „додай гучності” |
+| Muzyka | „stop” (pauza), „puść muzyczkę” (też z tytułem: „puść muzyczkę Zenka”) | „стоп” (pauza), „пусти музичку” (też z tytułem) |
+| Mapa | „pokaż mapę” | „покажи карту” |
+| Dom/praca | „wracam do domu” | „їду додому” |
+| Pytania | „ile przejadę” | „скільки проїду” |
+
+- Ograniczenia: „radio” nie jest komendą (zostaje tytułem: „puść radio zet”). „otwórz wszystko” nie istnieje celowo. Odblokowanie auta nie dostało nowych zwrotów.
 - Przykłady nowych komend:
 
 | Komenda | PL | UK |
@@ -44,9 +59,7 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 - Bufor początku mowy: 400 ms na wszystkich jednostkach (`SPEECH_PRE_ROLL_MS`).
 - UK: rosyjskie litery z rozpoznawania są składane: ы→и, э→е, ъ usuwane. Zapis łaciński ukraińskiej mowy nie jest
   transliterowany (znane ograniczenie).
-- Wypełniacze są pomijane. PL: „proszę, poproszę, dziękuję, hej, powiedz (mi), możesz, czy możesz, mógłbyś,
-  czy mógłbyś, bardzo, no, to, weź, teraz, słuchaj, dobra, okej”. UK: „будь ласка, дякую, скажи (мені), гей,
-  прошу, можеш, чи можеш, ану, ну, слухай, добре, окей”.
+- Wypełniacze są pomijane (`VoiceLangPack.kt`). PL pojedyncze: „proszę, poproszę, dziękuję, hej, powiedz, możesz, mógłbyś, bardzo, no, to, weź, teraz, słuchaj, dobra, okej, ej, halo, już, szybko, natychmiast, prosiłbym, prosiłabym, chciałbym, chciałabym, mogłabyś, może, kochana, kochany”; sekwencje: „czy możesz (mi), czy mógłbyś (mi), czy mogłabyś (mi), możesz mi, mógłbyś mi, mogłabyś mi, proszę cię, bądź tak miły, bądź tak dobry, jeśli możesz, jak możesz, powiedz mi”. UK pojedyncze: „дякую, скажи, гей, прошу, можеш, ану, ну, слухай, добре, окей, ей, агов, вже, швидко, негайно, можна, кохана, коханий”; sekwencje: „чи не міг би ти, чи міг би ти, міг би ти, чи можеш (мені), можеш мені, чи можна, прошу тебе, якщо можеш, будь ласкавий, будь добрий, будь ласка, скажи мені”. „mi” (PL) i „мені” (UK) poza sekwencjami nie są pomijane.
 - Komendy złożone: PL „i / oraz / a także”, UK „і / та / а також”.
 - „zimniej” / „холодніше” (i „cieplej” / „тепліше”) zmienia temperaturę klimatyzacji o 1 stopień.
 - Kontekst (`voice/VoiceContext.kt`), ważny 30 s: „jeszcze” („ще”, „jeszcze raz”, „bardziej”) powtarza
@@ -86,9 +99,9 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
   Nierozpoznana fraza daje „Nie rozumiem”.
 - Słownik komend w pamięci (pomiar na JVM, nie w aucie): PL 37 MB, UK 41 MB. Ładuje się tylko język z ustawień;
   drugi dociąga się przy pierwszej wypowiedzi w tym języku.
-- Korpus naturalnej mowy (test `NaturalSpeechCorpusPlUkTest`, sam tekst, bez mikrofonu): PL 182 wypowiedzi,
-  UK 154. Wymagane (PL 142, UK 114) muszą dać dokładnie oczekiwaną komendę, np. „otwórz mi okno”,
-  „włącz mi klimę”. Zakazane (36 na język: negacje, literówki przy zamkach, liczby poza zakresem) muszą zostać
+- Korpus naturalnej mowy (test `NaturalSpeechCorpusPlUkTest`, sam tekst, bez mikrofonu): PL 324 wypowiedzi,
+  UK 296. Wymagane (PL 272, UK 248) muszą dać dokładnie oczekiwaną komendę, np. „otwórz mi okno”,
+  „włącz mi klimę”. Zakazane (PL 48, UK 44: negacje, literówki przy zamkach, liczby poza zakresem) muszą zostać
   odrzucone. Zwroty niejednoznaczne („ustaw dwadzieścia dwa”, „podkręć klimę”) celowo nie są komendą.
 - Przycisk „Otwórz wybór języka” (Ustawienia, sekcja „System samochodu”) otwiera fabryczne okno BYD
   z listą języków. Tylko oprogramowanie UI7. Aplikacja sama języka auta nie zmienia.
