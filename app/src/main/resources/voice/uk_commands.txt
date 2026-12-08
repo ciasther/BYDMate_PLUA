@@ -321,7 +321,7 @@ solo (пусти|заграй|увімкни|ввімкни) щось => MUSIC
 # Home and Work only with a verb or «маршрут»: a bare «додому» or «поїхали» says too little.
 
 list home_work: додому|до дому|до хати => home ; на роботу|до роботи|на працю|до праці => work
-(їдь|веди|їдьмо|їдемо|поїхали) {home_work} => NAVIGATE {home_work}
+(їдь|веди|їдьмо|їдемо|поїхали|давай) {home_work} => NAVIGATE {home_work}
 (проклади|побудуй) маршрут {home_work} => ROUTE {home_work}
 solo маршрут {home_work} => ROUTE {home_work}
 (<on>|відкрий|відкрити|запусти|запустити) (навігацію|навігатор) => OPEN_NAVIGATOR

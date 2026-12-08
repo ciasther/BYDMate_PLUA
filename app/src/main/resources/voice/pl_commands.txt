@@ -344,7 +344,7 @@ solo (puść|zagraj|włącz) coś => MUSIC
 # Home and Work only with a verb or "trasa": a bare "do domu" says too little.
 
 list home_work: do domu|do chaty|na chatę|do domku => home ; do pracy|do roboty => work
-(jedź|jedziemy|jedźmy|prowadź|nawiguj|zabierz mnie|zawieź mnie|wracamy) {home_work} => NAVIGATE {home_work}
+(jedź|jedziemy|jedźmy|prowadź|nawiguj|dawaj|zabierz mnie|zawieź mnie|wracamy) {home_work} => NAVIGATE {home_work}
 (wyznacz|zaplanuj|wytycz|zbuduj|wyznaczyć|zaplanować) trasę {home_work} => ROUTE {home_work}
 solo (trasa|trasę) {home_work} => ROUTE {home_work}
 (<open_lid>|<on>) (nawigację|nawigator) => OPEN_NAVIGATOR

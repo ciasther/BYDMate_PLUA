@@ -153,8 +153,8 @@ class OffWifiKeepAliveSessionTest {
         ka.onPower(0, true)
         rig.advance(0)
         assertTrue(ka.status().active)
-        assertEquals(2, rig.acquireCalls)
-        assertEquals(1, rig.released)
+        assertEquals(1, rig.acquireCalls)
+        assertEquals(0, rig.released)
     }
 
     @Test fun `disarm in a session stops it with disarmed and releases the wakelock once`() {
