@@ -28,8 +28,10 @@ class VoiceAliasStoreTest {
             every { observeString(any()) } returns flow
         }
         var automationHit = false
-        val automations = mockk<VoiceAutomationResolver> {
-            coEvery { match(any()) } answers { if (automationHit) mockk(relaxed = true) else null }
+        val automations = mockk<VoiceAutomationResolver>().also { resolver ->
+            coEvery { resolver.match(any()) } answers {
+                if (automationHit) mockk<VoiceAutomationMatch>(relaxed = true) else null
+            }
         }
         val store = VoiceAliasStore(settings, automations)
     }

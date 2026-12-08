@@ -292,6 +292,7 @@ internal object OffReport {
             !wasPrimed && value > 0 -> Log.i(TAG, "offreport: power on fid=$fid value=$value")
         }
         if (fired) OffWiper.onPowerOff()
+        runCatching { OffWifiDaemon.keepAlive.onPower(value, fired) }
         if (taken == null) return
         val request = taken.request
         val report = PendingReport(request.id, request.chatId, taken.offAt, TelegramReportBuilder.fillTime(request.text, taken.offAt))

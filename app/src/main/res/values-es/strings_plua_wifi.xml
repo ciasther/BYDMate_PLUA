@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_off_wifi_title">Wi-Fi tras apagar el coche</string>
+    <string name="settings_off_wifi_desc">Experimental, sin confirmar en el coche. Se apaga solo si la tensión de 12 V baja de 11,8 V.</string>
+    <string name="settings_off_wifi_limit_title">Límite de tiempo</string>
+    <string name="settings_off_wifi_limit_none">Sin límite</string>
+    <string name="settings_off_wifi_limit_hours">%1$d h</string>
+    <string name="settings_off_wifi_limit_minutes">%1$d min</string>
+    <string name="settings_off_wifi_status_idle">Inactivo</string>
+    <string name="settings_off_wifi_status_active_nolimit">Activo, sin límite</string>
+    <string name="settings_off_wifi_status_active_limit">Activo, quedan %1$d min</string>
+    <string name="settings_off_wifi_status_voltage">12 V: %1$.2f</string>
+    <string name="settings_off_wifi_last_stop">Última parada: %1$s</string>
+    <string name="settings_off_wifi_stop_power_on">coche encendido</string>
+    <string name="settings_off_wifi_stop_limit">límite de tiempo</string>
+    <string name="settings_off_wifi_stop_low_voltage">tensión baja de 12 V</string>
+    <string name="settings_off_wifi_stop_disarmed">desactivado</string>
+</resources>

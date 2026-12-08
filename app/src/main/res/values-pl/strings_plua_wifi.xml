@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_off_wifi_title">Wi-Fi po wyłączeniu auta</string>
+    <string name="settings_off_wifi_desc">Funkcja eksperymentalna, niepotwierdzona w aucie. Wyłączy się sama przy napięciu 12 V poniżej 11,8 V.</string>
+    <string name="settings_off_wifi_limit_title">Limit czasu</string>
+    <string name="settings_off_wifi_limit_none">Bez limitu</string>
+    <string name="settings_off_wifi_limit_hours">%1$d godz.</string>
+    <string name="settings_off_wifi_limit_minutes">%1$d min</string>
+    <string name="settings_off_wifi_status_idle">Nieaktywne</string>
+    <string name="settings_off_wifi_status_active_nolimit">Aktywne, bez limitu</string>
+    <string name="settings_off_wifi_status_active_limit">Aktywne, zostało %1$d min</string>
+    <string name="settings_off_wifi_status_voltage">12 V: %1$.2f</string>
+    <string name="settings_off_wifi_last_stop">Ostatnie zatrzymanie: %1$s</string>
+    <string name="settings_off_wifi_stop_power_on">auto włączone</string>
+    <string name="settings_off_wifi_stop_limit">limit czasu</string>
+    <string name="settings_off_wifi_stop_low_voltage">niskie napięcie 12 V</string>
+    <string name="settings_off_wifi_stop_disarmed">wyłączono</string>
+</resources>

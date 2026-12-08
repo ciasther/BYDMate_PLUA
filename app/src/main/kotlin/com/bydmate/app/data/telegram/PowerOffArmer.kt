@@ -30,7 +30,8 @@ import javax.inject.Singleton
  * daemon's pending reports (#413) within a tick of their delivery or of the hold's cap. Last, the
  * tick keeps the power-off wiper raise ([PowerOffWiperRule.wanted]) armed or disarmed in the daemon
  * the same way (re-armed every [REARM_MS], since the daemon spends an arm on each power-off; the
- * first tick always sends so an earlier process's arm is cleared).
+ * first tick always sends so an earlier process's arm is cleared). The Wi-Fi keep-alive settings
+ * ([SettingsRepository.KEY_OFF_WIFI_ENABLED]) are kept armed in the daemon the same way.
  *
  * Log tag `TgReport`; ids, lengths and states only, never the token, the chat or the text.
  */
@@ -51,6 +52,9 @@ class PowerOffArmer @Inject constructor(
 
         /** Arm lines on every change of verdict, else at most this often (the text moves every tick). */
         const val ARM_LOG_EVERY_MS = 60_000L
+
+        /** Wi-Fi keep-alive stops when the 12 V battery reads under this twice in a row. */
+        const val OFF_WIFI_MIN_VOLTAGE_MILLI = 11_800
     }
 
     /** Test seam. */
@@ -69,6 +73,9 @@ class PowerOffArmer @Inject constructor(
     private var wiperArmed: Boolean? = null
     private var lastWiperArmAt = 0L
     private var wiperFailLogged = false
+    private var wifiArmedLimit: Int? = null
+    private var lastWifiArmAt = 0L
+    private var wifiFailLogged = false
 
     /** The helper bootstrap ran (whatever its result): the loop may start. */
     fun bootstrapAttempted() {
@@ -81,10 +88,12 @@ class PowerOffArmer @Inject constructor(
         bootstrapped.await()
         coroutineScope {
             launch { settingsChanges().collect { pokes.trySend(Unit) } }
+            launch { wifiSettingsChanges().collect { pokes.trySend(Unit) } }
             while (true) {
                 guarded("refresh") { refresh() }
                 guarded("drain") { reporter.drainOutbox(TelegramReporter.REASON_TICK) }
                 guarded("wiper") { refreshWiper() }
+                guarded("wifi") { refreshWifi() }
                 withTimeoutOrNull(REFRESH_MS) { pokes.receive() }
             }
         }
@@ -168,6 +177,35 @@ class PowerOffArmer @Inject constructor(
             }
         }
     }
+
+    /** Wi-Fi keep-alive settings, kept armed like the wiper (limit -1 = switched off; first tick always sends). */
+    private suspend fun refreshWifi() {
+        val enabled = settings.getString(SettingsRepository.KEY_OFF_WIFI_ENABLED, "false") == "true"
+        val limit = settings.getString(SettingsRepository.KEY_OFF_WIFI_LIMIT_MIN, "0").toIntOrNull() ?: 0
+        val key = if (enabled) limit else -1
+        val now = clock()
+        if (key == wifiArmedLimit && (!enabled || now - lastWifiArmAt < REARM_MS)) return
+        if (helper.offWifiArm(enabled, limit, OFF_WIFI_MIN_VOLTAGE_MILLI)) {
+            val changed = wifiArmedLimit != key
+            wifiArmedLimit = key
+            lastWifiArmAt = now
+            wifiFailLogged = false
+            if (changed) Log.i(TAG, "offwifi ${if (enabled) "arm limit=$limit" else "disarm"} rc=ok")
+        } else {
+            wifiArmedLimit = null
+            if (!wifiFailLogged) {
+                wifiFailLogged = true
+                Log.w(TAG, "offwifi ${if (enabled) "arm" else "disarm"} rc=not_confirmed, retrying every tick")
+            }
+        }
+    }
+
+    private fun wifiSettingsChanges(): Flow<Pair<String?, String?>> = combine(
+        settings.observeString(SettingsRepository.KEY_OFF_WIFI_ENABLED),
+        settings.observeString(SettingsRepository.KEY_OFF_WIFI_LIMIT_MIN),
+    ) { enabled, limit -> enabled to limit }
+        .distinctUntilChanged()
+        .drop(1)
 
     private fun settingsChanges(): Flow<List<String?>> = combine(
         settings.observeString(SettingsRepository.KEY_TG_REPORT_OFF_ENABLED),

@@ -131,6 +131,9 @@ open class SettingsRepository @Inject constructor(
         /** Power-off Telegram report (3.19): "true" = on, and its ReportField ids, comma separated. */
         const val KEY_TG_REPORT_OFF_ENABLED = "tg_report_off_enabled"
         const val KEY_TG_REPORT_OFF_FIELDS = "tg_report_off_fields"
+        /** Wi-Fi keep-alive after the power-off (experimental): "true" = on, and its limit in minutes (0 = none). */
+        const val KEY_OFF_WIFI_ENABLED = "off_wifi_enabled"
+        const val KEY_OFF_WIFI_LIMIT_MIN = "off_wifi_limit_min"
         /** One-shot flag: the odometer was added to a power-off choice saved before it existed. */
         const val KEY_TG_REPORT_ODOMETER_ADDED = "tg_report_odometer_added"
         /** Telegram reports waiting for the network: a JSON array, see TelegramReporter. */

@@ -119,4 +119,12 @@ class SettingsSearchTest {
         assertEquals(SettingsSection.VOICE, e.single().section)
         assertEquals(AssistantPage.MORE, e.single().page)
     }
+
+    @Test
+    fun `the Wi-Fi keep-alive card is searchable once, in the service section`() {
+        val e = SETTINGS_SEARCH_INDEX.filter { it.titleRes == R.string.settings_off_wifi_title }
+        assertEquals(1, e.size)
+        assertEquals(SettingsSection.SERVICE, e.single().section)
+        assertNull(e.single().page)
+    }
 }

@@ -10,7 +10,9 @@ import com.bydmate.app.helper.dtc.writeDtcScanStatus
 import com.bydmate.app.helper.dtc.writeFirmwareStatus
 import com.bydmate.app.helper.dtc.writeTpmsStatus
 import com.bydmate.app.helper.offreport.OffReport
+import com.bydmate.app.helper.offreport.OffWifiDaemon
 import com.bydmate.app.helper.offreport.OffWiper
+import com.bydmate.app.helper.offreport.writeOffWifiStatus
 import com.bydmate.app.helper.offreport.readOffReportArm
 import com.bydmate.app.helper.offreport.writeOffReportStatus
 import com.bydmate.app.helper.push.readRecStartRequest
@@ -104,6 +106,30 @@ internal fun handleOffWiperTransact(data: Parcel, reply: Parcel?): Boolean {
         reply?.writeInt(0)
     }.onFailure { e ->
         android.util.Log.w("OffWiper", "offwiper: tx failed: ${e.javaClass.simpleName}")
+        reply?.setDataSize(0)
+        reply?.writeInt(-1)
+    }
+    return true
+}
+
+/**
+ * Wi-Fi keep-alive arm and status verbs (TX_OFF_WIFI_ARM, TX_OFF_WIFI_STATUS). An unknown limit is
+ * refused with -1. Every reply starts with a status int; a failure costs this call only.
+ */
+internal fun handleOffWifiTransact(code: Int, data: Parcel, reply: Parcel?): Boolean {
+    runCatching {
+        val keepAlive = OffWifiDaemon.keepAlive
+        if (code == HelperBinderProtocol.TX_OFF_WIFI_STATUS) {
+            reply?.writeInt(0)
+            reply?.let { writeOffWifiStatus(it, keepAlive.status()) }
+        } else {
+            val enabled = data.readInt() != 0
+            val accepted = keepAlive.arm(enabled, data.readInt(), data.readInt())
+            if (accepted && enabled) OffReport.listen()
+            reply?.writeInt(if (accepted) 0 else -1)
+        }
+    }.onFailure { e ->
+        android.util.Log.w("OffWifi", "offwifi: tx failed: ${e.javaClass.simpleName}")
         reply?.setDataSize(0)
         reply?.writeInt(-1)
     }

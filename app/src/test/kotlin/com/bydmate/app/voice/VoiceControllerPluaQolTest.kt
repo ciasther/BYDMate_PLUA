@@ -33,7 +33,8 @@ class VoiceControllerPluaQolTest {
             coEvery { getString(any(), any()) } answers { data[firstArg()] ?: secondArg() }
             every { observeString(any()) } returns MutableStateFlow(null)
         }
-        val resolver = mockk<VoiceAutomationResolver> { coEvery { match(any()) } returns null }
+        val resolver = mockk<VoiceAutomationResolver>()
+        coEvery { resolver.match(any()) } returns null
         controller.injectAliasStore(VoiceAliasStore(settings, resolver))
         return data
     }

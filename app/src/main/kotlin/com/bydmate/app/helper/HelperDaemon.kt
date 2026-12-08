@@ -942,6 +942,9 @@ fun main(args: Array<String>) {
 
                 HelperBinderProtocol.TX_OFF_WIPER_ARM -> handleOffWiperTransact(data, reply)
 
+                HelperBinderProtocol.TX_OFF_WIFI_ARM,
+                HelperBinderProtocol.TX_OFF_WIFI_STATUS -> handleOffWifiTransact(code, data, reply)
+
                 HelperBinderProtocol.TX_HUD_NAVI_STATUS,
                 HelperBinderProtocol.TX_HUD_SDK,
                 HelperBinderProtocol.TX_WRITE_BUFFER -> handleHudTransact(code, data, reply, svc, autoIface)

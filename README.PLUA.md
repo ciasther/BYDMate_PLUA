@@ -158,7 +158,8 @@ Wymagają innych aplikacji i internetu. Rozpoznanie i interpretacja są lokalne
 - YouTube: PL „znajdź na YouTube …”, UK „знайди на ютубі …”. Muzyka „na YouTube”: PL „puść Kult na YouTube”,
   UK „зіграй Скрябін на ютубі”.
 - Aplikacje (`voice/VoiceAppActions.kt`, `LauncherApps.kt`): PL „uruchom Spotify”, „odpal aplikację Waze”,
-  UK „запусти Спотіфай”, „відкрий застосунок Вейз”. Nazwa dopasowana do aplikacji z launchera; brak lub kilka trafień →
+  UK „запусти Спотіфай”, „відкрий застосунок Вейз”. Nazwa pasuje do etykiety aplikacji z launchera: najpierw równa, inaczej od początku dowolnego słowa etykiety,
+  bez polskich znaków diakrytycznych (`VoiceText.searchKey`). Brak lub kilka trafień →
   odmowa „Nie znalazłem aplikacji …”, bez zgadywania.
 - Sklep: PL „zainstaluj aplikację Spotify”, „znajdź w sklepie Spotify”, UK „встанови застосунок Спотіфай”,
   „знайди в магазині Спотіфай”. Otwiera wyszukiwanie `market://search` (Aurora Store, jeśli zainstalowany, inaczej dowolny
@@ -169,10 +170,11 @@ Wymagają innych aplikacji i internetu. Rozpoznanie i interpretacja są lokalne
 - Ekran „Co mogę powiedzieć” (`ui/voicehelp/`): przykłady z `help_pl.txt` / `help_uk.txt`, wyszukiwarka. Wejście: Ustawienia asystenta
   albo głosem („co mogę powiedzieć”, „lista komend”).
 - Dziennik głosu (Ustawienia): przy nierozpoznanej wypowiedzi przycisk „Naucz” zapisuje własną frazę (alias) wskazującą
-  istniejącą komendę (`voice/VoiceAliasStore.kt`). Alias działa tylko na wypowiedź równą słowo w słowo; cel idzie zwykłą drogą z bramkami bezpieczeństwa.
+  istniejącą komendę (`voice/VoiceAliasStore.kt`). Alias działa tylko na wypowiedź równą słowo w słowo (bez znaczenia wielkość liter i znaki interpunkcyjne); cel idzie zwykłą drogą z bramkami bezpieczeństwa.
   Tylko PL/UK. Odrzucane: pusta fraza, ponad 20 słów, zawiera przeczenie, już jest komendą, już jest zwrotem automatyzacji,
   odpowiedź tak/nie lub „jeszcze”, nieznany cel, duplikat. Limit 100 aliasów. „Moje zwroty” w Dzienniku: lista i usuwanie.
-  Aliasy są w kopii ustawień.
+  Aliasy są w kopii ustawień. Przy wczytaniu kopii przechodzą tylko kontrolę formy (język PL/UK, niepuste, do 20 słów, najwyżej 100);
+  przy użyciu `substitute` sprawdza je tą samą walidacją co wpisane ręcznie (przeczenie, komenda, automatyzacja, tak/nie, cel nadal się parsuje).
 
 ## Rozmowa telefoniczna i projekcja telefonu
 Strażnik (`voice/PhoneSessionGuard.kt`) rozpoznaje rozmowę (tryb audio) i aplikację projekcji na ekranie:
@@ -196,7 +198,22 @@ DiPlay `com.shihab.diplay`, fabryczny CarPlay `com.byd.carplay.ui` oraz własne 
 - Dziennik automatyzacji (`data/automation/RuleJournal.kt`) zapisuje też pominięcia: cooldown, „tylko na P”, raz na podróż,
   reguła już działa. Najwyżej jeden wpis na regułę i powód na 30 minut; tylko przy zmianie false→true.
 - Ustawienia mają wyszukiwarkę (od 2 znaków, `ui/settings/SettingsSearch.kt`): wynik przenosi do sekcji lub podstrony,
-  bez przewijania do wiersza.
+  bez przewijania do wiersza. Wyszukiwanie ignoruje wielkość liter i polskie znaki diakrytyczne („ł” = „l”; cyrylica bez zmian).
+  Tak samo działa filtr ekranu „Co mogę powiedzieć”.
+- Okno asystenta głosowego (`ui/overlay/OverlayCard.kt`, `OverlayStatus.kt`): jedna duża karta, stan = tytuł, ikona i kolor ramki.
+  Słucham (zielony, mikrofon, podpowiedź „Powiedz komendę”), Nie usłyszałem (żółty, przekreślony mikrofon, „Powtórz komendę”),
+  Rozpoznaję (niebieski), Wykonuję (niebieski, z cytatem frazy), Zrobione (zielony, ptaszek), Nie rozumiem (żółty, znak zapytania,
+  fraza i podpowiedź), Nie udało się (czerwony, ostrzeżenie, powód), Odpowiedź (turkusowy, treść). Kolory nie są unikalne: zielony
+  to Słucham i Zrobione, żółty Nie usłyszałem i Nie rozumiem, niebieski Rozpoznaję i Wykonuję. Stany końcowe wracają do „Słucham”
+  po 2,5 s + 45 ms na znak (maks. 12 s). Teksty: `values-pl/strings_plua_overlay.xml`.
+- Wi-Fi po wyłączeniu auta (Ustawienia → karta „Wi-Fi po wyłączeniu auta”, w sekcji serwisowej pod „Wi-Fi w chmurze”;
+  `ui/settings/OffWifiKeepAliveCard.kt`). Domyślnie wyłączone. Po włączeniu: limit czasu 30 min, 1, 2, 4, 8, 24 godz. albo
+  „Bez limitu” (domyślnie bez limitu). Po wyłączeniu auta helper trzyma blokadę wybudzenia i co 60 s włącza Wi-Fi, jeśli jest
+  wyłączone (`helper/offreport/OffWifiKeepAlive.kt`, `OffWifiDaemon.kt`); Wi-Fi nigdy nie wyłącza. Sesja kończy się: auto włączone,
+  limit czasu, dwa kolejne odczyty 12 V poniżej 11,8 V (`PowerOffArmer.OFF_WIFI_MIN_VOLTAGE_MILLI`) albo wyłączenie funkcji.
+  Karta pokazuje stan, napięcie 12 V i powód ostatniego zatrzymania.
+  Ograniczenia: EKSPERYMENTALNE, NIEPOTWIERDZONE w aucie; po restarcie helpera w trakcie postoju sesja nie wraca (następna zaczyna się
+  przy kolejnym wyłączeniu auta); zasilania portów USB aplikacja nie steruje (brak znanej komendy).
 - Podróże i ładowania: własny zakres dat; filtr ładowań po miejscu (ładowania bez współrzędnych nie pasują do żadnego miejsca);
   przycisk CSV zapisuje do „Pobrane” plik `bydmate_<rodzaj>_<data>.csv` (zajęta nazwa → `_2`, `_3`…).
   Format (`data/export/CsvExport.kt`): UTF-8 z BOM, separator `;`, końce linii CRLF, czas ISO z offsetem, liczby z kropką.
@@ -266,6 +283,7 @@ Po zielonych testach każdego pusha (`main`, `offline-pl-uk`) CI publikuje podpi
 11. Pytania o podróż: „podsumuj ostatnią podróż” / „підсумуй останню поїздку”; porównaj z listą podróży.
 12. Hybryda: karta „Przepływ energii” — porównaj tryb, kierunek mocy baterii i pracę silnika z ekranem pojazdu.
 13. Nowe zapisy: masaż fotela, temperatura pasażera, jasność ambientu 1-3 — NIEPOTWIERDZONE w aucie; sprawdzaj na postoju.
+14. Wi-Fi po wyłączeniu auta: włącz kartę, wyłącz auto, sprawdź czy Wi-Fi wraca w ciągu ok. 60 s i czy sesja kończy się po limicie.
 
 Wszystko powyżej jest niepotwierdzone na fizycznym DiLink.
 Testy JVM nie potwierdzają działania bibliotek JNI, mikrofonu ani dostępu do danych

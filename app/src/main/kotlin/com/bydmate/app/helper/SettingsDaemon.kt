@@ -104,6 +104,11 @@ private const val GLOBAL_SETTING_READ_MAX_BYTES = 256
  */
 internal fun readGlobalSetting(key: String): Int? {
     if (!globalSettingReadable(key)) return null
+    return readGlobalSettingUnchecked(key)
+}
+
+/** The read without the whitelist: for daemon code only (Wi-Fi keep-alive reads `wifi_on`), never behind a TX. */
+internal fun readGlobalSettingUnchecked(key: String): Int? {
     val out = runCatching {
         shExecBounded("settings get global \"\$1\"", GLOBAL_SETTING_READ_TIMEOUT_MS, GLOBAL_SETTING_READ_MAX_BYTES, key)
     }.getOrElse { return null }

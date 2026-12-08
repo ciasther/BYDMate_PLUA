@@ -744,6 +744,27 @@ object HelperBinderProtocol {
      */
     val TX_OFF_WIPER_ARM: Int = IBinder.FIRST_CALL_TRANSACTION + 74  // 75
 
+    /**
+     * Arms or disarms the Wi-Fi keep-alive after the power-off (see helper/offreport/OffWifiKeepAlive;
+     * experimental): the daemon then holds a wakelock and turns Wi-Fi on every minute until the car
+     * is on again, the limit ends, or the 12 V reading stays under the threshold. The only command
+     * it runs is the fixed `svc wifi enable`.
+     *
+     * Request: [int enabled (1/0), int limitMinutes (0 = none, else 30/60/120/240/480/1440), int minVoltageMilli (clamped 11500..12600)]
+     * Reply:   [int status (0 = ok, -1 = refused or failed)]
+     * An old daemon without this handler makes transact return false → the client returns false.
+     */
+    val TX_OFF_WIFI_ARM: Int = IBinder.FIRST_CALL_TRANSACTION + 75  // 76
+
+    /**
+     * State of the Wi-Fi keep-alive.
+     *
+     * Reply: [int status (0 = ok, -1 = failed), then int active, int remainingMin (-1 = no limit),
+     *         int lastVoltageMilli (0 = none), String lastStop]
+     * An old daemon makes transact return false → the client returns null.
+     */
+    val TX_OFF_WIFI_STATUS: Int = IBinder.FIRST_CALL_TRANSACTION + 76  // 77
+
     const val COVER_OP_CLEAR = 0
     const val COVER_OP_SET = 1
     const val COVER_OP_REASSERT = 2

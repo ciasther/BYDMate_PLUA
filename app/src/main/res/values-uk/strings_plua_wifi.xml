@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_off_wifi_title">Wi-Fi після вимкнення авто</string>
+    <string name="settings_off_wifi_desc">Експериментально, не підтверджено в авто. Вимкнеться саме при напрузі 12 В нижче 11,8 В.</string>
+    <string name="settings_off_wifi_limit_title">Ліміт часу</string>
+    <string name="settings_off_wifi_limit_none">Без ліміту</string>
+    <string name="settings_off_wifi_limit_hours">%1$d год</string>
+    <string name="settings_off_wifi_limit_minutes">%1$d хв</string>
+    <string name="settings_off_wifi_status_idle">Не активно</string>
+    <string name="settings_off_wifi_status_active_nolimit">Активно, без ліміту</string>
+    <string name="settings_off_wifi_status_active_limit">Активно, залишилось %1$d хв</string>
+    <string name="settings_off_wifi_status_voltage">12 В: %1$.2f</string>
+    <string name="settings_off_wifi_last_stop">Остання зупинка: %1$s</string>
+    <string name="settings_off_wifi_stop_power_on">авто увімкнено</string>
+    <string name="settings_off_wifi_stop_limit">ліміт часу</string>
+    <string name="settings_off_wifi_stop_low_voltage">низька напруга 12 В</string>
+    <string name="settings_off_wifi_stop_disarmed">вимкнено</string>
+</resources>

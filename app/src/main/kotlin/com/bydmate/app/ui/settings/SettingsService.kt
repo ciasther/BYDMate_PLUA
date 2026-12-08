@@ -393,6 +393,7 @@ internal fun ServiceSection(
             cloudStatus?.let { SettingHint(text = it) }
         }
     }
+    OffWifiKeepAliveCard()
     val dialogVerdict = adbVerdict
     if (openAdbVerdict != null && dialogVerdict != null && dialogVerdict != AdbVerdict.OK) {
         AdbVerdictDialog(

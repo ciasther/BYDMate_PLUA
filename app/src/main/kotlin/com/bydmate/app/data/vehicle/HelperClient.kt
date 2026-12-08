@@ -23,6 +23,8 @@ import com.bydmate.app.helper.dtc.readDtcScanStatus
 import com.bydmate.app.helper.dtc.readFirmwareStatus
 import com.bydmate.app.helper.dtc.readTpmsStatus
 import com.bydmate.app.helper.offreport.OffReportStatus
+import com.bydmate.app.helper.offreport.OffWifiStatus
+import com.bydmate.app.helper.offreport.readOffWifiStatus
 import com.bydmate.app.helper.offreport.readOffReportStatus
 import com.bydmate.app.helper.offreport.writeOffReportArm
 import com.bydmate.app.helper.push.FID_REC_NO_ERROR
@@ -724,6 +726,15 @@ interface HelperClient {
      * know the verb.
      */
     suspend fun offWiperArm(armed: Boolean): Boolean = false
+
+    /**
+     * Arms or disarms the Wi-Fi keep-alive after the power-off (TX_OFF_WIFI_ARM). False when the
+     * daemon is unreachable, too old to know the verb, or refuses [limitMinutes].
+     */
+    suspend fun offWifiArm(enabled: Boolean, limitMinutes: Int, minVoltageMilli: Int): Boolean = false
+
+    /** State of the Wi-Fi keep-alive (TX_OFF_WIFI_STATUS); null when there is no answer. */
+    suspend fun offWifiStatus(): OffWifiStatus? = null
 
     /**
      * BYDAutoInstrumentDevice.sendAutoNaviStatus([status]) inside the daemon (TX_HUD_NAVI_STATUS);
@@ -1541,6 +1552,22 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
             },
         ) { reply -> reply.dataAvail() >= 4 && reply.readInt() == 0 } ?: false
     }
+
+    override suspend fun offWifiArm(enabled: Boolean, limitMinutes: Int, minVoltageMilli: Int): Boolean =
+        transactParsed(
+            HelperBinderProtocol.TX_OFF_WIFI_ARM,
+            { p ->
+                p.writeInt(if (enabled) 1 else 0)
+                p.writeInt(limitMinutes)
+                p.writeInt(minVoltageMilli)
+            },
+        ) { reply -> reply.dataAvail() >= 4 && reply.readInt() == 0 } ?: false
+
+    override suspend fun offWifiStatus(): OffWifiStatus? =
+        transactParsed(HelperBinderProtocol.TX_OFF_WIFI_STATUS, { }) { reply ->
+            if (reply.dataAvail() < 4 || reply.readInt() != 0) return@transactParsed null
+            readOffWifiStatus(reply)
+        }
 
     override suspend fun hudNaviStatus(status: Int): HudNaviReply? {
         val reply = transact(HelperBinderProtocol.TX_HUD_NAVI_STATUS) { it.writeInt(status) }
