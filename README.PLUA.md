@@ -59,8 +59,8 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 - Bufor początku mowy: 400 ms na wszystkich jednostkach (`SPEECH_PRE_ROLL_MS`).
 - UK: rosyjskie litery z rozpoznawania są składane: ы→и, э→е, ъ usuwane. Zapis łaciński ukraińskiej mowy nie jest
   transliterowany (znane ograniczenie).
-- Wypełniacze są pomijane (`VoiceLangPack.kt`, pełne listy: `PL_SINGLE_FILLERS`, `PL_FILLER_SEQUENCES`, `UK_SINGLE_FILLERS`, `UK_FILLER_SEQUENCES`). PL pojedyncze, np. „proszę, poproszę, dziękuję, hej, powiedz, możesz, no, to, weź, teraz, już, szybko, cześć, dzięki, kurde, oj, zaraz, ten / te / tego”; sekwencje, np. „czy możesz (mi), mógłbyś mi, proszę cię, bądź tak miły, jeśli możesz, powiedz mi, poproszę o, da się, na chwilę, od razu, po prostu” oraz powody na końcu zdania: „bo zimno, bo wieje, bo pada, bo gorąco, bo duszno, bo śmierdzi, bo ciemno”. UK pojedyncze, np. „дякую, скажи, прошу, можеш, ну, слухай, добре, вже, швидко, привіт, блін, ой, просто, цей / це / цього”; sekwencje, np. „чи можеш (мені), чи міг би ти, прошу тебе, якщо можеш, будь ласка, скажи мені, на хвилинку” oraz powody: „бо холодно, бо дує, бо жарко, бо душно, бо смердить, бо темно”. „mi” (PL) i „мені” (UK) poza sekwencjami nie są pomijane.
-- Komendy złożone: PL „i / oraz / a także / a potem / i potem / potem / następnie”, UK „і / та / а також / а потім / і потім / потім”.
+- Wypełniacze są pomijane (`VoiceLangPack.kt`, pełne listy: `PL_SINGLE_FILLERS`, `PL_FILLER_SEQUENCES`, `UK_SINGLE_FILLERS`, `UK_FILLER_SEQUENCES`). PL pojedyncze, np. „proszę, poproszę, dziękuję, hej, powiedz, możesz, no, to, weź, teraz, już, szybko, cześć, dzięki, kurde, oj, zaraz, więc, spróbuj, umiesz, potrafisz, ten / te / tego”; sekwencje, np. „czy możesz (mi), mógłbyś mi, proszę cię, bądź tak miły, jeśli możesz, powiedz mi, poproszę o, da się, na chwilę, od razu, po prostu, czy dasz radę, czy umiesz” oraz powody „bo…”: „bo zimno, bo mi zimno, bo wieje, bo pada, bo słońce razi, bo gorąco, bo duszno, bo śmierdzi, bo ciemno, bo za głośno, bo marznę, bo ciągnie”. UK pojedyncze, np. „дякую, скажи, прошу, можеш, ну, слухай, добре, вже, швидко, привіт, блін, ой, просто, спробуй, вмієш, зможеш, цей / це / цього”; sekwencje, np. „чи можеш (мені), чи міг би ти, прошу тебе, якщо можеш, будь ласка, скажи мені, на хвилинку, чи зможеш, чи вмієш” oraz powody „бо…”: „бо холодно, бо мені холодно, бо дує, бо сонце сліпить, бо жарко, бо душно, бо смердить, бо темно, бо занадто голосно, бо мерзну, бо протяг”. „mi” (PL) i „мені” (UK) poza sekwencjami nie są pomijane.
+- Komendy złożone: PL „i / oraz / a także / a potem / i potem / potem / następnie”, UK „і / й / та / а також / а потім / і потім / потім / а тоді / а пізніше”.
 - „zimniej” / „холодніше” (i „cieplej” / „тепліше”) zmienia temperaturę klimatyzacji o 1 stopień.
 - Kontekst (`voice/VoiceContext.kt`), ważny 30 s: „jeszcze” („ще”, „jeszcze raz”, „bardziej”) powtarza
   ostatni krok temperatury albo głośności. Nigdy nie powtarza komendy otwierającej lub odblokowującej.
@@ -97,11 +97,11 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 - Pomiar (głos syntetyczny, cisza, komputer x86, nie auto): Whisper Base 8/24 polskich zdań bezbłędnie,
   Parakeet 23/24 PL i 10/14 UK. Pamięć i szybkość na DiLink: niezmierzone, wymaga testu w aucie.
   Nierozpoznana fraza daje „Nie rozumiem”.
-- Słownik komend w pamięci (pomiar na JVM, nie w aucie): PL 37 MB, UK 41 MB. Ładuje się tylko język z ustawień;
+- Słownik komend w pamięci (pomiar na JVM, nie w aucie): PL 37 MB, UK 41 MB (stan przy 236 719 / 264 067 kluczy; obecnie PL 244 639, UK 272 010 kluczy, MB nie zmierzono ponownie). Ładuje się tylko język z ustawień;
   drugi dociąga się przy pierwszej wypowiedzi w tym języku.
-- Korpus naturalnej mowy (test `NaturalSpeechCorpusPlUkTest`, sam tekst, bez mikrofonu): PL 493 wypowiedzi,
-  UK 455. Wymagane (PL 416, UK 384) muszą dać dokładnie oczekiwaną komendę, np. „otwórz mi okno”,
-  „okno w dół”, „zamknij okno bo zimno”, „zamknij okna a potem włącz klimę”. Zakazane (PL 73, UK 67: negacje, literówki przy zamkach, liczby poza zakresem, same łączniki)
+- Korpus naturalnej mowy (test `NaturalSpeechCorpusPlUkTest`, sam tekst, bez mikrofonu): PL 649 wypowiedzi,
+  UK 612. Wymagane (PL 552, UK 523) muszą dać dokładnie oczekiwaną komendę, np. „otwórz mi okno”,
+  „okno w dół”, „zamknij okno bo zimno”, „zamknij okna a potem włącz klimę”. Zakazane (PL 93, UK 85: negacje, literówki przy zamkach, liczby poza zakresem, same łączniki)
   muszą zostać odrzucone. Aspiracyjne (PL 4, UK 4) nie są wymagane. Zwroty niejednoznaczne („ustaw dwadzieścia dwa”, „podkręć klimę”) celowo nie są komendą.
 - Przycisk „Otwórz wybór języka” (Ustawienia, sekcja „System samochodu”) otwiera fabryczne okno BYD
   z listą języków. Tylko oprogramowanie UI7. Aplikacja sama języka auta nie zmienia.
