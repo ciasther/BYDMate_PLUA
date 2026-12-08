@@ -2,12 +2,12 @@
 <resources>
     <string name="ovl_listening">Listening</string>
     <string name="ovl_listening_hint">Say a command</string>
-    <string name="ovl_no_speech">Didn't hear you</string>
+    <string name="ovl_no_speech">Didn\'t hear you</string>
     <string name="ovl_no_speech_hint">Repeat the command</string>
     <string name="ovl_recognizing">Recognizing</string>
     <string name="ovl_working">Working on it</string>
     <string name="ovl_done">Done</string>
-    <string name="ovl_not_understood">Didn't understand</string>
+    <string name="ovl_not_understood">Didn\'t understand</string>
     <string name="ovl_failed">Failed</string>
     <string name="ovl_answer">Answer</string>
 </resources>
