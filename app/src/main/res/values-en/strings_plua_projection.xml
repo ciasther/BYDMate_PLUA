@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_projection_section_header">Phone projection (DiPlay, CarPlay)</string>
+    <string name="plua_projection_compat_label">Phone projection compatibility</string>
+    <string name="plua_projection_compat_description">During a call or phone projection the assistant does not listen, does not open the microphone and shows no windows. Automation speech is skipped during a call. The widget hides over the projection app.</string>
+    <string name="plua_projection_yield_key_label">Hand the voice key to projection</string>
+    <string name="plua_projection_yield_key_description">Over the projection app the steering-wheel voice key does not start the assistant and reaches DiPlay or CarPlay. When off, the key is swallowed and does nothing.</string>
+    <string name="plua_projection_apps_label">Extra projection apps</string>
+    <string name="plua_projection_apps_description">Built in: com.shihab.diplay, com.byd.carplay.ui. Add others here.</string>
+    <string name="plua_projection_unverified_hint">Operation with DiPlay has not been verified on a car.</string>
+    <string name="dispatch_voice_phone_call">a call is in progress, action skipped</string>
+</resources>

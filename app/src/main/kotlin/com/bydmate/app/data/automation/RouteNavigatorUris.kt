@@ -30,9 +30,13 @@ object RouteNavigatorUris {
     /** Fourth settings value (#305): Waze, `waze://` with the latitude first. */
     const val WAZE = "waze"
 
+    /** Google Maps: `google.navigation:` with the package pinned. */
+    const val GMAPS = "gmaps"
+
     const val YANDEX_PACKAGE = "ru.yandex.yandexnavi"
     const val DGIS_PACKAGE = "ru.dublgis.dgismobile"
     const val WAZE_PACKAGE = "com.waze"
+    const val GMAPS_PACKAGE = "com.google.android.apps.maps"
 
     /** Log/diagnostic names of the three deep links. */
     const val MODE_SEARCH = "search"
@@ -44,12 +48,14 @@ object RouteNavigatorUris {
         DGIS -> DGIS
         MAPS -> MAPS
         WAZE -> WAZE
+        GMAPS -> GMAPS
         else -> YANDEX
     }
 
     fun packageOf(navigator: String): String = when (normalize(navigator)) {
         DGIS -> DGIS_PACKAGE
         WAZE -> WAZE_PACKAGE
+        GMAPS -> GMAPS_PACKAGE
         else -> YANDEX_PACKAGE
     }
 
@@ -60,14 +66,15 @@ object RouteNavigatorUris {
      */
     fun launchPackages(chosen: String?): List<String> = when (chosen) {
         MAPS -> NavPackages.YANDEX_MAPS.toList()
-        DGIS, WAZE -> listOf(packageOf(chosen))
+        DGIS, WAZE, GMAPS -> listOf(packageOf(chosen))
         else -> emptyList()
     } + YANDEX_PACKAGE
 
-    /** Free-text search on the map ("найди кафе"). */
-    fun search(navigator: String, query: String): String = when (normalize(navigator)) {
+    /** Free-text search on the map ("найди кафе"). [go]: Waze starts the route to the first hit. */
+    fun search(navigator: String, query: String, go: Boolean = false): String = when (normalize(navigator)) {
         DGIS -> "dgis://2gis.ru/search/${Uri.encode(query)}"
-        WAZE -> "waze://?q=${Uri.encode(query)}"
+        WAZE -> "waze://?q=${Uri.encode(query)}" + if (go) "&navigate=yes" else ""
+        GMAPS -> "google.navigation:q=${Uri.encode(query)}"
         else -> "yandexnavi://map_search?text=${Uri.encode(query)}"
     }
 
@@ -75,6 +82,7 @@ object RouteNavigatorUris {
     fun showPoint(navigator: String, lat: Double, lon: Double, label: String?): String = when (normalize(navigator)) {
         DGIS -> "dgis://2gis.ru/geo/$lon,$lat"
         WAZE -> "waze://?ll=$lat,$lon"
+        GMAPS -> "geo:$lat,$lon?q=$lat,$lon"
         else -> buildString {
             append("yandexnavi://show_point_on_map?lat=$lat&lon=$lon&zoom=14")
             if (label != null) append("&desc=${Uri.encode(label)}")
@@ -85,6 +93,7 @@ object RouteNavigatorUris {
     fun route(navigator: String, lat: Double, lon: Double): String = when (normalize(navigator)) {
         DGIS -> "dgis://2gis.ru/routeSearch/rsType/car/to/$lon,$lat"
         WAZE -> "waze://?ll=$lat,$lon&navigate=yes"
+        GMAPS -> "google.navigation:q=$lat,$lon"
         else -> "yandexnavi://build_route_on_map?lat_to=$lat&lon_to=$lon"
     }
 

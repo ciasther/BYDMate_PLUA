@@ -3,9 +3,21 @@ package com.bydmate.app.voice.online
 import com.bydmate.app.voice.TtsGender
 import com.bydmate.app.voice.VoiceLanguage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TtsSourcePolicyTest {
+    @Test fun plAndUkNeverUseOnlineSourcesEvenWithLegacyPreferences() {
+        for (language in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            for (gender in TtsGender.entries) {
+                for (source in listOf("gemini", "seed", "minimax", "unknown", TtsRouter.OFFLINE)) {
+                    assertEquals(TtsRouter.OFFLINE, effectiveTtsSource(source, gender, language))
+                }
+            }
+        }
+    }
+
 
     @Test
     fun `seed falls back to gemini when no seed voice of that gender speaks the language`() {
@@ -33,8 +45,12 @@ class TtsSourcePolicyTest {
     }
 
     @Test
-    fun `gemini stays gemini for every language`() {
-        VoiceLanguage.entries.forEach { lang ->
+    fun `gemini stays gemini for every cloud-capable language`() {
+        val cloudLanguages = VoiceLanguage.entries.filterNot { it.localOnly }
+        assertTrue(cloudLanguages.isNotEmpty())
+        assertFalse(VoiceLanguage.PL in cloudLanguages)
+        assertFalse(VoiceLanguage.UK in cloudLanguages)
+        cloudLanguages.forEach { lang ->
             assertEquals(
                 OnlineVoiceCatalog.GEMINI,
                 effectiveTtsSource(OnlineVoiceCatalog.GEMINI, TtsGender.MALE, lang),

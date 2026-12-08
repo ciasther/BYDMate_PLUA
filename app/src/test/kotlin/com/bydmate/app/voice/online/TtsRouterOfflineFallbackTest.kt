@@ -2,6 +2,7 @@ package com.bydmate.app.voice.online
 
 import com.bydmate.app.voice.TtsEngine
 import com.bydmate.app.voice.TtsGender
+import com.bydmate.app.voice.VoiceLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +30,8 @@ class TtsRouterOfflineFallbackTest {
     private class FakeTtsEngine(private val ready: Boolean = true) : TtsEngine {
         val speakCalls: MutableList<String> = Collections.synchronizedList(mutableListOf())
         val playPcmCalls: MutableList<Pair<FloatArray, Int>> = Collections.synchronizedList(mutableListOf())
+        val speakLanguages: MutableList<VoiceLanguage?> = Collections.synchronizedList(mutableListOf())
+        val queueLanguages: MutableList<VoiceLanguage?> = Collections.synchronizedList(mutableListOf())
         val queueEnqueued: MutableList<String> = Collections.synchronizedList(mutableListOf())
         @Volatile var queueFinished = false
         @Volatile var stopCalls = 0
@@ -38,8 +41,9 @@ class TtsRouterOfflineFallbackTest {
         @Volatile var offlineQueuePlayed = false
 
         override fun isReady() = ready
-        override fun speak(text: String): Boolean {
+        override fun speak(text: String, language: VoiceLanguage?): Boolean {
             speakCalls += text
+            speakLanguages += language
             return true
         }
         override fun stop() { stopCalls++ }
@@ -60,7 +64,11 @@ class TtsRouterOfflineFallbackTest {
             return wrote && streamPlayable
         }
         override fun startQueue(): TtsEngine.SpeechQueue = object : TtsEngine.SpeechQueue {
-            override fun enqueue(text: String): Boolean { queueEnqueued += text; return true }
+            override fun enqueue(text: String, language: VoiceLanguage?): Boolean {
+                queueEnqueued += text
+                queueLanguages += language
+                return true
+            }
             override fun finish() { queueFinished = true }
             override suspend fun awaitPlayed() {
                 delay(150)
@@ -163,6 +171,47 @@ class TtsRouterOfflineFallbackTest {
         assertEquals("gemini", failures[0].backendId)
         assertSame(backend.error, failures[0].cause)
         assertTrue(failures[0].spokenOffline)
+    }
+
+    @Test
+    fun `speak with a failing online backend is spoken offline in the reply language`() {
+        val delegate = FakeTtsEngine()
+        val scope = testScope()
+        assertTrue(router(delegate, ThrowingBackend(), scope).speak("Готово", VoiceLanguage.UK))
+        awaitIdle(scope)
+        assertEquals(listOf("Готово"), delegate.speakCalls.toList())
+        assertEquals(listOf<VoiceLanguage?>(VoiceLanguage.UK), delegate.speakLanguages.toList())
+    }
+
+    @Test
+    fun `queue after an online failure speaks every sentence offline in its own language`() {
+        val delegate = FakeTtsEngine()
+        val scope = testScope()
+        val queue = router(delegate, ThrowingBackend(), scope).startQueue()!!
+        queue.enqueue("jeden", VoiceLanguage.PL)
+        queue.enqueue("два", VoiceLanguage.UK)
+        queue.enqueue("three", null)
+        queue.finish()
+        runBlocking { withTimeout(10_000) { queue.awaitPlayed() } }
+        assertEquals(listOf("jeden", "два", "three"), delegate.queueEnqueued.toList())
+        assertEquals(
+            listOf<VoiceLanguage?>(VoiceLanguage.PL, VoiceLanguage.UK, null),
+            delegate.queueLanguages.toList(),
+        )
+    }
+
+    @Test
+    fun `a sentence played online does not shift the languages of the offline ones after it`() {
+        val delegate = FakeTtsEngine()
+        val scope = testScope()
+        val queue = router(delegate, FlakyBackend(), scope).startQueue()!!
+        queue.enqueue("one", VoiceLanguage.UK)
+        queue.enqueue("two", VoiceLanguage.PL)
+        queue.enqueue("three", VoiceLanguage.UK)
+        queue.finish()
+        runBlocking { withTimeout(10_000) { queue.awaitPlayed() } }
+        assertEquals(listOf("two", "three"), delegate.queueEnqueued.toList())
+        assertEquals(listOf<VoiceLanguage?>(VoiceLanguage.PL, VoiceLanguage.UK), delegate.queueLanguages.toList())
     }
 
     // C

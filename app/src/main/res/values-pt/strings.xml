@@ -2536,4 +2536,5 @@
     <string name="settings_preset_warn_voice_lang_agent">O idioma do assistente «%1$s» irá alterar o modo do agente de voz</string>
     <string name="settings_preset_warn_voice_lang_voice">O idioma do assistente «%1$s» irá escolher uma voz adequada</string>
     <string name="settings_preset_warn_unknown_keys">Parâmetros desconhecidos ignorados: %1$d (possivelmente de outra versão da app)</string>
+    <string name="setup_asr_desc_parakeet">Reconhecimento de fala local em polaco e ucraniano. Um único modelo NVIDIA Parakeet para ambos os idiomas, download de cerca de 490 MB. Funciona sem internet depois de descarregado.</string>
 </resources>

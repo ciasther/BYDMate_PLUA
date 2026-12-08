@@ -15,12 +15,27 @@ sealed interface ParseResult {
     data class Ask(val question: VehicleQuestion) : ParseResult
     /** Yandex Music's personal mix, started like the agent's play_music with no query. */
     data object Music : ParseResult
+    /** A transport key for the playing media: [key] is play, pause, toggle, next or prev. */
+    data class Media(val key: String) : ParseResult
+    /** PL/UK free text after a known prefix ([VoiceTailCommands]): a map search; [go] starts the route
+     *  to its first hit where the navigator can ("jedź do ..."), "find on the map" only shows it. */
+    data class NavigateSearch(val query: String, val go: Boolean) : ParseResult
+    /** [app]: the music app named in the phrase, null for the one chosen in settings. */
+    data class PlayMusic(val query: String, val app: String? = null) : ParseResult
+    data class YouTube(val query: String) : ParseResult
     /** A route to the driver's Home or Work ([shortcut] "home" / "work"), as the agent routes «домой». */
     data class Navigate(val shortcut: String, val go: Boolean = true) : ParseResult
     /** The navigator chosen for routes, launched like the agent's launch_app for «навигатор». */
     data object OpenNavigator : ParseResult
+    /** An ambiguous phrase ("lewa szyba"): the driver is asked which of [options] is meant; not a command.
+     *  [approx]: it came from a near miss, not from an exact phrase. */
+    data class Choice(val options: List<ChoiceOption>, val approx: Boolean = false) : ParseResult
     data object Unrecognized : ParseResult
 }
+
+/** One answer to a [ParseResult.Choice]: [labels] name it (the first is spoken in the question, any is
+ *  accepted as the answer); [commands] run when it is chosen. */
+data class ChoiceOption(val labels: List<String>, val commands: List<String>)
 
 /**
  * Offline voice commands for languages with a built-in dictionary ([VoiceLangPack]). A phrase
@@ -71,9 +86,17 @@ object NluParser {
         Log.i(TAG, "self-test: ${pack.selfTestPhrase} -> $summary")
     }
 
-    fun parse(text: String, language: VoiceLanguage = VoiceLanguage.RU): ParseResult {
+    /** [fuzzy]: PL/UK only, a phrase the dictionary does not know exactly may still run when it is a
+     *  near miss of a safe command ([VoiceDictionary.near]), or starts with a near miss of a navigation verb. */
+    fun parse(text: String, language: VoiceLanguage = VoiceLanguage.RU, fuzzy: Boolean = false): ParseResult {
         val pack = VoiceLangPack.of(language) ?: return ParseResult.Unrecognized
-        return parse(text, dictionaries.getValue(pack).value, pack)
+        return parse(text, dictionaries.getValue(pack).value, pack, fuzzy && language.localOnly)
+    }
+
+    /** PL/UK only: the dictionary phrase to ask "did you mean" about for [text], or null. */
+    internal fun suggest(text: String, language: VoiceLanguage): Near.Ask? {
+        val pack = VoiceLangPack.of(language)?.takeIf { language.localOnly } ?: return null
+        return dictionaries.getValue(pack).value?.near(pack.words(text), pack) as? Near.Ask
     }
 
     /** [dict] is the loaded dictionary or null, exposed here so a failed load can be exercised
@@ -82,6 +105,7 @@ object NluParser {
         text: String,
         dict: VoiceDictionary?,
         pack: VoiceLangPack = VoiceLangPack.RU,
+        fuzzy: Boolean = false,
     ): ParseResult {
         if (dict == null) {
             // Logged per call on purpose: the load itself may have happened before a log
@@ -91,7 +115,12 @@ object NluParser {
         }
         val words = pack.words(text)
         if (words.isEmpty()) return ParseResult.Unrecognized
-        val result = dict.match(words) ?: compound(words, dict, pack) ?: ParseResult.Unrecognized
+        val tokens = pack.tokens(text)
+        val result = dict.match(words) ?: compound(words, dict, pack)
+            ?: VoiceTailCommands.parse(tokens, pack, dict.vocabulary)
+            ?: (if (fuzzy) (dict.near(words, pack) as? Near.Run)?.result else null)
+            ?: (if (fuzzy) VoiceTailCommands.parse(tokens, pack, dict.vocabulary, approx = true) else null)
+            ?: ParseResult.Unrecognized
         if (result is ParseResult.Unrecognized) Log.i(TAG, "no match: words=${words.joinToString(" ").take(80)}")
         return result
     }

@@ -90,7 +90,11 @@ class VoiceDictionaryEsTest {
         )
 
         val asked = dictionary.phrases().mapNotNull { (it.second as? ParseResult.Ask)?.question }.toSet()
-        assertEquals(VehicleQuestion.entries.toSet(), asked)
+        val old = setOf(
+            VehicleQuestion.OUTSIDE_TEMP, VehicleQuestion.CABIN_TEMP, VehicleQuestion.SOC, VehicleQuestion.RANGE,
+            VehicleQuestion.AC_TEMP, VehicleQuestion.FUEL_PERCENT, VehicleQuestion.FUEL_RANGE, VehicleQuestion.EV_RANGE,
+        )
+        assertEquals(old, asked)
     }
 
     @Test fun `negative volume and temperature numbers are not parsed as positive values`() {

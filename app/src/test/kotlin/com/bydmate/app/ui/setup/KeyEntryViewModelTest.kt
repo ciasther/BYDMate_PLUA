@@ -46,7 +46,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -142,15 +141,16 @@ class KeyEntryViewModelTest {
         assertTrue("Condition was not met within ${timeoutMs}ms", condition())
     }
 
-    private fun assertConnectionRefused(url: String) {
+    // The session's ServerSocket closes on another thread, so the refusal is awaited.
+    private fun TestScope.assertConnectionRefused(url: String) {
         val httpUrl = url.toHttpUrl()
-        try {
-            Socket().use { socket ->
-                socket.connect(InetSocketAddress(httpUrl.host, httpUrl.port), 500)
+        pollUntil {
+            try {
+                Socket().use { it.connect(InetSocketAddress(httpUrl.host, httpUrl.port), 500) }
+                false
+            } catch (_: IOException) {
+                true
             }
-            fail("Expected connection to ${httpUrl.host}:${httpUrl.port} to be refused")
-        } catch (_: IOException) {
-            // Expected once the session's ServerSocket is closed.
         }
     }
 

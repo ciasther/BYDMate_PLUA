@@ -64,7 +64,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.data.autoservice.AdbRestoreManager
 import com.bydmate.app.ui.components.AdbEnableSteps
+import com.bydmate.app.data.settings.RegionalPreset
 import com.bydmate.app.ui.settings.CurrencyPicker
+import com.bydmate.app.ui.settings.carLanguageDialogAvailable
+import com.bydmate.app.ui.settings.openCarLanguageDialog
 import com.bydmate.app.ui.theme.*
 import com.bydmate.app.util.APP_LANGUAGES
 
@@ -130,15 +133,42 @@ private fun LanguageStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
             }
         }
 
+        if (RegionalPreset.forLanguage(state.language) != null) RegionSection(state, viewModel)
+
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
-            onClick = { viewModel.nextStep() },
+            onClick = { viewModel.moveStep(1) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
         ) {
             Text(stringResource(R.string.welcome_next_button), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun RegionSection(state: WelcomeUiState, viewModel: WelcomeViewModel) {
+    val context = LocalContext.current
+    val carLanguageAvailable = remember { carLanguageDialogAvailable(context) }
+    val unavailableToast = stringResource(R.string.settings_car_language_unavailable)
+    SectionCard(stringResource(R.string.plua_region_title)) {
+        Text(stringResource(R.string.plua_region_desc), color = TextMuted, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { viewModel.applyRegionalPreset() }, enabled = !state.regionApplied) {
+                Text(stringResource(R.string.plua_region_button))
+            }
+            if (carLanguageAvailable) {
+                OutlinedButton(onClick = {
+                    if (!openCarLanguageDialog(context)) {
+                        Toast.makeText(context, unavailableToast, Toast.LENGTH_LONG).show()
+                    }
+                }) { Text(stringResource(R.string.settings_car_language_button)) }
+            }
+        }
+        if (state.regionApplied) {
+            Text(stringResource(R.string.plua_region_applied), color = AccentGreen, fontSize = 12.sp)
         }
     }
 }
@@ -203,14 +233,14 @@ private fun TariffStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedButton(
-                    onClick = { viewModel.prevStep() },
+                    onClick = { viewModel.moveStep(-1) },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(stringResource(R.string.welcome_back_button), color = TextSecondary, fontSize = 14.sp)
                 }
                 Button(
-                    onClick = { viewModel.nextStep() },
+                    onClick = { viewModel.moveStep(1) },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
@@ -318,14 +348,14 @@ private fun AdbStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedButton(
-                    onClick = { viewModel.prevStep() },
+                    onClick = { viewModel.moveStep(-1) },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(stringResource(R.string.welcome_back_button), color = TextSecondary, fontSize = 14.sp)
                 }
                 Button(
-                    onClick = { viewModel.nextStep() },
+                    onClick = { viewModel.moveStep(1) },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
@@ -484,7 +514,7 @@ private fun AutoStartStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OutlinedButton(
-                        onClick = { viewModel.prevStep() },
+                        onClick = { viewModel.moveStep(-1) },
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier.heightIn(min = 48.dp),

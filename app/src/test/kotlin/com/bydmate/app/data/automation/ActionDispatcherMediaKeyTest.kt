@@ -315,6 +315,14 @@ class ActionDispatcherMediaKeyTest {
         assertEquals(R.string.automation_action_media_pause, ActionDispatcher.mediaKeyNameRes("pause"))
     }
 
+    @Test fun `mediaKeyNameRes knows next and previous and rejects unknown keys`() {
+        assertNotNull(ActionDispatcher.mediaKeyNameRes("next"))
+        assertNotNull(ActionDispatcher.mediaKeyNameRes("previous"))
+        assertEquals(null, ActionDispatcher.mediaKeyNameRes("prev"))
+        assertEquals(null, ActionDispatcher.mediaKeyNameRes("toggle"))
+        assertEquals(null, ActionDispatcher.mediaKeyNameRes(""))
+    }
+
     @Test fun `play_pause dispatches PAUSE 127 while playing and PLAY 126 while paused`() = runBlocking {
         dispatcher.activeMediaControllers = { listOf(session("a.paused", 2), session("b.playing", 3)) }
         assertTrue(dispatcher.dispatch(key("play_pause"), null).success)
@@ -324,5 +332,50 @@ class ActionDispatcherMediaKeyTest {
         dispatcher.activeMediaControllers = { listOf(session("a.paused", 2)) }
         assertTrue(dispatcher.dispatch(key("play_pause"), null).success)
         assertEquals(listOf("a.paused" to 126), sent)
+    }
+
+    @Test fun `next and previous are the track keys 87 and 88, nothing looser`() {
+        assertEquals(87, ActionDispatcher.mediaKeyCode("next"))
+        assertEquals(88, ActionDispatcher.mediaKeyCode("previous"))
+        for (bad in listOf("prev", "NEXT", "Next", " next", "skip", "", null)) assertNull("$bad", ActionDispatcher.mediaKeyCode(bad))
+    }
+
+    @Test fun `next and previous go to the playing session as NEXT 87 and PREVIOUS 88`() = runBlocking {
+        dispatcher.activeMediaControllers = { listOf(session("a.paused", 2), session("b.playing", 3)) }
+        assertTrue(dispatcher.dispatch(key("next"), null).success)
+        assertTrue(dispatcher.dispatch(key("previous"), null).success)
+        assertEquals(listOf("b.playing" to 87, "b.playing" to 88), sent)
+    }
+
+    @Test fun `next with no player fails with the no-session reason and sends nothing`() = runBlocking {
+        dispatcher.activeMediaControllers = { emptyList() }
+        val r = dispatcher.dispatch(key("next"), null)
+        assertFalse(r.success)
+        assertEquals("Нет запущенного плеера", r.reason)
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun `next never wakes an idle stock player`() = runBlocking {
+        dispatcher.activeMediaControllers = { listOf(session("com.byd.mediacenter", 1)) }
+        assertFalse(dispatcher.dispatch(key("previous"), null).success)
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun `a refused next is a failure naming the player`() = runBlocking {
+        dispatcher.activeMediaControllers = { listOf(session("a.player", 3)) }
+        dispatcher.sendMediaKey = { _, _ -> false }
+        val r = dispatcher.dispatch(key("next"), null)
+        assertFalse(r.success)
+        assertEquals("Плеер не принял команду: a.player", r.reason)
+    }
+
+    @Test fun `a track key does not disturb the paused-player memory of a later play`() = runBlocking {
+        val radio = session("radio.app", 3)
+        val stock = session("com.byd.mediacenter", 2)
+        dispatcher.activeMediaControllers = { listOf(stock, radio) }
+        assertTrue(dispatcher.dispatch(key("pause"), null).success)
+        assertTrue(dispatcher.dispatch(key("next"), null).success)
+        dispatcher.activeMediaControllers = { listOf(stock) }
+        assertFalse("the paused stock player must still be skipped", dispatcher.dispatch(key("play"), null).success)
     }
 }

@@ -39,21 +39,21 @@ class VoiceAutomationActionsAgentQueryTest {
     @After fun restoreLanguage() = lang("ru")
 
     // Factory duplicated from VoiceAutomationActionsSpeakTest — duplication in tests is fine.
+    private var phoneSession: PhoneSession? = null
+
     private fun makeActions(
-        ttsEnabled: Boolean = true,
-        voiceEnabled: Boolean = true,
         listening: Boolean = false,
-        speakOk: Boolean = true,
         ttsEngine: TtsEngine = mockk(relaxed = true) {
             every { speaking } returns MutableStateFlow(false)
-            every { speak(any()) } returns speakOk
+            every { speak(any()) } returns true
         },
         audioCapture: AudioCapture = mockk(relaxed = true),
         orchestrator: AgentOrchestrator = mockk(relaxed = true),
     ): Pair<VoiceAutomationActions, TtsEngine> {
         val gate = mockk<VoiceGate>()
-        every { gate.isEnabled() } returns voiceEnabled
-        every { gate.ttsEnabled() } returns ttsEnabled
+        every { gate.masterEnabled() } returns true
+        every { gate.phoneSession() } answers { phoneSession }
+        every { gate.ttsEnabled() } returns true
         val controller = mockk<VoiceController>()
         every { controller.listening } returns MutableStateFlow(listening)
         every { controller.sessionActive() } returns listening
@@ -127,6 +127,24 @@ class VoiceAutomationActionsAgentQueryTest {
         coVerify { orch.askDetached(match { it.length == VoiceAutomationActions.MAX_PROMPT_CHARS }) }
     }
 
+    @Test fun `a call in progress drops the query without calling the agent`() = runTest {
+        val orch = mockk<AgentOrchestrator>(relaxed = true)
+        val (actions, tts) = makeActions(orchestrator = orch).also { phoneSession = PhoneSession.CALL }
+        val r = actions.agentQuery("тест")
+        assertFalse(r.success)
+        assertEquals("идёт звонок, действие пропущено", r.reason)
+        coVerify(exactly = 0) { orch.askDetached(any()) }
+        verify(exactly = 0) { tts.speak(any()) }
+    }
+
+    @Test fun `a phone projection on screen still answers the query`() = runTest {
+        val orch = mockk<AgentOrchestrator>()
+        coEvery { orch.askDetached("тест") } returns AgentResult.Answer("Ок", emptyList())
+        val (actions, tts) = makeActions(orchestrator = orch).also { phoneSession = PhoneSession.PROJECTION }
+        assertTrue(actions.agentQuery("тест").success)
+        verify(exactly = 1) { tts.speak("Ок") }
+    }
+
     @Test fun `live voice session drops the query without calling the agent`() = runTest {
         val orch = mockk<AgentOrchestrator>(relaxed = true)
         val (actions, _) = makeActions(orchestrator = orch, listening = true)
@@ -152,7 +170,8 @@ class VoiceAutomationActionsAgentQueryTest {
             AgentResult.Answer("Ответ агента", emptyList())
         }
         val gate = mockk<VoiceGate>()
-        every { gate.isEnabled() } returns true
+        every { gate.masterEnabled() } returns true
+        every { gate.phoneSession() } returns null
         every { gate.ttsEnabled() } returns true
         val controller = mockk<VoiceController>()
         every { controller.listening } returns listeningFlow

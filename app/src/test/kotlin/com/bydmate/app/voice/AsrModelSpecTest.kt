@@ -1,7 +1,6 @@
 package com.bydmate.app.voice
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,7 +21,7 @@ class AsrModelSpecTest {
         assertNull(v3.archiveSha256)
         assertEquals(226, v3.sizeMb)
         assertEquals(226L * 1024 * 1024 * 22 / 10, v3.requiredFreeBytes)
-        assertFalse(v3.isCanary)
+        assertEquals(AsrModelKind.CTC, v3.kind)
 
         val v4 = AsrModelSpec.GIGAAM_V4_RU_EN
         assertEquals("gigaam-v4-ru-en", v4.id)
@@ -36,7 +35,7 @@ class AsrModelSpecTest {
         assertEquals("6191bd6a3f666b4cdeb449d7629b08875de0aaf40afd512426fc27a31b3d064e", v4.archiveSha256)
         assertEquals(153, v4.sizeMb)
         assertEquals(450L * 1024 * 1024, v4.requiredFreeBytes)
-        assertFalse(v4.isCanary)
+        assertEquals(AsrModelKind.CTC, v4.kind)
     }
 
     @Test
@@ -53,9 +52,9 @@ class AsrModelSpecTest {
         assertEquals("7a38ed8b13f014ad632b09ff8d22e0c6f1359dd046af9235d281dfae841b9ab9", canary.archiveSha256)
         assertEquals(147, canary.sizeMb)
         assertEquals(380L * 1024 * 1024, canary.requiredFreeBytes)
-        assertTrue(canary.isCanary)
+        assertEquals(AsrModelKind.CANARY, canary.kind)
         assertEquals(
-            listOf(AsrModelSpec.GIGAAM_V3_RU, AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.CANARY_ES),
+            listOf(AsrModelSpec.GIGAAM_V3_RU, AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.CANARY_ES, AsrModelSpec.PARAKEET_V3_PL_UK),
             AsrModelSpec.ALL,
         )
     }
@@ -65,10 +64,10 @@ class AsrModelSpecTest {
         assertEquals(AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.forLanguage(VoiceLanguage.RU))
         assertEquals(AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.forLanguage(VoiceLanguage.EN))
         assertEquals(AsrModelSpec.CANARY_ES, AsrModelSpec.forLanguage(VoiceLanguage.ES))
+        assertEquals(AsrModelSpec.PARAKEET_V3_PL_UK, AsrModelSpec.forLanguage(VoiceLanguage.PL))
+        assertEquals(AsrModelSpec.PARAKEET_V3_PL_UK, AsrModelSpec.forLanguage(VoiceLanguage.UK))
         listOf(
-            VoiceLanguage.PL,
             VoiceLanguage.RO,
-            VoiceLanguage.UK,
             VoiceLanguage.KK,
             VoiceLanguage.UZ,
             VoiceLanguage.AR,
@@ -77,5 +76,17 @@ class AsrModelSpecTest {
         ).forEach { lang ->
             assertNull(lang.name, AsrModelSpec.forLanguage(lang))
         }
+    }
+
+    @Test
+    fun `PARAKEET_V3_PL_UK is one pinned transducer shared by PL and UK`() {
+        val p = AsrModelSpec.PARAKEET_V3_PL_UK
+        assertEquals(AsrModelKind.TRANSDUCER, p.kind)
+        assertEquals(487_211_443L, p.archiveBytes)
+        assertEquals("1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9", p.archiveSha256)
+        assertEquals(p, AsrModelSpec.byId(p.id))
+        assertEquals(1, AsrModelSpec.ALL.count { it.kind == AsrModelKind.TRANSDUCER })
+        assertTrue(AsrModelSpec.ALL.none { it.id.startsWith("whisper") })
+        assertTrue(p.requiredFreeBytes > p.archiveBytes)
     }
 }

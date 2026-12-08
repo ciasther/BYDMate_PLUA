@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_region_title">Definições regionais: Polónia / Ucrânia</string>
+    <string name="plua_region_desc">Define: moeda PLN ou UAH, unidades km e bar, idioma do assistente de voz polaco ou ucraniano. Não altera o idioma do carro nem o fuso horário.</string>
+    <string name="plua_region_button">Aplicar definições regionais</string>
+    <string name="plua_region_applied">Aplicado: moeda, km, bar, idioma do assistente.</string>
+</resources>

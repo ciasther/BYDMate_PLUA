@@ -28,6 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -51,18 +52,19 @@ class GigaAmModelManagerTest {
     private fun makeArchive(entries: Map<String, String>): File {
         val f = tmp.newFile()
         BZip2CompressorOutputStream(f.outputStream()).use { bz ->
-            TarArchiveOutputStream(bz).use { tar ->
-                entries.forEach { (name, content) ->
-                    val bytes = content.toByteArray()
-                    val e = TarArchiveEntry(name)
-                    e.size = bytes.size.toLong()
-                    tar.putArchiveEntry(e)
-                    tar.write(bytes)
-                    tar.closeArchiveEntry()
-                }
-            }
+            TarArchiveOutputStream(bz).use { tar -> entries.forEach { (name, content) -> tar.putEntry(name, content) } }
         }
         return f
+    }
+
+    private fun TarArchiveOutputStream.putEntry(name: String, content: String) {
+        val bytes = content.toByteArray()
+        val isDir = name.endsWith("/")
+        val e = TarArchiveEntry(name)
+        if (!isDir) e.size = bytes.size.toLong()
+        putArchiveEntry(e)
+        if (!isDir) write(bytes)
+        closeArchiveEntry()
     }
 
     /** Routes MODEL_URL to the archive body and VAD_URL to the plain VAD body. */
@@ -589,6 +591,72 @@ class GigaAmModelManagerTest {
 
     // --- Round C: multi-spec ASR (v4 EN/RU) + archive SHA-256 + shared VAD ---
 
+    // --- unpack budget: total bytes written <= spec.requiredFreeBytes ---
+
+    private fun assertNothingLeft(filesDir: File, dir: String) {
+        assertFalse(File(filesDir, "asr/$dir").exists())
+        assertFalse(File(filesDir, "asr/.staging-$dir").exists())
+        assertFalse(File(filesDir, "$dir.tar.bz2").exists())
+    }
+
+    private fun budgetArchive(): File = makeArchive(mapOf(
+        "top/model.int8.onnx" to "m".repeat(200),
+        "top/tokens.txt" to "t".repeat(100),
+    ))
+
+    @Test
+    fun `unpacked bytes above the spec limit fail the download and leave no model, staging, archive or vad`() = runBlocking {
+        for (limit in listOf(299L, 50L, 0L)) {
+            val filesDir = tmp.newFolder("files_budget_over_$limit")
+            val spec = AsrModelSpec.GIGAAM_V3_RU.copy(requiredFreeBytes = limit)
+            val m = managerWith(filesDir, clientFor(budgetArchive(), "vad-bytes".toByteArray()), spec = spec)
+
+            val error = m.download { _, _ -> }.exceptionOrNull()
+
+            assertTrue("limit $limit: $error", error is IOException && error !is GigaAmModelManager.InsufficientStorageException)
+            assertFalse("limit $limit", m.isModelReady())
+            assertFalse("limit $limit", m.isReady())
+            assertNothingLeft(filesDir, "gigaam-v3-ru")
+            assertFalse("limit $limit", File(filesDir, "asr/silero_vad.onnx").exists())
+        }
+    }
+
+    @Test
+    fun `unpacked bytes exactly at the spec limit still publish the model`() = runBlocking {
+        val filesDir = tmp.newFolder("files_budget_exact")
+        val spec = AsrModelSpec.GIGAAM_V3_RU.copy(requiredFreeBytes = 300L)
+        val m = managerWith(filesDir, clientFor(budgetArchive(), "vad-bytes".toByteArray()), spec = spec)
+
+        assertTrue(m.download { _, _ -> }.isSuccess)
+
+        assertTrue(m.isReady())
+        assertEquals(200, File(m.modelPath()).length())
+        assertEquals(100, File(m.tokensPath()).length())
+        assertFalse(File(filesDir, "asr/.staging-gigaam-v3-ru").exists())
+    }
+
+    @Test
+    fun `only the files that are written count against the limit, skipped entries do not`() = runBlocking {
+        val required = setOf("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
+        val entries = parakeetEntries()
+        val written = entries.filterKeys { k -> required.any { k.endsWith("/$it") } }.values.sumOf { it.toByteArray().size }
+        assertTrue("the archive must hold skipped bytes too", entries.values.sumOf { it.toByteArray().size } > written)
+        val archive = makeArchive(entries)
+        for ((limit, ok) in listOf(written.toLong() to true, written - 1L to false)) {
+            val filesDir = tmp.newFolder("files_budget_parakeet_$limit")
+            val spec = AsrModelSpec.PARAKEET_V3_PL_UK.copy(
+                url = "https://example.test/parakeet.tar.bz2",
+                archiveSha256 = GigaAmModelManager.sha256(archive),
+                requiredFreeBytes = limit,
+            )
+            val m = managerWith(filesDir, clientFor(archive, "vad-bytes".toByteArray()), spec = spec)
+
+            assertEquals("limit $limit", ok, m.download { _, _ -> }.isSuccess)
+            assertEquals("limit $limit", ok, m.isModelReady())
+            if (!ok) assertNothingLeft(filesDir, "parakeet-tdt-v3")
+        }
+    }
+
     @Test
     fun `v4 spec downloads into gigaam-v4-ru-en without touching v3 dir`() = runBlocking {
         val filesDir = tmp.newFolder("files_v4_ok")
@@ -914,5 +982,111 @@ class GigaAmModelManagerTest {
         v3.delete()
         assertFalse(v3.hasFilesOnDisk())
         assertFalse(legacyStaging.exists())
+    }
+
+    // --- Parakeet transducer: one PL/UK model, whisper leftovers swept ---
+
+    private val parakeetTop = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
+
+    /** The upstream layout: model files plus README.md and test_wavs/, with directory entries. */
+    private fun parakeetEntries(without: String? = null): Map<String, String> = linkedMapOf(
+        "$parakeetTop/" to "",
+        "$parakeetTop/encoder.int8.onnx" to "enc",
+        "$parakeetTop/decoder.int8.onnx" to "dec",
+        "$parakeetTop/joiner.int8.onnx" to "join",
+        "$parakeetTop/tokens.txt" to "tok",
+        "$parakeetTop/README.md" to "readme",
+        "$parakeetTop/test_wavs/" to "",
+        "$parakeetTop/test_wavs/0.wav" to "wav0",
+        "$parakeetTop/test_wavs/1.wav" to "wav1",
+    ).filterKeys { without == null || !it.endsWith("/$without") }
+
+    private fun parakeetManager(filesDir: File, archive: File, sha: String? = null): GigaAmModelManager {
+        val spec = AsrModelSpec.PARAKEET_V3_PL_UK.copy(
+            url = "https://example.test/parakeet.tar.bz2",
+            archiveSha256 = sha ?: GigaAmModelManager.sha256(archive),
+        )
+        return managerWith(filesDir, clientFor(archive, "vad-bytes".toByteArray()), spec = spec)
+    }
+
+    @Test
+    fun `parakeet download unpacks only the four model files and sweeps whisper dirs`() = runBlocking {
+        val filesDir = tmp.newFolder("files_parakeet_ok")
+        val oldDirs = listOf("whisper-base-pl", "whisper-base-uk", ".staging-whisper-base-pl", ".staging-whisper-base-uk")
+            .map { File(filesDir, "asr/$it").apply { mkdirs() }.also { d -> File(d, "base-tokens.txt").writeText("x") } }
+        val m = parakeetManager(filesDir, makeArchive(parakeetEntries()))
+
+        assertTrue(m.download { _, _ -> }.isSuccess)
+
+        val dir = File(filesDir, "asr/parakeet-tdt-v3")
+        assertEquals(setOf("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"),
+            dir.listFiles { f -> f.isFile && f.name != "sha256.txt" }!!.map { it.name }.toSet())
+        assertEquals("join", File(m.joinerPath()).readText())
+        assertFalse(File(dir, "README.md").exists())
+        assertTrue("no wav may be unpacked", dir.walkTopDown().none { it.isFile && it.extension == "wav" })
+        assertTrue(m.isReady())
+        oldDirs.forEach { assertFalse("${it.name} must be swept", it.exists()) }
+    }
+
+    @Test
+    fun `parakeet archive without joiner is rejected and keeps whisper dirs`() = runBlocking {
+        val filesDir = tmp.newFolder("files_parakeet_nojoiner")
+        val whisper = File(filesDir, "asr/whisper-base-pl").apply { mkdirs() }
+        File(whisper, "base-tokens.txt").writeText("x")
+        val m = parakeetManager(filesDir, makeArchive(parakeetEntries(without = "joiner.int8.onnx")))
+
+        assertTrue(m.download { _, _ -> }.isFailure)
+
+        assertFalse(m.isModelReady())
+        assertFalse(File(filesDir, "asr/parakeet-tdt-v3").exists())
+        assertFalse(File(filesDir, "asr/.staging-parakeet-tdt-v3").exists())
+        assertTrue("failed download must not sweep the old model", whisper.exists())
+    }
+
+    @Test
+    fun `parakeet archive with a wrong sha256 is rejected and nothing is left`() = runBlocking {
+        val filesDir = tmp.newFolder("files_parakeet_badsha")
+        val m = parakeetManager(filesDir, makeArchive(parakeetEntries()), sha = "0".repeat(64))
+
+        assertTrue(m.download { _, _ -> }.isFailure)
+
+        assertFalse(m.isModelReady())
+        assertFalse(File(filesDir, "asr/parakeet-tdt-v3").exists())
+        assertFalse(File(filesDir, "asr/.staging-parakeet-tdt-v3").exists())
+    }
+
+    @Test
+    fun `parakeet dir holding only ctc files is not ready`() {
+        val filesDir = tmp.newFolder("files_parakeet_mix")
+        val dir = File(filesDir, "asr/parakeet-tdt-v3").apply { mkdirs() }
+        File(dir, "model.int8.onnx").writeText("m")
+        File(dir, "tokens.txt").writeText("t")
+        File(filesDir, "asr/silero_vad.onnx").writeText("v")
+        assertFalse(managerWith(filesDir, OkHttpClient(), spec = AsrModelSpec.PARAKEET_V3_PL_UK).isReady())
+    }
+
+    @Test
+    fun `hasFilesOnDisk and delete cover whisper leftovers of the parakeet model only`() = runBlocking {
+        val filesDir = tmp.newFolder("files_parakeet_legacy")
+        val parakeet = managerWith(filesDir, OkHttpClient(), spec = AsrModelSpec.PARAKEET_V3_PL_UK)
+        val v4 = managerWith(filesDir, OkHttpClient(), spec = AsrModelSpec.GIGAAM_V4_RU_EN)
+        val old = File(filesDir, "asr/.staging-whisper-base-uk").apply { mkdirs() }
+        assertTrue(parakeet.hasFilesOnDisk())
+        assertFalse(v4.hasFilesOnDisk())
+        v4.delete()
+        assertTrue("another model's delete keeps the leftovers", old.exists())
+        parakeet.delete()
+        assertFalse(old.exists())
+        assertFalse(parakeet.hasFilesOnDisk())
+    }
+
+    @Test
+    fun `ctc download needs only model and tokens and gets no joiner`() = runBlocking {
+        val filesDir = tmp.newFolder("files_ctc_regression")
+        val archive = makeArchive(mapOf("top/model.int8.onnx" to "m", "top/tokens.txt" to "t", "top/README.md" to "r"))
+        val m = managerWith(filesDir, clientFor(archive, "vad".toByteArray()))
+        assertTrue(m.download { _, _ -> }.isSuccess)
+        assertTrue(m.isReady())
+        assertFalse("v3 must not need or get a joiner", File(filesDir, "asr/gigaam-v3-ru/joiner.int8.onnx").exists())
     }
 }

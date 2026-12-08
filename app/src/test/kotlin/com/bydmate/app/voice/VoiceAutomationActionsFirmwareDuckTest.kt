@@ -57,7 +57,8 @@ class VoiceAutomationActionsFirmwareDuckTest {
         },
     ): VoiceAutomationActions {
         val gate = mockk<VoiceGate>()
-        every { gate.isEnabled() } returns true
+        every { gate.masterEnabled() } returns true
+        every { gate.phoneSession() } returns null
         every { gate.ttsEnabled() } returns true
         val controller = mockk<VoiceController>()
         every { controller.listening } returns MutableStateFlow(false)

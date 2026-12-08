@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="energy_flow_title">Flujo de energía</string>
+    <string name="energy_flow_engine">Motor</string>
+    <string name="energy_flow_battery">Batería</string>
+    <string name="energy_flow_drive">Tracción</string>
+    <string name="energy_flow_engine_on">Funcionando</string>
+    <string name="energy_flow_engine_off">Apagado</string>
+    <string name="energy_flow_mode_parked">Estacionado</string>
+    <string name="energy_flow_mode_ev">Eléctrico</string>
+    <string name="energy_flow_mode_forced_ev">Eléctrico forzado</string>
+    <string name="energy_flow_mode_hev">Híbrido</string>
+    <string name="energy_flow_kw_value">%1$.1f kW</string>
+</resources>

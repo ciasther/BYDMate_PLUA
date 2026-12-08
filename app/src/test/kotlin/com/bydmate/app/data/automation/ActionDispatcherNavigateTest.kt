@@ -190,6 +190,146 @@ class ActionDispatcherNavigateTest {
         assertFalse("route: no auto go", dispatcher.autoGoSupported(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
     }
 
+    /** Google Maps: package pinned, `google.navigation:` for routes and search, no saved Home/Work. */
+    @Test fun `Google Maps chosen gets routes, points and encoded searches, and falls back to Yandex while missing`() = runTest {
+        selectNavigator(RouteNavigatorUris.GMAPS)
+
+        open("""{"lat":57.0,"lon":36.0}""").let { (res, intent) ->
+            assertTrue("missing: success", res.success)
+            assertEquals("missing: reason", "Google Maps не установлен, открыт Яндекс Навигатор", res.reason)
+            assertEquals("missing: uri", "yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
+            assertEquals("missing: package", null, intent.`package`)
+        }
+        assertEquals("missing: not pinned", null, dispatcher.willOpenPinned(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
+
+        installGmaps()
+        open("""{"lat":-33.5,"lon":-70.6}""").let { (res, intent) ->
+            assertTrue("route: success", res.success)
+            assertEquals("route: reason", null, res.reason)
+            assertEquals("route: uri", "google.navigation:q=-33.5,-70.6", intent!!.dataString)
+            assertEquals("route: package", "com.google.android.apps.maps", intent.`package`)
+        }
+        open("""{"show":true,"lat":55.75,"lon":37.62}""").let { (_, intent) ->
+            assertEquals("show: uri", "geo:55.75,37.62?q=55.75,37.62", intent!!.dataString)
+            assertEquals("show: package", "com.google.android.apps.maps", intent.`package`)
+        }
+        for (query in listOf("ul. Długa 5 & Co #3", "вулиця Хрещатик, 22", "a b&c=d?e#f%20g")) {
+            val payload = org.json.JSONObject().put("query", query).toString()
+            open(payload).let { (res, intent) ->
+                assertTrue("search '$query': success", res.success)
+                val encoded = intent!!.dataString!!.removePrefix("google.navigation:q=")
+                assertTrue("search '$query': scheme", intent.dataString!!.startsWith("google.navigation:q="))
+                assertFalse("search '$query': raw separator leaks: $encoded", encoded.any { it in " &#=?" })
+                assertEquals("search '$query': round trip", query, Uri.decode(encoded))
+                assertEquals("search '$query': package", "com.google.android.apps.maps", intent.`package`)
+            }
+        }
+        assertEquals("com.google.android.apps.maps", dispatcher.willOpenPinned(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
+        assertFalse("route: no auto go", dispatcher.autoGoSupported(org.json.JSONObject("""{"lat":57.0,"lon":36.0}""")))
+    }
+
+    @Test fun `Google Maps has no Home and Work shortcut and starts nothing for it`() = runTest {
+        selectNavigator(RouteNavigatorUris.GMAPS)
+        installGmaps()
+        for (shortcut in listOf("home", "work")) {
+            open("""{"shortcut":"$shortcut"}""").let { (res, intent) ->
+                assertFalse("$shortcut: fails", res.success)
+                assertTrue("$shortcut: reason: ${res.reason}", res.reason!!.contains("Google Maps"))
+                assertEquals("$shortcut: no activity", null, intent)
+            }
+        }
+        assertFalse(dispatcher.autoGoSupported(org.json.JSONObject("""{"shortcut":"home"}""")))
+    }
+
+    private fun setVoiceLanguage(code: String) {
+        app.getSharedPreferences("voice", android.content.Context.MODE_PRIVATE)
+            .edit().putString(com.bydmate.app.voice.VoiceLanguage.PREF_KEY, code).commit()
+    }
+
+    private fun clearNavigatorChoice() {
+        app.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+            .edit().remove(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR).commit()
+    }
+
+    @Test fun `with no choice Polish and Ukrainian voice use Waze, then Google Maps, then Yandex`() = runTest {
+        val route = """{"lat":57.0,"lon":36.0}"""
+        for (lang in listOf("pl", "uk")) {
+            setVoiceLanguage(lang)
+            clearNavigatorChoice()
+            open(route).let { (_, intent) ->
+                assertEquals("[$lang] none installed", "yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
+            }
+        }
+        installGmaps()
+        for (lang in listOf("pl", "uk")) {
+            setVoiceLanguage(lang)
+            open(route).let { (res, intent) ->
+                assertTrue("[$lang] gmaps: ${res.reason}", res.success)
+                assertEquals("[$lang] gmaps", "google.navigation:q=57.0,36.0", intent!!.dataString)
+            }
+        }
+        installWaze()
+        for (lang in listOf("pl", "uk")) {
+            setVoiceLanguage(lang)
+            open(route).let { (_, intent) ->
+                assertEquals("[$lang] waze", "waze://?ll=57.0,36.0&navigate=yes", intent!!.dataString)
+            }
+        }
+    }
+
+    @Test fun `with no choice Russian, English and missing voice language keep Yandex even with Waze installed`() = runTest {
+        installWaze()
+        installGmaps()
+        val route = """{"lat":57.0,"lon":36.0}"""
+        for (lang in listOf("ru", "en", "de", "")) {
+            setVoiceLanguage(lang)
+            open(route).let { (_, intent) ->
+                assertEquals("[$lang]", "yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
+            }
+        }
+    }
+
+    @Test fun `a stored choice wins over the Polish default`() = runTest {
+        installWaze()
+        installGmaps()
+        setVoiceLanguage("pl")
+        selectNavigator("gmaps")
+        open("""{"lat":57.0,"lon":36.0}""").let { (_, intent) ->
+            assertEquals("google.navigation:q=57.0,36.0", intent!!.dataString)
+        }
+        selectNavigator("yandex")
+        open("""{"lat":57.0,"lon":36.0}""").let { (_, intent) ->
+            assertEquals("yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
+        }
+    }
+
+    @Test fun `the navigator key of the payload wins over the stored choice`() = runTest {
+        installWaze()
+        installGmaps()
+        selectNavigator("waze")
+        open("""{"navigator":"gmaps","lat":57.0,"lon":36.0}""").let { (_, intent) ->
+            assertEquals("google.navigation:q=57.0,36.0", intent!!.dataString)
+        }
+        selectNavigator("gmaps")
+        open("""{"navigator":"waze","lat":57.0,"lon":36.0}""").let { (_, intent) ->
+            assertEquals("waze://?ll=57.0,36.0&navigate=yes", intent!!.dataString)
+        }
+        // A blank key is no key: the stored choice decides.
+        open("""{"navigator":"  ","lat":57.0,"lon":36.0}""").let { (_, intent) ->
+            assertEquals("google.navigation:q=57.0,36.0", intent!!.dataString)
+        }
+    }
+
+    @Test fun `a payload navigator that is not installed falls back to Yandex whatever is stored`() = runTest {
+        installWaze()
+        selectNavigator("waze")
+        open("""{"navigator":"gmaps","lat":57.0,"lon":36.0}""").let { (res, intent) ->
+            assertTrue(res.success)
+            assertTrue("reason: ${res.reason}", res.reason!!.contains("Google Maps"))
+            assertEquals("yandexnavi://build_route_on_map?lat_to=57.0&lon_to=36.0", intent!!.dataString)
+        }
+    }
+
     /** #305: AgentTools waits for the package the intent was pinned to, so this must agree with
      *  sendNavigateIntent: pinned only for an installed 2GIS/Waze (Waze Home/Work included, #334) and never for Maps. */
     @Test fun willOpenPinned_follows_the_routing() {
@@ -257,6 +397,18 @@ class ActionDispatcherNavigateTest {
             android.content.IntentFilter(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_LAUNCHER)
             },
+        )
+    }
+
+    /** Same as [installDgis], for Google Maps. */
+    private fun installGmaps() {
+        val pm = shadowOf(app.packageManager)
+        val component = android.content.ComponentName(
+            "com.google.android.apps.maps", "com.google.android.maps.MapsActivity")
+        pm.addActivityIfNotPresent(component)
+        pm.addIntentFilterForActivity(
+            component,
+            android.content.IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
         )
     }
 }

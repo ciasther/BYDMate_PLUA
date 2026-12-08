@@ -37,20 +37,23 @@ class VoiceAutomationActionsSpeakTest {
 
     @After fun restoreLanguage() = lang("ru")
 
+    private var phoneSession: PhoneSession? = null
+
+    private fun engineSpeaking(speakOk: Boolean): TtsEngine = mockk(relaxed = true) {
+        every { speaking } returns MutableStateFlow(false)
+        every { speak(any()) } returns speakOk
+    }
+
     private fun makeActions(
         ttsEnabled: Boolean = true,
         voiceEnabled: Boolean = true,
         listening: Boolean = false,
-        speakOk: Boolean = true,
-        ttsEngine: TtsEngine = mockk(relaxed = true) {
-            every { speaking } returns MutableStateFlow(false)
-            every { speak(any()) } returns speakOk
-        },
+        ttsEngine: TtsEngine = engineSpeaking(true),
         audioCapture: AudioCapture = mockk(relaxed = true),
-        orchestrator: AgentOrchestrator = mockk(relaxed = true),
     ): Pair<VoiceAutomationActions, TtsEngine> {
         val gate = mockk<VoiceGate>()
-        every { gate.isEnabled() } returns voiceEnabled
+        every { gate.masterEnabled() } returns voiceEnabled
+        every { gate.phoneSession() } answers { phoneSession }
         every { gate.ttsEnabled() } returns ttsEnabled
         val controller = mockk<VoiceController>()
         every { controller.listening } returns MutableStateFlow(listening)
@@ -59,7 +62,7 @@ class VoiceAutomationActionsSpeakTest {
             ttsEngine = ttsEngine,
             audioCapture = audioCapture,
             gate = gate,
-            agentOrchestrator = dagger.Lazy { orchestrator },
+            agentOrchestrator = dagger.Lazy { mockk<AgentOrchestrator>(relaxed = true) },
             voiceController = dagger.Lazy { controller },
             context = mockk<Context>(relaxed = true),
             strings = strings,
@@ -69,6 +72,9 @@ class VoiceAutomationActionsSpeakTest {
         actions.canShowOrb = { false }
         return actions to ttsEngine
     }
+
+    private fun withSession(session: PhoneSession, voiceEnabled: Boolean = true, audioCapture: AudioCapture = mockk(relaxed = true)) =
+        makeActions(voiceEnabled = voiceEnabled, audioCapture = audioCapture).also { phoneSession = session }
 
     @Test fun `speaks the raw text and reports success`() = runTest {
         val (actions, tts) = makeActions()
@@ -96,6 +102,28 @@ class VoiceAutomationActionsSpeakTest {
         verify(exactly = 0) { tts.speak(any()) }
     }
 
+    @Test fun `a call in progress - refused with reason, nothing spoken or ducked`() = runTest {
+        val capture = mockk<AudioCapture>(relaxed = true)
+        val (actions, tts) = withSession(PhoneSession.CALL, audioCapture = capture)
+        val r = actions.speak("тест")
+        assertFalse(r.success)
+        assertEquals("идёт звонок, действие пропущено", r.reason)
+        verify(exactly = 0) { tts.speak(any()) }
+        verify(exactly = 0) { capture.duckMusic() }
+    }
+
+    @Test fun `a phone projection on screen does not stop the speech`() = runTest {
+        val (actions, tts) = withSession(PhoneSession.PROJECTION)
+        val r = actions.speak("тест")
+        assertTrue(r.reason, r.success)
+        verify(exactly = 1) { tts.speak("тест") }
+    }
+
+    @Test fun `master off wins over a call as the refusal reason`() = runTest {
+        val (actions, _) = withSession(PhoneSession.CALL, voiceEnabled = false)
+        assertEquals("голосовой помощник выключен в настройках", actions.speak("тест").reason)
+    }
+
     @Test fun `tts toggle off - refused with reason`() = runTest {
         val (actions, tts) = makeActions(ttsEnabled = false)
         val r = actions.speak("тест")
@@ -116,7 +144,8 @@ class VoiceAutomationActionsSpeakTest {
     // must cover that path; the gate must drop the speak with the same reason.
     @Test fun `legacy session active (sessionActive=true, listening=false) - speak dropped`() = runTest {
         val gate = mockk<VoiceGate>()
-        every { gate.isEnabled() } returns true
+        every { gate.masterEnabled() } returns true
+        every { gate.phoneSession() } returns null
         every { gate.ttsEnabled() } returns true
         val controller = mockk<VoiceController>()
         every { controller.listening } returns MutableStateFlow(false) // continuous session NOT active
@@ -151,7 +180,7 @@ class VoiceAutomationActionsSpeakTest {
     @Test fun `tts refusing to start reports failure but still restores music`() = runTest {
         val capture = mockk<AudioCapture>(relaxed = true)
         io.mockk.every { capture.duckMusic() } returns 12
-        val (actions, _) = makeActions(speakOk = false, audioCapture = capture)
+        val (actions, _) = makeActions(ttsEngine = engineSpeaking(false), audioCapture = capture)
         val r = actions.speak("тест")
         assertFalse(r.success)
         assertEquals("озвучка не запустилась", r.reason)
@@ -220,7 +249,7 @@ class VoiceAutomationActionsSpeakTest {
             makeActions(ttsEnabled = false).first.speak("x").reason!!,
             makeActions(listening = true).first.speak("x").reason!!,
             makeActions().first.speak(" ").reason!!,
-            makeActions(speakOk = false).first.speak("x").reason!!,
+            makeActions(ttsEngine = engineSpeaking(false)).first.speak("x").reason!!,
             playing.speak("two").reason!!,
         )
         first.cancelAndJoin()

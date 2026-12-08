@@ -27,6 +27,7 @@ import com.bydmate.app.data.backup.TelegramBackupSink
 import com.bydmate.app.data.backup.TelegramChat
 import com.bydmate.app.data.backup.TelegramError
 import com.bydmate.app.data.backup.TelegramSinkException
+import com.bydmate.app.data.settings.VoiceLanguageSwitcher
 import com.bydmate.app.data.setup.AndroidSetupPresetRuntime
 import com.bydmate.app.data.setup.SetupPresetApplier
 import com.bydmate.app.data.setup.SetupPresetCodec
@@ -292,6 +293,8 @@ data class SettingsUiState(
     val voiceLanguage: String = VoiceLanguage.RU.code,
     /** #190: which map app the navigate action opens — "yandex" (default) or "dgis". */
     val routeNavigator: String = com.bydmate.app.data.automation.RouteNavigatorUris.YANDEX,
+    /** Music app of the voice "play music" (PL/UK): spotify, ytmusic, yandex or active. */
+    val musicApp: String = com.bydmate.app.data.automation.MusicApps.ACTIVE,
     /** Long-term facts the agent remembered about the driver (DriverMemory). */
     val agentMemoryFacts: List<String> = emptyList(),
     // Multi-provider LLM connections (OpenRouter / Google / custom)
@@ -348,6 +351,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     private val voiceModelDownloads: VoiceModelDownloads,
     private val continuousAsr: ContinuousAsr,
     private val ttsEngine: TtsEngine,
+    private val voiceLanguageSwitcher: VoiceLanguageSwitcher,
     private val voiceSamples: VoiceSamples,
     private val seatChannelStore: SeatChannelStore,
     private val helperClient: com.bydmate.app.data.vehicle.HelperClient,
@@ -515,6 +519,29 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
+    private suspend fun readDisableNativeAssistant(): Boolean {
+        val pref = settingsRepository.getString(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, "")
+        return if (pref.isEmpty()) NativeAssistant.disabledInSystem(appContext.packageManager) else pref == "true"
+    }
+
+    /** The "openai" TTS backend was removed: a persisted "openai" is rewritten to offline. */
+    private fun readTtsSource(prefs: android.content.SharedPreferences): String {
+        val raw = prefs.getString("tts_source", TtsRouter.OFFLINE) ?: TtsRouter.OFFLINE
+        if (raw != "openai") return raw
+        Log.i("SettingsViewModel", "tts_source was 'openai' (backend removed) -- migrating to offline")
+        prefs.edit().putString("tts_source", TtsRouter.OFFLINE).apply()
+        return TtsRouter.OFFLINE
+    }
+
+    private fun readOnlineVoiceSelection(prefs: android.content.SharedPreferences): Map<String, String> = buildMap {
+        for (source in OnlineVoiceCatalog.SELECTABLE_SOURCES) {
+            for (gender in TtsGender.entries) {
+                val key = OnlineVoiceCatalog.prefKey(source, gender)
+                put(key, OnlineVoiceCatalog.resolve(source, gender, prefs.getString(key, null)).id)
+            }
+        }
+    }
+
     private var loadSettingsJob: Job? = null
 
     /** Load all settings from the repository on init. */
@@ -576,11 +603,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             // Never chosen here (a reinstall after an uninstall with the toggle on): show what the
             // system has, so switching the toggle off brings the assistant back. The service's
             // reconcile still leaves the packages alone until the driver chooses.
-            val disableNativeAssistantPref =
-                settingsRepository.getString(SettingsRepository.KEY_DISABLE_NATIVE_ASSISTANT, "")
-            val disableNativeAssistant =
-                if (disableNativeAssistantPref.isEmpty()) NativeAssistant.disabledInSystem(appContext.packageManager)
-                else disableNativeAssistantPref == "true"
+            val disableNativeAssistant = readDisableNativeAssistant()
 
             // Voice settings
             val voiceEnabled = settingsRepository.isVoiceEnabled()
@@ -591,6 +614,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                 .getBoolean("close_after_command", false)
 
             val ttsEnabled = settingsRepository.isTtsEnabled()
+            migrateLocalVoiceSettings()
             // Resolve through the catalog so a legacy id (retired "denis"/"dmitri") shows its
             // migrated voice selected in the UI, same as playback already resolves it.
             val ttsVoice = TtsVoiceCatalog.byId(
@@ -604,23 +628,8 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val ttsLiveliness = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getInt("tts_liveliness", 33)
             val voicePrefsForTts = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
-            val rawTtsSource = voicePrefsForTts.getString("tts_source", TtsRouter.OFFLINE) ?: TtsRouter.OFFLINE
-            // Wave O T3: "openai" backend was removed (model not available on OpenRouter) --
-            // rewrite persisted "openai" to "offline" so no backend lookup ever silently fails.
-            val ttsSource = if (rawTtsSource == "openai") {
-                Log.i("SettingsViewModel", "tts_source was 'openai' (backend removed) -- migrating to offline")
-                voicePrefsForTts.edit().putString("tts_source", TtsRouter.OFFLINE).apply()
-                TtsRouter.OFFLINE
-            } else rawTtsSource
-            val onlineVoiceSelection = buildMap {
-                for (source in OnlineVoiceCatalog.SELECTABLE_SOURCES) {
-                    for (gender in TtsGender.entries) {
-                        val key = OnlineVoiceCatalog.prefKey(source, gender)
-                        val stored = voicePrefsForTts.getString(key, null)
-                        put(key, OnlineVoiceCatalog.resolve(source, gender, stored).id)
-                    }
-                }
-            }
+            val ttsSource = readTtsSource(voicePrefsForTts)
+            val onlineVoiceSelection = readOnlineVoiceSelection(voicePrefsForTts)
             val minimaxProvider = settingsRepository.getString(SettingsRepository.KEY_MINIMAX_TTS_PROVIDER, "official")
 
             val agentEnabled = settingsRepository.isAgentEnabled()
@@ -633,10 +642,20 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             val voiceLanguage = VoiceLanguage.fromCode(
                 voicePrefsForTts.getString(VoiceLanguage.PREF_KEY, null),
             ).code
-            val routeNavigator = com.bydmate.app.data.automation.RouteNavigatorUris.normalize(
+            val routeNavigator = com.bydmate.app.data.automation.RouteNavigatorChoice.effective(
                 appContext.getSharedPreferences(
                     com.bydmate.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE
-                ).getString(com.bydmate.app.data.automation.RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null))
+                ).getString(com.bydmate.app.data.automation.RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null),
+                VoiceLanguage.fromCode(voicePrefsForTts.getString(VoiceLanguage.PREF_KEY, null)).localOnly,
+            ) { appContext.packageManager.getLaunchIntentForPackage(it) != null }
+
+            val musicApp = com.bydmate.app.data.automation.MusicApps.chosen(
+                appContext.getSharedPreferences(
+                    com.bydmate.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE
+                ).getString(com.bydmate.app.data.automation.MusicApps.KEY_MUSIC_APP, null),
+            ) ?: com.bydmate.app.data.automation.MusicApps.localDefault {
+                appContext.packageManager.getLaunchIntentForPackage(it) != null
+            }
 
             val connections = readConnectionSettings()
 
@@ -685,6 +704,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     agentGender = agentGender,
                     voiceLanguage = voiceLanguage,
                     routeNavigator = routeNavigator,
+                    musicApp = musicApp,
                     agentMemoryFacts = driverMemory.facts(),
                     loaded = true,
                 ).withConnections(connections)
@@ -955,6 +975,15 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         viewModelScope.launch {
             settingsRepository.setString(SettingsRepository.KEY_PRESSURE_UNIT, value)
         }
+    }
+
+    /** Regional set of the app language (PL/UK): currency, km, bar and the assistant language. */
+    fun applyRegionalPreset() {
+        val preset = com.bydmate.app.data.settings.RegionalPreset.forLanguage(_appLanguage.value) ?: return
+        saveUnits(SettingsRepository.DEFAULT_UNITS)
+        savePressureUnit(SettingsRepository.DEFAULT_PRESSURE_UNIT)
+        saveCurrency(preset.currency)
+        setVoiceLanguage(preset.voiceLanguage.code)
     }
 
     /** Save currency preference. */
@@ -1483,6 +1512,22 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         }
     }
 
+    /** Correct stale online settings from upstream installs and imported preferences. */
+    private suspend fun migrateLocalVoiceSettings() {
+        val prefs = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
+        val language = VoiceLanguage.fromCode(prefs.getString(VoiceLanguage.PREF_KEY, null))
+        if (!language.localOnly) return
+        val gender = if (prefs.getString("agent_gender", "m") == "f") TtsGender.FEMALE else TtsGender.MALE
+        val current = TtsVoiceCatalog.byId(prefs.getString("tts_voice", "") ?: "")
+        val voice = if (current.speaks(language)) current else TtsVoiceCatalog.byGender(gender, language).first()
+        prefs.edit()
+            .putString("tts_voice", voice.id)
+            .putString("tts_source", TtsRouter.OFFLINE)
+            .remove(VoiceLanguageSwitcher.PREF_AGENT_ON_FOR_LANGUAGE)
+            .apply()
+        if (settingsRepository.isAgentEnabled()) settingsRepository.setAgentEnabled(false)
+    }
+
     /**
      * Switches the voice used for offline TTS. Persists into SharedPreferences("voice")
      * under "tts_voice", same access pattern as setTtsEnabled/KEY_TTS_ENABLED, so
@@ -1643,6 +1688,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
      * is unset is rejected here too, mirroring the disabled row in the UI.
      */
     fun setTtsSource(source: String) {
+        if (VoiceLanguage.fromCode(_uiState.value.voiceLanguage).localOnly && source != TtsRouter.OFFLINE) return
         if (source == MINIMAX_SOURCE && !_uiState.value.minimaxKeySet) return
         _uiState.update { it.copy(ttsSource = source) }
         appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
@@ -1695,9 +1741,10 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     // --- Voice agent (hidden) ---
 
     override fun setAgentEnabled(enabled: Boolean) {
+        if (enabled && VoiceLanguage.fromCode(_uiState.value.voiceLanguage).localOnly) return
         if (!enabled && _uiState.value.agentLocked) return
         appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
-            .edit().remove(PREF_AGENT_ON_FOR_LANGUAGE).apply()
+            .edit().remove(VoiceLanguageSwitcher.PREF_AGENT_ON_FOR_LANGUAGE).apply()
         _uiState.update { it.copy(agentEnabled = enabled) }
         viewModelScope.launch { settingsRepository.setAgentEnabled(enabled) }
     }
@@ -1739,73 +1786,32 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             .apply()
     }
 
+    /** Picks the music app of the voice "play music": spotify, ytmusic, yandex or active. */
+    fun setMusicApp(value: String) {
+        val app = com.bydmate.app.data.automation.MusicApps.chosen(value) ?: return
+        _uiState.update { it.copy(musicApp = app) }
+        appContext.getSharedPreferences(
+            com.bydmate.app.data.automation.RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE
+        ).edit().putString(com.bydmate.app.data.automation.MusicApps.KEY_MUSIC_APP, app).apply()
+    }
+
     /**
      * Switches the voice-assistant language, persists it to SharedPreferences("voice"), and
      * reconciles the offline voice and TTS source so the active voice can speak the new language.
      */
     override fun setVoiceLanguage(code: String) {
-        val agentToPersist = applyVoiceLanguageCore(code)
-        if (agentToPersist != null) {
-            viewModelScope.launch { settingsRepository.setAgentEnabled(agentToPersist) }
-        }
+        viewModelScope.launch { applyVoiceLanguage(code) }
     }
 
-    private suspend fun applyVoiceLanguageFromPreset(code: String) {
-        val agentToPersist = applyVoiceLanguageCore(code)
-        if (agentToPersist != null) {
-            settingsRepository.setAgentEnabled(agentToPersist)
-        }
-    }
-
-    private fun applyVoiceLanguageCore(code: String): Boolean? {
-        val target = VoiceLanguage.fromCode(code)
-        val previous = VoiceLanguage.fromCode(_uiState.value.voiceLanguage)
-        val prefs = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
-        prefs.edit().putString(VoiceLanguage.PREF_KEY, target.code).apply()
-        val turningOnForLanguage = !target.offline && !_uiState.value.agentEnabled
-        val turningOffAfterLanguage = target.offline && prefs.getBoolean(PREF_AGENT_ON_FOR_LANGUAGE, false)
-        if (target == previous) {
-            if (!turningOnForLanguage) return null
-            _uiState.update { it.copy(agentEnabled = true) }
-            prefs.edit().putBoolean(PREF_AGENT_ON_FOR_LANGUAGE, true).apply()
-            return true
-        }
-        _uiState.update { it.copy(voiceLanguage = target.code) }
-        val agentToPersist = when {
-            turningOnForLanguage -> {
-                _uiState.update { it.copy(agentEnabled = true) }
-                prefs.edit().putBoolean(PREF_AGENT_ON_FOR_LANGUAGE, true).apply()
-                true
-            }
-            turningOffAfterLanguage && !_uiState.value.agentLocked -> {
-                prefs.edit().remove(PREF_AGENT_ON_FOR_LANGUAGE).apply()
-                _uiState.update { it.copy(agentEnabled = false) }
-                false
-            }
-            else -> null
-        }
-        reconcileVoiceForLanguage(target)
-        viewModelScope.launch(ioDispatcher) { runCatching { continuousAsr.warmUp() } }
-        return agentToPersist
-    }
-
-    private fun reconcileVoiceForLanguage(language: VoiceLanguage) {
-        val state = _uiState.value
-        val gender = if (state.agentGender == "f") TtsGender.FEMALE else TtsGender.MALE
-        val currentVoice = TtsVoiceCatalog.byId(state.ttsVoice)
-        val (nextVoice, nextSource) = AndroidSetupPresetRuntime.resolveVoiceForLanguage(
-            target = language,
-            gender = gender,
-            currentVoice = currentVoice,
-            currentSource = state.ttsSource,
-            readyVoices = state.ttsReadyVoices,
-            hasOpenRouterKey = state.openRouterApiKey.isNotBlank(),
-        )
-        if (nextVoice.id != currentVoice.id) {
-            setTtsVoice(nextVoice.id)
-        }
-        if (nextSource != state.ttsSource) {
-            setTtsSource(nextSource)
+    private suspend fun applyVoiceLanguage(code: String) {
+        val result = voiceLanguageSwitcher.switch(code)
+        _uiState.update {
+            it.copy(
+                voiceLanguage = result.language.code,
+                agentEnabled = result.agentEnabled,
+                ttsVoice = result.ttsVoice,
+                ttsSource = result.ttsSource,
+            )
         }
     }
 
@@ -1885,7 +1891,6 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             "Проверка связи. Вызови инструмент get_vehicle_state и ответь одним коротким " +
                 "предложением: какой заряд батареи."
         private const val MINIMAX_SOURCE = "minimax"
-        private const val PREF_AGENT_ON_FOR_LANGUAGE = "agent_on_for_language"
         /** Telegram bind code: six digits. */
         private const val BIND_CODE_MIN = 100_000
         private const val BIND_CODE_SPAN = 900_000
@@ -2204,7 +2209,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                 readyTtsVoicesProvider = { _uiState.value.ttsReadyVoices },
                 onAppLanguageChanged = { lang -> _appLanguage.value = lang },
                 onFontScaleChanged = { scale -> _fontScale.value = scale },
-                onVoiceLanguageChanged = { code -> applyVoiceLanguageFromPreset(code) },
+                onVoiceLanguageChanged = { code -> applyVoiceLanguage(code) },
                 onAgentGenderChanged = { gender -> setAgentGender(gender) },
             ),
         )
@@ -2267,6 +2272,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     fun pickPresetFile(file: File) {
         if (_uiState.value.presetInProgress || _uiState.value.restoreInProgress) return
         presetPickJob?.cancel()
+        _uiState.update { it.copy(presetPickError = null) }
         presetPickJob = viewModelScope.launch(ioDispatcher) {
             val text = try {
                 SetupPresetFiles.readLimited(file)

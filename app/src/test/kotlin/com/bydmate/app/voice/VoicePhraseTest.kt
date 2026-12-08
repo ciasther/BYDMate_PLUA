@@ -47,4 +47,45 @@ class VoicePhraseTest {
     @Test fun `normalize still drops Russian filler words`() {
         assertEquals("открой окно", VoicePhrase.normalize("Открой окно, пожалуйста"))
     }
+
+    // --- isNear: the fuzzy budget a misheard user trigger is judged by ---
+
+    @Test fun `isNear accepts one edit in a long word and two in a very long one`() {
+        assertTrue(VoicePhrase.isNear("tryb wieczorni", "tryb wieczorny"))
+        assertTrue(VoicePhrase.isNear("włącz wieczorxx", "włącz wieczorny"))
+    }
+
+    @Test fun `isNear rejects the exact phrase, other word counts and an empty phrase`() {
+        assertFalse(VoicePhrase.isNear("tryb wieczorny", "tryb wieczorny"))
+        assertFalse(VoicePhrase.isNear("Tryb, wieczorny!", "tryb wieczorny"))
+        assertFalse(VoicePhrase.isNear("tryb wieczorni dzisiaj", "tryb wieczorny"))
+        assertFalse(VoicePhrase.isNear("tryb", "tryb wieczorny"))
+        assertFalse(VoicePhrase.isNear("cokolwiek", ""))
+        assertFalse(VoicePhrase.isNear("", "tryb wieczorny"))
+    }
+
+    @Test fun `isNear never changes short words or numbers`() {
+        assertFalse(VoicePhrase.isNear("dom wieczorny", "dum wieczorny"))
+        assertFalse(VoicePhrase.isNear("scena 2", "scena 3"))
+        assertFalse(VoicePhrase.isNear("okno", "okna"))
+    }
+
+    @Test fun `isNear needs five letters for one edit and eight for two`() {
+        assertFalse("4 letters, 1 edit", VoicePhrase.isNear("okna", "okno"))
+        assertTrue("5 letters, 1 edit", VoicePhrase.isNear("salon", "salin"))
+        assertFalse("5 letters, 2 edits", VoicePhrase.isNear("salon", "sxlxn"))
+        assertFalse("7 letters, 2 edits", VoicePhrase.isNear("relaksu", "rxlaksy"))
+        assertTrue("8 letters, 2 edits", VoicePhrase.isNear("wieczory", "wiecxorx"))
+        assertFalse("8 letters, more than 2 edits", VoicePhrase.isNear("wieczory", "wiecxrxx"))
+    }
+
+    @Test fun `isNear caps the sum over all words at two edits`() {
+        assertTrue(VoicePhrase.isNear("wieczorni kołdre zimowa", "wieczorna kołdra zimowa"))
+        assertFalse(VoicePhrase.isNear("wieczorni kołdre zimowi", "wieczorna kołdra zimowa"))
+    }
+
+    @Test fun `isNear allows a length difference only within the pair budget`() {
+        assertTrue(VoicePhrase.isNear("tryb wieczorn", "tryb wieczorny"))
+        assertFalse(VoicePhrase.isNear("tryb wieczor", "tryb wieczorny"))
+    }
 }

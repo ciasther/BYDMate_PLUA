@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_service_compat_title">Compatibilidade</string>
+    <string name="plua_service_compat_model">Modelo do carro: %1$s</string>
+    <string name="plua_service_compat_model_unknown">desconhecido</string>
+    <string name="plua_service_compat_build">Compilação: %1$s</string>
+    <string name="plua_service_compat_unverified">O funcionamento neste modelo não está confirmado por teste</string>
+    <string name="plua_service_update_backup_hint">Faça uma cópia antes de atualizar</string>
+    <string name="plua_service_update_backup_button">Fazer cópia</string>
+</resources>

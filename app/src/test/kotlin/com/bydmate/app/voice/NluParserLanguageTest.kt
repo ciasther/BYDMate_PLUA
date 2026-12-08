@@ -21,9 +21,7 @@ class NluParserLanguageTest {
 
     @Test fun online_only_languages_return_unrecognized_and_warm_up_safely() {
         val onlineOnly = listOf(
-            VoiceLanguage.PL,
             VoiceLanguage.RO,
-            VoiceLanguage.UK,
             VoiceLanguage.KK,
             VoiceLanguage.UZ,
             VoiceLanguage.AR,
@@ -31,7 +29,7 @@ class NluParserLanguageTest {
             VoiceLanguage.TR,
         )
         assertEquals(
-            VoiceLanguage.entries.toSet() - setOf(VoiceLanguage.RU, VoiceLanguage.EN, VoiceLanguage.ES),
+            VoiceLanguage.entries.toSet() - setOf(VoiceLanguage.RU, VoiceLanguage.EN, VoiceLanguage.ES, VoiceLanguage.PL, VoiceLanguage.UK),
             onlineOnly.toSet(),
         )
 

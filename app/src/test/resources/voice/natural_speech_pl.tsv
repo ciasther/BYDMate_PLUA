@@ -1,0 +1,650 @@
+# kind<TAB>utterance<TAB>expected (RuGoldenCorpus.render form). MUST: required result. REJECT: must stay UNRECOGNIZED. ASPIRATIONAL: should work, doubtful against the templates; reported only.
+MUST	włącz klimatyzację	自动空调
+MUST	włącz klimę	自动空调
+MUST	słuchaj włącz klimę	自动空调
+MUST	no to włącz klimę proszę	自动空调
+MUST	proszę włącz klimatyzację	自动空调
+MUST	poproszę włącz klimę	自动空调
+MUST	włącz klimę dziękuję	自动空调
+MUST	uruchom klimatyzator	自动空调
+MUST	odpal klimę	自动空调
+MUST	czy możesz włączyć klimę	自动空调
+MUST	weź włącz klimatyzację	自动空调
+MUST	Włącz klimę!	自动空调
+MUST	wyłącz klimę	关闭空调
+MUST	wyłącz klimatyzację proszę	关闭空调
+MUST	klima auto	自动空调+空调自动
+MUST	włącz tryb ręczny klimatyzacji	空调手动
+MUST	ustaw temperaturę na 22 stopnie	设置温度22
+MUST	ustaw temperaturę na dwadzieścia dwa	设置温度22
+MUST	ustaw klimę na 21	设置温度21
+MUST	zmień temperaturę na dwadzieścia stopni	设置温度20
+MUST	ustaw 24 stopnie	设置温度24
+MUST	21 stopni	设置温度21
+MUST	temperatura 23 stopnie	设置温度23
+MUST	ustaw temperaturę na szesnaście	设置温度16
+MUST	zimno mi	TEMP:+1
+MUST	jest mi zimno	TEMP:+1
+MUST	zmarzłem	TEMP:+1
+MUST	ale zimno	TEMP:+1
+MUST	strasznie mi zimno	TEMP:+1
+MUST	ogrzej auto	TEMP:+1
+MUST	podgrzej kabinę	TEMP:+1
+MUST	zrób cieplej	TEMP:+1
+MUST	gorąco mi	TEMP:-1
+MUST	jest mi gorąco	TEMP:-1
+MUST	za ciepło	TEMP:-1
+MUST	duszno mi	TEMP:-1
+MUST	schłodź kabinę	TEMP:-1
+MUST	trochę chłodniej	TEMP:-1
+MUST	zaparowały szyby	吹前挡
+MUST	zaparowało	吹前挡
+MUST	odparuj szybę	吹前挡
+MUST	zrób głośniej	VOL:+1
+MUST	ciszej	VOL:-1
+MUST	podgłośnij	VOL:+1
+MUST	ustaw głośność na 25	VOL:25
+MUST	wycisz	VOL:mute
+MUST	przywróć dźwięk	VOL:unmute
+MUST	dalej	MEDIA:next
+MUST	następny utwór	MEDIA:next
+MUST	przełącz piosenkę	MEDIA:next
+MUST	poprzedni	MEDIA:prev
+MUST	pauza	MEDIA:pause
+MUST	zatrzymaj muzykę	MEDIA:pause
+MUST	wznów	MEDIA:play
+MUST	puść muzykę	MUSIC
+MUST	zagraj coś	MUSIC
+MUST	włącz muzykę	MUSIC
+MUST	otwórz okno	主驾打开100
+MUST	otwórz okno kierowcy	主驾打开100
+MUST	mógłbyś otworzyć okno kierowcy	主驾打开100
+MUST	opuść szybę kierowcy	主驾打开100
+MUST	otwórz okno pasażera	副驾打开100
+MUST	zamknij okno	主驾打开0
+MUST	podnieś szybę kierowcy	主驾打开0
+MUST	zamknij wszystkie okna	车窗关闭
+MUST	otwórz wszystkie okna	车窗全开
+MUST	uchyl okno	主驾通风
+MUST	otwórz okno na pół	主驾半开
+MUST	otwórz okno na 50 procent	主驾半开
+MUST	otwórz szyberdach	天窗打开100
+MUST	zamknij szyberdach	天窗打开0
+MUST	uchyl szyberdach	天窗通风
+MUST	otwórz szyberdach na pół	天窗打开50
+MUST	otwórz bagażnik	开后备箱
+MUST	otwórz klapę	开后备箱
+MUST	zamknij bagażnik	关后备箱
+MUST	otwórz przedni bagażnik	前备箱打开
+MUST	zamknij auto	车门上锁
+MUST	zablokuj drzwi	车门上锁
+MUST	odblokuj auto	车门解锁
+MUST	odblokuj drzwi	车门解锁
+MUST	włącz podgrzewanie fotela	主驾座椅加热1档
+MUST	włącz ogrzewanie fotela kierowcy na 3	主驾座椅加热3档
+MUST	wyłącz ogrzewanie fotela	主驾座椅加热关闭
+MUST	włącz ogrzewanie foteli	主驾座椅加热1档+副驾座椅加热1档
+MUST	włącz wentylację fotela na maksimum	主驾座椅通风3档
+MUST	podgrzej kierownicę	方向盘加热
+MUST	wyłącz ogrzewanie kierownicy	关闭方向盘加热
+MUST	włącz światła awaryjne	双闪打开
+MUST	wyłącz światła awaryjne	双闪关闭
+MUST	włącz światła dzienne	打开日行灯
+MUST	włącz ambient	氛围灯打开
+MUST	włącz recyrkulację	内循环
+MUST	ustaw wentylator na 3	风量3
+MUST	wentylator na maksimum	风量7
+MUST	włącz tryb sport	运动模式
+MUST	włącz lodówkę	冰箱制冷
+MUST	podnieś spoiler	打开尾翼
+MUST	włącz klimę i ustaw 21 stopni	自动空调+设置温度21
+MUST	otwórz okno i włącz klimę	主驾打开100+自动空调
+MUST	zamknij wszystkie okna oraz szyberdach	车窗关闭+天窗打开0
+MUST	włącz klimę i włącz podgrzewanie fotela	自动空调+主驾座椅加热1档
+MUST	nawiguj do domu	NAVIGATE:home
+MUST	jedź do pracy	NAVIGATE:work
+MUST	wracamy do domu	NAVIGATE:home
+MUST	wyznacz trasę do domu	ROUTE:home
+MUST	włącz nawigację	OPEN_NAVIGATOR
+MUST	nawiguj do Warszawy	SEARCH:warszawy
+MUST	prowadź mnie do Lidla	SEARCH:lidla
+MUST	pokaż na mapie Krakowa	SEARCH:krakowa
+MUST	zabierz mnie do Gdyni	SEARCH:gdyni
+MUST	zagraj Queen	PLAY:queen
+MUST	zagraj piosenkę Bohemian Rhapsody	PLAY:bohemian rhapsody
+MUST	puść Dawida Podsiadło	PLAY:dawida podsiadło
+MUST	zagraj abba na spotify	PLAY:abba@spotify
+MUST	znajdź na youtube kotki	YOUTUBE:kotki
+MUST	puść na youtube przepis na pierogi	YOUTUBE:przepis na pierogi
+MUST	ile mam prądu	ASK:soc
+MUST	ile procent baterii	ASK:soc
+MUST	powiedz mi ile mam procent baterii	ASK:soc
+MUST	jaki mam zasięg	ASK:range
+MUST	jaka jest temperatura na zewnątrz	ASK:outside_temp
+MUST	ile jest stopni w środku	ASK:cabin_temp
+MUST	jakie jest ciśnienie w oponach	ASK:tire_pressure
+MUST	jaki jest przebieg	ASK:mileage
+MUST	czy auto się ładuje	ASK:charging
+MUST	czy wszystko zamknięte	ASK:all_closed
+MUST	jaki mam tryb napędu	ASK:work_mode
+MUST	ile przejechałem w ostatniej podróży	ASK:last_trip_distance
+MUST	podsumuj ostatnią trasę	ASK:last_trip_summary
+MUST	ile benzyny mam	ASK:fuel_percent
+REJECT	nie otwieraj okna	UNRECOGNIZED
+REJECT	nie włączaj klimy	UNRECOGNIZED
+REJECT	nie zamykaj szyberdachu	UNRECOGNIZED
+REJECT	nie ustawiaj temperatury na 22	UNRECOGNIZED
+REJECT	nie jest mi zimno	UNRECOGNIZED
+REJECT	otwórz	UNRECOGNIZED
+REJECT	zamknij	UNRECOGNIZED
+REJECT	włącz	UNRECOGNIZED
+REJECT	ustaw	UNRECOGNIZED
+REJECT	ustaw temperaturę	UNRECOGNIZED
+REJECT	ustaw temperaturę na 40	UNRECOGNIZED
+REJECT	ustaw temperaturę na 10	UNRECOGNIZED
+REJECT	ustaw głośność na 150	UNRECOGNIZED
+REJECT	ustaw wentylator na 9	UNRECOGNIZED
+REJECT	starczy mi do domu	UNRECOGNIZED
+REJECT	czy zdążę dojechać do domu	UNRECOGNIZED
+REJECT	jaka jest pogoda	UNRECOGNIZED
+REJECT	gdzie jest najbliższa stacja ładowania	UNRECOGNIZED
+REJECT	ile kosztuje ładowanie	UNRECOGNIZED
+REJECT	opowiedz kawał	UNRECOGNIZED
+REJECT	bla bla bla	UNRECOGNIZED
+REJECT	asdf qwerty	UNRECOGNIZED
+REJECT	dzień dobry	UNRECOGNIZED
+REJECT	dziękuję	UNRECOGNIZED
+REJECT	no to teraz	UNRECOGNIZED
+REJECT	odblokuj drzwii	UNRECOGNIZED
+REJECT	otwórz bagaznik	UNRECOGNIZED
+REJECT	otwórz drzwi	UNRECOGNIZED
+REJECT	zamknij drzwi	UNRECOGNIZED
+REJECT	otwórz wszystko	UNRECOGNIZED
+REJECT	wyłącz wszystko	UNRECOGNIZED
+REJECT	zagraj	UNRECOGNIZED
+REJECT	jeszcze	UNRECOGNIZED
+REJECT	tak	UNRECOGNIZED
+REJECT	nie	UNRECOGNIZED
+REJECT	no tak	UNRECOGNIZED
+MUST	otwórz mi okno	主驾打开100
+MUST	włącz mi klimę	自动空调
+MUST	wyłącz mi klimę	关闭空调
+MUST	ustaw na dwadzieścia dwa stopnie	设置温度22
+ASPIRATIONAL	ustaw dwadzieścia dwa	设置温度22
+MUST	zrób klimę na 22	设置温度22
+MUST	zrób mi cieplej	TEMP:+1
+ASPIRATIONAL	chce mi się marznąć	TEMP:+1
+ASPIRATIONAL	podkręć klimę	TEMP:+1
+MUST	otwórz oba przednie okna	前排车窗全开
+MUST	otwórz okno z przodu po lewej	主驾打开100
+MUST	wrzuć jakąś muzykę	MUSIC
+MUST	zrób ciszej muzykę	VOL:-1
+MUST	ile mam jeszcze zasięgu	ASK:range
+ASPIRATIONAL	ile mam kilometrów na baterii	ASK:range
+MUST	otwórz lewe okno	CHOICE:主驾打开100|后左打开100
+MUST	zamknij prawą szybę	CHOICE:副驾打开0|后右打开0
+MUST	włącz światła	CHOICE:打开车内灯|氛围灯打开|打开日行灯
+MUST	otwórz tylne lewe okno	后左打开100
+MUST	czy możesz mi otworzyć okno	主驾打开100
+MUST	otwórz okno z mojej strony	主驾打开100
+MUST	zamknij szybę od pasażera	副驾打开0
+MUST	uchyl okno po mojej stronie	主驾通风
+MUST	otwórz lekko okno	主驾通风
+MUST	uchyl troszkę okna	车窗通风
+MUST	zamknij wszystko	车窗关闭+天窗打开0
+MUST	otwórz okna dookoła	车窗全开
+MUST	zamknij cztery okna	车窗关闭
+MUST	spuść szybę	主驾打开100
+MUST	podciągnij okno	主驾打开0
+MUST	zasuń okno	主驾打开0
+MUST	spuść okna	车窗全开
+MUST	domknij szyby	车窗关闭
+MUST	otwórz szklany dach	天窗打开100
+MUST	zamknij okno w dachu	天窗打开0
+MUST	uchyl szyber	天窗通风
+MUST	zasłoń dach	遮阳帘关闭
+MUST	odsłoń dach	遮阳帘打开
+MUST	zaciągnij roletę	遮阳帘关闭
+MUST	odsuń roletę	遮阳帘打开
+MUST	rozsuń zasłonkę	遮阳帘打开
+MUST	zasuń osłonę przeciwsłoneczną	遮阳帘关闭
+MUST	zasłoń szyberdach	遮阳帘关闭
+MUST	odsłoń roletę	遮阳帘打开
+MUST	podgrzej mi fotel	主驾座椅加热1档
+MUST	ogrzej fotel pasażera	副驾座椅加热1档
+MUST	nagrzej oba fotele	主驾座椅加热1档+副驾座椅加热1档
+MUST	przewietrz mój fotel	主驾座椅通风1档
+MUST	wentyluj prawy fotel	副驾座椅通风1档
+MUST	ogrzej tylną kanapę	后左座椅加热1档+后右座椅加热1档
+MUST	włącz grzanie fotela	主驾座椅加热1档
+MUST	wyłącz grzanie foteli	主驾座椅加热关闭+副驾座椅加热关闭
+MUST	włącz podgrzewaną kierownicę	方向盘加热
+MUST	wyłącz grzanie kierownicy	关闭方向盘加热
+MUST	zimna kierownica	方向盘加热
+MUST	podgrzej lusterka	后视镜加热
+MUST	wyłącz grzanie lusterek	关闭后视镜加热
+MUST	klima włącz	自动空调
+MUST	klimatyzacja wyłącz	关闭空调
+MUST	włącz ogrzewanie kabiny	自动空调
+MUST	wyłącz chłodzenie	关闭空调
+MUST	daj 22 stopnie	设置温度22
+MUST	chcę 24 stopnie	设置温度24
+MUST	temperatura wyżej	TEMP:+1
+MUST	temperatura w dół	TEMP:-1
+MUST	daj ciut cieplej	TEMP:+1
+MUST	dawaj zimniej	TEMP:-1
+MUST	zrób odrobinę cieplej	TEMP:+1
+MUST	minimalnie chłodniej	TEMP:-1
+MUST	jest za zimno	TEMP:+1
+MUST	tu jest za gorąco	TEMP:-1
+MUST	zbyt zimno mi	TEMP:+1
+MUST	zimno tutaj	TEMP:+1
+MUST	gorąco w aucie	TEMP:-1
+MUST	ale upał	TEMP:-1
+MUST	ale ziąb	TEMP:+1
+MUST	odparuj przód	吹前挡
+MUST	daj głośniej	VOL:+1
+MUST	głośniej muzykę	VOL:+1
+MUST	podgłoś	VOL:+1
+MUST	za cicho	VOL:+1
+MUST	przycisz	VOL:-1
+MUST	muzyka ciszej	VOL:-1
+MUST	trochę za głośno	VOL:-1
+MUST	wycisz muzykę	VOL:mute
+MUST	puść następną piosenkę	MEDIA:next
+MUST	daj kolejny	MEDIA:next
+MUST	do przodu	MEDIA:next
+MUST	włącz poprzedni utwór	MEDIA:prev
+MUST	cofnij	MEDIA:prev
+MUST	stop	MEDIA:pause
+MUST	wyłącz muzyczkę	MEDIA:pause
+MUST	graj	MEDIA:play
+MUST	puść muzyczkę	MUSIC
+MUST	daj jakąś piosenkę	MUSIC
+MUST	zagraj cokolwiek	MUSIC
+MUST	puść muzyczkę Zenka	PLAY:zenka
+MUST	pokaż mapę	OPEN_NAVIGATOR
+MUST	mapa	OPEN_NAVIGATOR
+MUST	wracam do domu	NAVIGATE:home
+MUST	jadę już do roboty	NAVIGATE:work
+MUST	wieź mnie do pracy	NAVIGATE:work
+MUST	jedź do roboty	NAVIGATE:work
+MUST	zarygluj	车门上锁
+MUST	zamknij centralny	车门上锁
+MUST	otwórz kufer	开后备箱
+MUST	zamknij tylny kufer	关后备箱
+MUST	otwórz frunk	前备箱打开
+MUST	zamknij przedni kufer	前备箱关闭
+MUST	włącz lampkę	打开车内灯
+MUST	wyłącz górne światło	关闭车内灯
+MUST	zapal ledy	氛围灯打开
+MUST	wyłącz podświetlenie wnętrza	氛围灯关闭
+MUST	włącz awaryjki	双闪打开
+MUST	wyłącz migacze awaryjne	双闪关闭
+MUST	włącz lampy	CHOICE:打开车内灯|氛围灯打开|打开日行灯
+MUST	wyłącz wszystkie światła	CHOICE:关闭车内灯|氛围灯关闭|关闭日行灯
+MUST	włącz ekran hud	打开抬头显示
+MUST	wyłącz wyświetlacz na szybie	关闭抬头显示
+MUST	schłodź lodówkę	冰箱制冷
+MUST	wyłącz lodóweczkę	冰箱关闭
+MUST	ile mam procent	ASK:soc
+MUST	co z baterią	ASK:soc
+MUST	ile przejadę	ASK:range
+MUST	jak daleko dojadę	ASK:range
+MUST	jak zimno jest na zewnątrz	ASK:outside_temp
+MUST	czy jest mróz na dworze	ASK:outside_temp
+MUST	jak ciepło jest w kabinie	ASK:cabin_temp
+MUST	jak tam opony	ASK:tire_pressure
+MUST	stan opon	ASK:tire_pressure
+MUST	czy już się ładuje	ASK:charging
+MUST	ładuje się	ASK:charging
+MUST	czy zamknąłem auto	ASK:all_closed
+MUST	czy okna są zamknięte	ASK:all_closed
+MUST	ile kilometrów ma auto	ASK:mileage
+MUST	ile zrobiło auto kilometrów	ASK:mileage
+MUST	czy mógłbyś mi włączyć klimę	自动空调
+MUST	jeśli możesz zamknij okno	主驾打开0
+MUST	ej włącz klimę już	自动空调
+MUST	kochana włącz klimę	自动空调
+MUST	szybko zamknij okno	主驾打开0
+MUST	bądź tak miły zamknij okno	主驾打开0
+MUST	proszę cię otwórz okno	主驾打开100
+MUST	halo mogłabyś mi włączyć klimę	自动空调
+MUST	chciałbym otworzyć okno	主驾打开100
+REJECT	nie zasłaniaj dachu	UNRECOGNIZED
+REJECT	nie odsłoń dachu	UNRECOGNIZED
+REJECT	nie włącz ekran hud	UNRECOGNIZED
+REJECT	nie wracam do domu	UNRECOGNIZED
+REJECT	ej halo już	UNRECOGNIZED
+REJECT	kochana	UNRECOGNIZED
+REJECT	czy możesz mi	UNRECOGNIZED
+REJECT	ile kilometrów zostało	UNRECOGNIZED
+REJECT	otwórz wszystko już	UNRECOGNIZED
+REJECT	ej zamknij drzwi	UNRECOGNIZED
+REJECT	daj 40 stopni	UNRECOGNIZED
+REJECT	szybko otwórz wszystko	UNRECOGNIZED
+MUST	kurde zamknij te okna	车窗关闭
+MUST	zamknij okno bo zimno	主驾打开0
+MUST	siema zamknij okno	主驾打开0
+MUST	okno w dół	主驾打开100
+MUST	okna na dół	车窗全开
+MUST	szyby do góry	车窗关闭
+MUST	przymknij okno	主驾通风
+MUST	przymknij okna	车窗通风
+MUST	uchyl mi okno	主驾通风
+MUST	zamknij mi okna	车窗关闭
+MUST	otwórz okno za mną	后左打开100
+MUST	zamknij szybę za pasażerem	后右打开0
+MUST	wywietrz auto	车窗通风
+MUST	włącz ogrzewanie pleców	主驾座椅加热1档
+MUST	daj grzanie tyłka	主驾座椅加热1档
+MUST	wyłącz grzanie pleców	主驾座椅加热关闭
+MUST	zimno mi w plecy	主驾座椅加热1档
+MUST	zimno mi w ręce	方向盘加热
+MUST	marzną mi dłonie	方向盘加热
+MUST	nagrzej kierownicę	方向盘加热
+MUST	przestań grzać kierownicę	关闭方向盘加热
+MUST	skończ podgrzewać fotel	主驾座椅加热关闭
+MUST	włącz podgrzewane fotele	主驾座椅加热1档+副驾座椅加热1档
+MUST	wyłącz ogrzewany fotel pasażera	副驾座椅加热关闭
+MUST	schłodź mi plecy	主驾座椅通风1档
+MUST	kurde zimno	TEMP:+1
+MUST	znowu zimno	TEMP:+1
+MUST	kurde ale zimno	TEMP:+1
+MUST	podkręć temperaturę	TEMP:+1
+MUST	skręć temperaturę	TEMP:-1
+MUST	grzej mocniej	TEMP:+1
+MUST	grzej słabiej	TEMP:-1
+MUST	więcej ciepła	TEMP:+1
+MUST	mniej ciepła	TEMP:-1
+MUST	daj mi cieplej	TEMP:+1
+MUST	niech będzie chłodniej	TEMP:-1
+MUST	ale zimnica	TEMP:+1
+MUST	zamarzam	TEMP:+1
+MUST	ale duchota	TEMP:-1
+MUST	gotuję się	TEMP:-1
+MUST	klima na 22	设置温度22
+MUST	ma być 23 stopnie	设置温度23
+MUST	daj mi 21 stopni	设置温度21
+MUST	szyba zaszła parą	吹前挡
+MUST	osusz mi szyby	吹前挡
+MUST	usuń parę z szyby	吹前挡
+MUST	włącz obieg zamknięty	内循环
+MUST	otwórz obieg	外循环
+MUST	ale śmierdzi	内循环
+MUST	daj nawiewy na trójkę	风量3
+MUST	wiatrak na full	风量7
+MUST	wyłącz dmuchanie	关闭空调
+MUST	zapodaj klimę	自动空调
+MUST	daj ogrzewanie	自动空调
+MUST	podkręć muzykę	VOL:+1
+MUST	podgłośnij trochę	VOL:+1
+MUST	słabo słychać	VOL:+1
+MUST	przycisz trochę	VOL:-1
+MUST	ścisz troszkę muzykę	VOL:-1
+MUST	za głośno gra	VOL:-1
+MUST	cisza	VOL:mute
+MUST	wyłącz głośniki	VOL:mute
+MUST	włącz z powrotem dźwięk	VOL:unmute
+MUST	odcisz	VOL:unmute
+MUST	głośność na pół	VOL:50
+MUST	skipnij	MEDIA:next
+MUST	pomiń	MEDIA:next
+MUST	wróć do poprzedniej	MEDIA:prev
+MUST	puść wcześniejszą	MEDIA:prev
+MUST	spauzuj	MEDIA:pause
+MUST	odpauzuj	MEDIA:play
+MUST	puść dalej	MEDIA:play
+MUST	zapodaj muzykę	MUSIC
+MUST	puść jakąś muzę	MUSIC
+MUST	chcę posłuchać muzyki	MUSIC
+MUST	puść piosenkę Cisza	PLAY:cisza
+MUST	nawiguj do Potem Bistro	SEARCH:potem bistro
+MUST	pokaż gps	OPEN_NAVIGATOR
+MUST	gdzie jestem	OPEN_NAVIGATOR
+MUST	lecimy do domu	NAVIGATE:home
+MUST	ruszamy do roboty	NAVIGATE:work
+MUST	zbieramy się do domu	NAVIGATE:home
+MUST	wracaj na chatę	NAVIGATE:home
+MUST	jedź do chaty	NAVIGATE:home
+MUST	pojedźmy do domku	NAVIGATE:home
+MUST	czas wracać do domu	NAVIGATE:home
+MUST	zamknij furę	车门上锁
+MUST	zabezpiecz auto	车门上锁
+MUST	zamknij auto na klucz	车门上锁
+MUST	zablokuj wszystkie drzwi	车门上锁
+MUST	włącz centralny zamek	车门上锁
+MUST	bagażnik otwórz	开后备箱
+MUST	klapa zamknij	关后备箱
+MUST	ciemno	打开车内灯
+MUST	poświeć mi	打开车内灯
+MUST	daj trochę światła	打开车内灯
+MUST	daj lampkę bo ciemno	打开车内灯
+MUST	awaryjne	双闪打开
+MUST	daj awaryjki	双闪打开
+MUST	schłodź napoje	冰箱制冷
+MUST	włącz chłodzenie napojów	冰箱制冷
+MUST	zmień tryb na sport	运动模式
+MUST	przełącz tryb jazdy na eko	ECO模式
+MUST	daj tryb jazdy śnieg	雪地模式
+MUST	tryb jazdy sportowy	运动模式
+MUST	wrzuć tryb sport	运动模式
+MUST	jedźmy w trybie piaskowym	沙地模式
+MUST	zmień tryb na błoto	泥地模式
+MUST	ile jeszcze baterii	ASK:soc
+MUST	pokaż baterię	ASK:soc
+MUST	jak z prądem	ASK:soc
+MUST	ile jeszcze pojadę	ASK:range
+MUST	ile zasięgu	ASK:range
+MUST	co z oponami	ASK:tire_pressure
+MUST	czy mam kapcia	ASK:tire_pressure
+MUST	ile na liczniku	ASK:mileage
+MUST	czy leci prąd	ASK:charging
+MUST	czy wszystko pozamykane	ASK:all_closed
+MUST	ile mam w baku	ASK:fuel_percent
+MUST	czy silnik pracuje	ASK:work_mode
+MUST	ostatnia trasa	ASK:last_trip_summary
+MUST	ile ostatnio zużyłem	ASK:last_trip_consumption
+MUST	czy bateria jest zimna	ASK:battery_temp
+MUST	ok włącz klimę	自动空调
+MUST	cześć włącz klimę	自动空调
+MUST	dobrze zamknij okno	主驾打开0
+MUST	zaraz zamknij okno	主驾打开0
+MUST	włącz klimę na chwilę	自动空调
+MUST	włącz klimę z powrotem	自动空调
+MUST	włącz klimę od razu	自动空调
+MUST	czy można otworzyć okno	主驾打开100
+MUST	czy da się zamknąć okno	主驾打开0
+MUST	zamknij tę szybę	主驾打开0
+MUST	zamknij okno bo pada	主驾打开0
+MUST	włącz klimę bo duszno	自动空调
+MUST	przycisz bo hałas	VOL:-1
+MUST	zamknij okna a potem włącz klimę	车窗关闭+自动空调
+MUST	włącz klimę potem zamknij okno	自动空调+主驾打开0
+MUST	otwórz okno następnie włącz klimę	主驾打开100+自动空调
+MUST	włącz klimę i potem otwórz okno	自动空调+主驾打开100
+MUST	kurde zamknij okno bo zimno a potem włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno bo zimno potem włącz grzanie fotela	主驾打开0+主驾座椅加热1档
+MUST	nagrzej kierownicę a potem włącz klimę	方向盘加热+自动空调
+MUST	włącz awaryjki a potem zamknij auto na klucz	双闪打开+车门上锁
+REJECT	nie śmierdzi	UNRECOGNIZED
+REJECT	nie jest ciemno	UNRECOGNIZED
+REJECT	nie zamarzam	UNRECOGNIZED
+REJECT	nie gotuję się	UNRECOGNIZED
+REJECT	nie podkręcaj temperatury	UNRECOGNIZED
+REJECT	kurde nie otwieraj okna	UNRECOGNIZED
+REJECT	zmień na sport	UNRECOGNIZED
+REJECT	daj sport	UNRECOGNIZED
+REJECT	zamknij wszystkie drzwi	UNRECOGNIZED
+REJECT	otwórz auto na klucz	UNRECOGNIZED
+REJECT	bo zimno	UNRECOGNIZED
+REJECT	kurde ten	UNRECOGNIZED
+REJECT	z powrotem	UNRECOGNIZED
+REJECT	siema ok	UNRECOGNIZED
+REJECT	zaraz	UNRECOGNIZED
+REJECT	dobrze	UNRECOGNIZED
+REJECT	potem	UNRECOGNIZED
+REJECT	a potem	UNRECOGNIZED
+REJECT	włącz klimę a potem	UNRECOGNIZED
+REJECT	zamknij okno a potem	UNRECOGNIZED
+REJECT	ciemno a potem włącz klimę	UNRECOGNIZED
+REJECT	zimno a potem włącz klimę	UNRECOGNIZED
+REJECT	ile jeszcze baterii a potem zamknij okno	UNRECOGNIZED
+REJECT	cisza a potem zamknij okno	UNRECOGNIZED
+REJECT	klima 40 stopni	UNRECOGNIZED
+MUST	otworzysz okno	主驾打开100
+MUST	zamkniesz okna	车窗关闭
+MUST	uchylisz okno	主驾通风
+MUST	opuść okna na full	车窗全开
+MUST	pozamykaj okna	车窗关闭
+MUST	pootwieraj okna	车窗全开
+MUST	otwórz oba przednie	前排车窗全开
+MUST	zasuń szyberdach	天窗打开0
+MUST	zamkniesz mi szyberdach	天窗打开0
+MUST	słońce razi	遮阳帘关闭
+MUST	razi mnie słońce	遮阳帘关闭
+MUST	włącz mi grzanie fotela	主驾座椅加热1档
+MUST	wyłącz mi podgrzewanie fotela	主驾座椅加热关闭
+MUST	włączysz grzanie fotela	主驾座椅加热1档
+MUST	grzanie fotela włącz	主驾座椅加热1档
+MUST	włącz podgrzewanie	CHOICE:主驾座椅加热1档|方向盘加热
+MUST	włącz grzanie fotela na dwójkę	主驾座椅加热2档
+MUST	parzy fotel	主驾座椅加热关闭
+MUST	parzy kierownica	关闭方向盘加热
+MUST	zimne ręce	方向盘加热
+MUST	lusterka zaparowały	后视镜加热
+MUST	włącz klimę na 22 stopnie	自动空调+设置温度22
+MUST	odpal klimę na 21	自动空调+设置温度21
+MUST	włączysz klimę	自动空调
+MUST	wyłączysz klimę	关闭空调
+MUST	przełącz klimę na auto	自动空调+空调自动
+MUST	zrób cieplej o stopień	TEMP:+1
+MUST	zrób chłodniej o 1 stopień	TEMP:-1
+MUST	jeszcze cieplej	TEMP:+1
+MUST	chcę cieplej	TEMP:+1
+MUST	trochę za zimno	TEMP:+1
+MUST	zrobiło się gorąco	TEMP:-1
+MUST	ale tu zimno	TEMP:+1
+MUST	upał	TEMP:-1
+MUST	zaduch	TEMP:-1
+MUST	dmuchaj na nogi	吹脚
+MUST	grzej nogi	吹脚
+MUST	włącz ogrzewanie szyby	吹前挡
+MUST	wyłącz odmrażanie	关闭吹前挡
+MUST	przestań odparowywać szybę	关闭吹前挡
+MUST	szyba mi paruje	吹前挡
+MUST	rozmroź szybę	吹前挡
+MUST	śmierdzi spalinami	内循环
+MUST	wpuść świeże powietrze	外循环
+MUST	odetnij powietrze z zewnątrz	内循环
+MUST	maksymalny nawiew	风量7
+MUST	włącz minimalny nawiew	风量1
+MUST	dmuchaj na maksa	风量7
+MUST	głośniej trochę	VOL:+1
+MUST	ciszej trochę	VOL:-1
+MUST	jeszcze głośniej	VOL:+1
+MUST	chcę ciszej	VOL:-1
+MUST	muzyka za cicho	VOL:+1
+MUST	uszy bolą	VOL:-1
+MUST	głośność w górę	VOL:+1
+MUST	głośność w dół	VOL:-1
+MUST	podbij głośność	VOL:+1
+MUST	zbij głośność	VOL:-1
+MUST	ustaw głośność na pół	VOL:50
+MUST	zmutuj	VOL:mute
+MUST	odmutuj	VOL:unmute
+MUST	dość muzyki	MEDIA:pause
+MUST	przestań grać	MEDIA:pause
+MUST	przerzuć	MEDIA:next
+MUST	omiń piosenkę	MEDIA:next
+MUST	tamta piosenka	MEDIA:prev
+MUST	graj muzyko	MEDIA:play
+MUST	puść mi muzykę	MUSIC
+MUST	ale nudno	MUSIC
+MUST	chcę do domu	NAVIGATE:home
+MUST	zmykamy do pracy	NAVIGATE:work
+MUST	pokaż mapkę	OPEN_NAVIGATOR
+MUST	zgubiłem się	OPEN_NAVIGATOR
+MUST	którędy jechać	OPEN_NAVIGATOR
+MUST	zamknij drzwi na zamek	车门上锁
+MUST	zaklucz auto	车门上锁
+MUST	zamknij mi auto	车门上锁
+MUST	zablokujesz auto	车门上锁
+MUST	otwórz mi bagażnik	开后备箱
+MUST	zamknij mi bagażnik	关后备箱
+MUST	otworzysz bagażnik	开后备箱
+MUST	podnieś klapę	开后备箱
+MUST	zatrzaśnij bagażnik	关后备箱
+MUST	ciemnica	打开车内灯
+MUST	za jasno	关闭车内灯
+MUST	światło włącz	打开车内灯
+MUST	lampkę zgaś	关闭车内灯
+MUST	zrób klimacik	氛围灯打开
+MUST	wyłącz ledziki	氛围灯关闭
+MUST	włącz huda	打开抬头显示
+MUST	wyświetl hud	打开抬头显示
+MUST	schowaj huda	关闭抬头显示
+MUST	schłodź piwo	冰箱制冷
+MUST	podgrzej kawę	冰箱制热
+MUST	podgrzej baterię	打开电池预热
+MUST	przestań grzać baterię	关闭电池预热
+MUST	podnieś lotkę	打开尾翼
+MUST	opuść lotkę	关闭尾翼
+MUST	włącz tryb oszczędny	ECO模式
+MUST	przełącz na tryb dynamiczny	运动模式
+MUST	tryb zimowy	雪地模式
+MUST	włącz tryb zwyczajny	普通模式
+MUST	wyłącz tryb sport	普通模式
+MUST	wróć do trybu normalnego	普通模式
+MUST	bateria	ASK:soc
+MUST	ile prądu	ASK:soc
+MUST	czy opony są ok	ASK:tire_pressure
+MUST	opony	ASK:tire_pressure
+MUST	licznik	ASK:mileage
+MUST	ładowanie	ASK:charging
+MUST	czy domknięte	ASK:all_closed
+MUST	paliwo	ASK:fuel_percent
+MUST	ile jeszcze zrobię	ASK:range
+MUST	ile mamy stopni	ASK:outside_temp
+MUST	podsumowanie	ASK:last_trip_summary
+MUST	więc włącz klimę	自动空调
+MUST	włącz klimę błagam	自动空调
+MUST	asystencie włącz klimę	自动空调
+MUST	włącz klimę migiem	自动空调
+MUST	mam prośbę włącz klimę	自动空调
+MUST	czy dasz radę włączyć klimę	自动空调
+MUST	bo słońce razi zamknij okno	主驾打开0
+MUST	bo wieje mi zamknij okno	主驾打开0
+MUST	bo jest zimno włącz klimę	自动空调
+MUST	wielkie dzięki zamknij okno	主驾打开0
+MUST	włącz klimę przy okazji	自动空调
+MUST	zamknij okno a potem jeszcze włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno i jeszcze włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno a później włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno po czym włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno i też włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno jak również włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno następnie włącz klimę	主驾打开0+自动空调
+MUST	otwórz okna kierowcy i pasażera	前排车窗全开
+MUST	zamknij okna i szyberdach	车窗关闭+天窗打开0
+MUST	włącz ogrzewanie	自动空调
+REJECT	nie razi słońce	UNRECOGNIZED
+REJECT	nie jest za jasno	UNRECOGNIZED
+REJECT	nie razi mnie słońce	UNRECOGNIZED
+REJECT	nie włączaj podgrzewania	UNRECOGNIZED
+REJECT	nie otwierasz okna	UNRECOGNIZED
+REJECT	włącz oszczędny	UNRECOGNIZED
+REJECT	wyłącz sport	UNRECOGNIZED
+REJECT	włącz zimowy	UNRECOGNIZED
+REJECT	włącz dynamiczny	UNRECOGNIZED
+REJECT	otwórz drzwi na klucz	UNRECOGNIZED
+REJECT	włącz klimę na 40 stopni	UNRECOGNIZED
+REJECT	włącz grzanie fotela na czwórkę	UNRECOGNIZED
+REJECT	głośność na maksa	UNRECOGNIZED
+REJECT	jaka pogoda	UNRECOGNIZED
+REJECT	więc właśnie	UNRECOGNIZED
+REJECT	mam prośbę	UNRECOGNIZED
+REJECT	później	UNRECOGNIZED
+REJECT	i jeszcze	UNRECOGNIZED
+REJECT	i potem jeszcze	UNRECOGNIZED
+REJECT	włącz klimę a potem jeszcze	UNRECOGNIZED

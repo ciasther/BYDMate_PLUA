@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.BufferedInputStream
@@ -45,16 +46,18 @@ class GigaAmModelManager(
     ) : IOException("needs $requiredBytes free bytes, only $availableBytes available")
 
     private val isV3: Boolean get() = spec.dirName == AsrModelSpec.GIGAAM_V3_RU.dirName
+    private val isTransducer: Boolean get() = spec.kind == AsrModelKind.TRANSDUCER
 
     private fun baseDir() = File(context.filesDir, "asr/${spec.dirName}")
 
     private fun stagingDir() = File(context.filesDir, "asr/.staging-${spec.dirName}")
 
-    /** v2 model dir left behind by pre-v3.7 installs; swept on the next v3 download/delete. */
-    private fun legacyDir() = File(context.filesDir, "asr/gigaam-v2-ru")
-
-    /** v2-era staging dir orphaned by a download killed mid-unpack; swept alongside legacyDir(). */
-    private fun legacyStagingDir() = File(context.filesDir, "asr/.staging-gigaam-v2-ru")
+    /** Dirs of replaced models (GigaAM v2 for v3, the old base model for Parakeet), incl. staging dirs orphaned by a killed unpack. */
+    private fun legacyDirs(): List<File> = when {
+        isV3 -> listOf("gigaam-v2-ru")
+        isTransducer -> listOf("whisper-base-pl", "whisper-base-uk")
+        else -> emptyList()
+    }.flatMap { listOf(File(context.filesDir, "asr/$it"), File(context.filesDir, "asr/.staging-$it")) }
 
     private fun vadFile() = File(context.filesDir, "asr/silero_vad.onnx")
 
@@ -83,15 +86,20 @@ class GigaAmModelManager(
 
     fun decoderPath(): String = File(baseDir(), DECODER_FILE).absolutePath
 
+    fun joinerPath(): String = File(baseDir(), JOINER_FILE).absolutePath
+
     fun tokensPath(): String = File(baseDir(), TOKENS_FILE).absolutePath
 
-    fun isCanary(): Boolean = spec.isCanary
+    val kind: AsrModelKind get() = spec.kind
 
     fun vadPath(): String = vadFile().absolutePath
 
     private fun requiredModelFiles(): List<String> =
-        if (spec.isCanary) listOf(ENCODER_FILE, DECODER_FILE, TOKENS_FILE)
-        else listOf(MODEL_FILE, TOKENS_FILE)
+        when (spec.kind) {
+            AsrModelKind.CANARY -> listOf(ENCODER_FILE, DECODER_FILE, TOKENS_FILE)
+            AsrModelKind.TRANSDUCER -> listOf(ENCODER_FILE, DECODER_FILE, JOINER_FILE, TOKENS_FILE)
+            AsrModelKind.CTC -> listOf(MODEL_FILE, TOKENS_FILE)
+        }
 
     private fun isModelComplete(dir: File): Boolean =
         requiredModelFiles().all { name ->
@@ -109,11 +117,11 @@ class GigaAmModelManager(
     /** True once this model dir has loaded successfully in native sherpa-onnx at least once. */
     fun hasLoadedOk(): Boolean = loadedOkMarker().isFile
 
-    /** True when any directory for this spec (model, staging, or v2 leftovers for v3) exists on disk. */
+    /** True when any directory for this spec (model, staging, or replaced-model leftovers) exists on disk. */
     fun hasFilesOnDisk(): Boolean =
         baseDir().exists() ||
             stagingDir().exists() ||
-            (isV3 && (legacyDir().exists() || legacyStagingDir().exists()))
+            legacyDirs().any { it.exists() }
 
     /** Serializes all disk mutations under filesDir/asr/ across every spec manager instance:
      *  a delete can never interleave with download's commit (unpack / rename) sections, and
@@ -121,15 +129,12 @@ class GigaAmModelManager(
     internal val diskMutex: Mutex
         get() = sharedDiskMutex
 
-    /** Removes this spec's recognition model (and v2 leftovers for V3), keeping the shared VAD. */
+    /** Removes this spec's recognition model (and replaced-model leftovers), keeping the shared VAD. */
     suspend fun delete() {
         diskMutex.withLock {
             baseDir().deleteRecursively()
             stagingDir().deleteRecursively()
-            if (isV3) {
-                legacyDir().deleteRecursively()
-                legacyStagingDir().deleteRecursively()
-            }
+            legacyDirs().forEach { it.deleteRecursively() }
             unverifiedMarker().delete()
         }
     }
@@ -389,11 +394,8 @@ class GigaAmModelManager(
                 // Atomic publish: the final dir only ever appears as a fully verified unpack.
                 target.deleteRecursively()
                 check(staging.renameTo(target)) { "failed to publish staged model" }
-                if (isV3) {
-                    // v2 -> v3 migration: sweep old dir with the same lock held.
-                    legacyDir().deleteRecursively()
-                    legacyStagingDir().deleteRecursively()
-                }
+                // Replaced-model migration: sweep old dirs with the same lock held.
+                legacyDirs().forEach { it.deleteRecursively() }
             } catch (t: Throwable) {
                 staging.deleteRecursively()
                 throw t
@@ -462,10 +464,11 @@ class GigaAmModelManager(
         }
         BZip2CompressorInputStream(BufferedInputStream(counting)).use { bz ->
             TarArchiveInputStream(bz).use { tar ->
+                val budget = WriteBudget(spec.requiredFreeBytes)
                 var entry = tar.nextEntry
                 while (entry != null) {
                     coroutineContext.ensureActive()
-                    extractEntry(tar, entry.name, entry.isDirectory, target, canonicalTarget)
+                    extractEntry(tar, entry, target, canonicalTarget, budget)
                     entry = tar.nextEntry
                 }
             }
@@ -479,23 +482,26 @@ class GigaAmModelManager(
      *  land outside [canonicalTarget] (Tar Slip) are skipped. */
     private suspend fun extractEntry(
         tar: TarArchiveInputStream,
-        name: String,
-        isDirectory: Boolean,
+        entry: TarArchiveEntry,
         target: File,
         canonicalTarget: File,
+        budget: WriteBudget,
     ) {
-        val outFile = tarEntryFile(name.substringAfter('/'), target, canonicalTarget) ?: return
-        if (isDirectory) outFile.mkdirs() else copyEntry(tar, outFile)
+        val relativeName = entry.name.substringAfter('/')
+        if (isTransducer && !entry.isDirectory && relativeName !in requiredModelFiles()) return
+        val outFile = tarEntryFile(relativeName, target, canonicalTarget) ?: return
+        if (entry.isDirectory) outFile.mkdirs() else copyEntry(tar, outFile, budget)
     }
 
-    /** Chunked, cancellable copy of the current tar entry into [outFile]. */
-    private suspend fun copyEntry(tar: TarArchiveInputStream, outFile: File) {
+    /** Chunked, cancellable copy of the current tar entry into [outFile]; a total above the budget aborts the unpack. */
+    private suspend fun copyEntry(tar: TarArchiveInputStream, outFile: File, budget: WriteBudget) {
         outFile.parentFile?.mkdirs()
         outFile.outputStream().use { out ->
             val buf = ByteArray(64 * 1024)
             while (true) {
                 coroutineContext.ensureActive()
                 val n = tar.read(buf); if (n < 0) break
+                budget.spend(n)
                 out.write(buf, 0, n)
             }
             // fsync before the staging dir is rename-published: an
@@ -510,6 +516,7 @@ class GigaAmModelManager(
         private const val MODEL_FILE = "model.int8.onnx"
         private const val ENCODER_FILE = "encoder.int8.onnx"
         private const val DECODER_FILE = "decoder.int8.onnx"
+        private const val JOINER_FILE = "joiner.int8.onnx"
         private const val TOKENS_FILE = "tokens.txt"
         private const val VAD_KEY = "silero_vad.onnx"
         private const val MODEL_MANIFEST = "sha256.txt"
@@ -554,6 +561,13 @@ class GigaAmModelManager(
 /** Counts bytes pulled from [delegate] and reports the running total. Used to drive unpack
  *  progress from the archive file position; no commons-compress equivalent is available on
  *  the version pinned here. */
+private class WriteBudget(private var left: Long) {
+    fun spend(bytes: Int) {
+        left -= bytes
+        if (left < 0) throw IOException("unpacked data exceeds the model size limit")
+    }
+}
+
 private class CountingInputStream(
     private val delegate: InputStream,
     private val onCount: (Long) -> Unit,

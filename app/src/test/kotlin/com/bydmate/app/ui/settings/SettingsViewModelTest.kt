@@ -144,6 +144,7 @@ class SettingsViewModelTest {
         override suspend fun getById(id: Long): TripEntity? = null
         override fun getByDateRange(from: Long, to: Long): Flow<List<TripEntity>> = flowOf(emptyList())
         override fun getRecent(limit: Int): Flow<List<TripEntity>> = flowOf(emptyList())
+        override suspend fun getLastClosed(): TripEntity? = null
         override suspend fun getCount(): Int = 0
         override suspend fun getByBydId(bydId: Long): TripEntity? = null
         override suspend fun getTripsWithoutCost(): List<TripEntity> = emptyList()
@@ -386,6 +387,9 @@ class SettingsViewModelTest {
             voiceModelDownloads = resolvedVoiceModelDownloads,
             continuousAsr = resolvedContinuousAsr,
             ttsEngine = resolvedTtsEngine,
+            voiceLanguageSwitcher = com.bydmate.app.data.settings.VoiceLanguageSwitcher(
+                ctx, settingsRepo, resolvedVoiceModelDownloads, resolvedTtsEngine, resolvedContinuousAsr,
+            ),
             voiceSamples = resolvedVoiceSamples,
             seatChannelStore = seatChannelStore,
             helperClient = helperClient,
@@ -3155,7 +3159,7 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertFalse(vm.uiState.value.agentEnabled)
 
-        vm.setVoiceLanguage("pl")
+        vm.setVoiceLanguage("ro")
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.agentEnabled)
         assertEquals("true", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
@@ -3175,11 +3179,11 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertFalse(vm.uiState.value.agentEnabled)
 
-        vm.setVoiceLanguage("pl")
+        vm.setVoiceLanguage("ro")
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.agentEnabled)
 
-        vm.setVoiceLanguage("uk")
+        vm.setVoiceLanguage("de")
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.agentEnabled)
 
@@ -3200,7 +3204,7 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.agentEnabled)
 
-        vm.setVoiceLanguage("pl")
+        vm.setVoiceLanguage("ro")
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(vm.uiState.value.agentEnabled)
 
@@ -3244,8 +3248,8 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         verify(exactly = 1) { ruDownloads.deleteAsr(com.bydmate.app.voice.AsrModelSpec.GIGAAM_V4_RU_EN) }
 
-        // PL (online-only) -> neither download nor delete
-        val (plVm, plDownloads) = buildWithSpy("pl")
+        // RO (online-only) -> neither download nor delete
+        val (plVm, plDownloads) = buildWithSpy("ro")
         plVm.downloadLanguageAsrModel()
         plVm.deleteLanguageAsrModel()
         testDispatcher.scheduler.advanceUntilIdle()
@@ -3318,22 +3322,155 @@ class SettingsViewModelTest {
         val prefs = voicePrefs()
         prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "pl").commit()
         val asr = mockk<com.bydmate.app.voice.ContinuousAsr>(relaxed = true)
-        val vm = buildViewModel(continuousAsr = asr).apply { ioDispatcher = testDispatcher }
+        val vm = buildViewModel(continuousAsr = asr)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        // Same language -> no warm-up
+        // The switcher warms up on its own IO scope: same language twice must not add a call.
         vm.setVoiceLanguage("pl")
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 0) { asr.warmUp() }
-
-        // Switch pl -> ru -> warm-up once
         vm.setVoiceLanguage("ru")
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 1) { asr.warmUp() }
-
-        // Same language again -> no second warm-up
+        verify(timeout = 3000, exactly = 1) { asr.warmUp() }
         vm.setVoiceLanguage("ru")
         testDispatcher.scheduler.advanceUntilIdle()
-        verify(exactly = 1) { asr.warmUp() }
+        vm.setVoiceLanguage("pl")
+        testDispatcher.scheduler.advanceUntilIdle()
+        verify(timeout = 3000, exactly = 2) { asr.warmUp() }
+    }
+
+    @Test
+    fun `legacy Polish online configuration migrates to local voice and disabled cloud agent`() = runTest {
+        val prefs = voicePrefs()
+        prefs.edit().clear()
+            .putString(VoiceLanguage.PREF_KEY, "pl")
+            .putString("tts_source", OnlineVoiceCatalog.GEMINI)
+            .putString("tts_voice", "dmitri")
+            .putString("agent_gender", "m")
+            .commit()
+        val vm = buildViewModel()
+        settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED] = "true"
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.uiState.value.agentEnabled)
+        assertEquals(TtsRouter.OFFLINE, vm.uiState.value.ttsSource)
+        assertEquals("mark", vm.uiState.value.ttsVoice)
+        assertEquals("false", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
+        vm.setAgentEnabled(true)
+        vm.setTtsSource(OnlineVoiceCatalog.GEMINI)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.uiState.value.agentEnabled)
+        assertEquals(TtsRouter.OFFLINE, vm.uiState.value.ttsSource)
+    }
+
+    // --- Regional preset (pl / uk) ---
+
+    // The split overlay relocale needs a Hilt application; keep it out of the test.
+    private fun switchAppLanguage(vm: SettingsViewModel, lang: String) {
+        val production = com.bydmate.app.ui.widget.WidgetController.splitOverlayRelocaleAction
+        com.bydmate.app.ui.widget.WidgetController.splitOverlayRelocaleAction = {}
+        try {
+            vm.setAppLanguage(lang)
+        } finally {
+            com.bydmate.app.ui.widget.WidgetController.splitOverlayRelocaleAction = production
+        }
+    }
+
+    @Test
+    fun `applyRegionalPreset for Polish stores PLN, km, bar and the Polish assistant`() = runTest {
+        val prefs = voicePrefs()
+        prefs.edit().clear().commit()
+        val vm = buildViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.saveUnits("miles")
+        vm.savePressureUnit("psi")
+        switchAppLanguage(vm, "pl")
+
+        vm.applyRegionalPreset()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("PLN", vm.uiState.value.currency)
+        assertEquals("km", vm.uiState.value.units)
+        assertEquals("bar", vm.uiState.value.pressureUnit)
+        assertEquals("PLN", settingsDao.map[SettingsRepository.KEY_CURRENCY])
+        assertEquals("km", settingsDao.map[SettingsRepository.KEY_UNITS])
+        assertEquals("bar", settingsDao.map[SettingsRepository.KEY_PRESSURE_UNIT])
+        assertEquals("pl", vm.uiState.value.voiceLanguage)
+        assertEquals("pl", prefs.getString(VoiceLanguage.PREF_KEY, null))
+    }
+
+    @Test
+    fun `applyRegionalPreset for Ukrainian stores UAH, km, bar and the Ukrainian assistant`() = runTest {
+        val prefs = voicePrefs()
+        prefs.edit().clear().commit()
+        val vm = buildViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.saveUnits("miles")
+        switchAppLanguage(vm, "uk")
+
+        vm.applyRegionalPreset()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("UAH", settingsDao.map[SettingsRepository.KEY_CURRENCY])
+        assertEquals("km", settingsDao.map[SettingsRepository.KEY_UNITS])
+        assertEquals("bar", settingsDao.map[SettingsRepository.KEY_PRESSURE_UNIT])
+        assertEquals("uk", vm.uiState.value.voiceLanguage)
+        assertEquals("uk", prefs.getString(VoiceLanguage.PREF_KEY, null))
+    }
+
+    @Test
+    fun `applyRegionalPreset switches a previously enabled agent off through the switcher`() = runTest {
+        val prefs = voicePrefs()
+        prefs.edit().clear().putString(VoiceLanguage.PREF_KEY, "ru").commit()
+        val vm = buildViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.setAgentEnabled(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+        prefs.edit().putBoolean(com.bydmate.app.data.settings.VoiceLanguageSwitcher.PREF_AGENT_ON_FOR_LANGUAGE, true).commit()
+        assertEquals("true", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
+        switchAppLanguage(vm, "pl")
+
+        vm.applyRegionalPreset()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.agentEnabled)
+        assertEquals("false", settingsDao.map[SettingsRepository.KEY_AGENT_ENABLED])
+        assertFalse(prefs.contains(com.bydmate.app.data.settings.VoiceLanguageSwitcher.PREF_AGENT_ON_FOR_LANGUAGE))
+    }
+
+    @Test
+    fun `applyRegionalPreset in any other language changes nothing`() = runTest {
+        for (lang in listOf("ru", "en", "zh", "be", "es", "pt")) {
+            val prefs = voicePrefs()
+            prefs.edit().clear().commit()
+            val vm = buildViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            switchAppLanguage(vm, lang)
+            testDispatcher.scheduler.advanceUntilIdle()
+            val stored = settingsDao.map.toMap()
+            val state = vm.uiState.value
+
+            vm.applyRegionalPreset()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals("[$lang] storage", stored, settingsDao.map)
+            assertEquals("[$lang] state", state, vm.uiState.value)
+            assertNull("[$lang] voice language", prefs.getString(VoiceLanguage.PREF_KEY, null))
+        }
+    }
+
+    @Test
+    fun `applyRegionalPreset twice leaves the same storage and state`() = runTest {
+        val vm = buildViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        switchAppLanguage(vm, "pl")
+        vm.applyRegionalPreset()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val stored = settingsDao.map.toMap()
+        val state = vm.uiState.value
+
+        vm.applyRegionalPreset()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(stored, settingsDao.map)
+        assertEquals(state, vm.uiState.value)
     }
 }

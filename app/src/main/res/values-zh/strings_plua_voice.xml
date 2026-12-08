@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_route_navigator_gmaps">Google Maps</string>
+    <string name="settings_online_required">需要联网。</string>
+    <string name="settings_music_app_label">音乐应用</string>
+    <string name="settings_music_app_hint">语音指令使用哪个应用播放音乐</string>
+    <string name="settings_music_app_spotify">Spotify</string>
+    <string name="settings_music_app_ytmusic">YouTube Music</string>
+    <string name="settings_music_app_yandex">Yandex Music</string>
+    <string name="settings_music_app_active">当前播放器</string>
+    <string name="dispatch_gmaps_fallback">未安装 Google Maps，已打开 Yandex Navigator</string>
+    <string name="dispatch_gmaps_no_home_work">Google Maps 不知道家或公司的地址：请在 BYDMate 中保存名为“家”或“公司”的地点</string>
+    <string name="dispatch_music_app_not_installed">未安装应用 %1$s</string>
+    <string name="automation_action_media_next">媒体：下一首</string>
+    <string name="automation_action_media_previous">媒体：上一首</string>
+</resources>

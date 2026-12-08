@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_projection_section_header">手机投屏（DiPlay、CarPlay）</string>
+    <string name="plua_projection_compat_label">手机投屏兼容</string>
+    <string name="plua_projection_compat_description">通话或手机投屏期间，助手不监听、不打开麦克风，也不显示窗口。通话期间自动化规则也不发声。悬浮窗在投屏应用上方隐藏。</string>
+    <string name="plua_projection_yield_key_label">将语音键让给投屏</string>
+    <string name="plua_projection_yield_key_description">在投屏应用上方，方向盘语音键不会启动助手，而是传给 DiPlay 或 CarPlay。关闭后，该按键被拦截且不执行任何操作。</string>
+    <string name="plua_projection_apps_label">其他投屏应用</string>
+    <string name="plua_projection_apps_description">内置：com.shihab.diplay、com.byd.carplay.ui。可在此添加其他应用。</string>
+    <string name="plua_projection_unverified_hint">与 DiPlay 的配合尚未在车上验证。</string>
+    <string name="dispatch_voice_phone_call">正在通话，已跳过该操作</string>
+</resources>

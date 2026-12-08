@@ -64,6 +64,7 @@ import com.bydmate.app.R
 import com.bydmate.app.agent.CheckStatus
 import com.bydmate.app.agent.LlmConnectionResolver
 import com.bydmate.app.cluster.DEFAULT_VOICE_KEYCODE
+import com.bydmate.app.data.automation.MusicApps
 import com.bydmate.app.data.automation.RouteNavigatorUris
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
@@ -411,8 +412,11 @@ private fun AssistantSummaryTiles(
 
     val voiceLanguage = VoiceLanguage.fromCode(state.voiceLanguage)
     val langSecondLine = stringResource(
-        if (voiceLanguage.offline) R.string.settings_assistant_lang_offline_and_online
-        else R.string.settings_assistant_lang_online_only,
+        when {
+            voiceLanguage.localOnly -> R.string.settings_assistant_works_offline
+            voiceLanguage.offline -> R.string.settings_assistant_lang_offline_and_online
+            else -> R.string.settings_assistant_lang_online_only
+        },
     )
 
     val currentGender = if (state.agentGender == "f") TtsGender.FEMALE else TtsGender.MALE
@@ -569,6 +573,47 @@ private fun AssistantTile(
     }
 }
 
+/** Navigator and music app the voice assistant opens; both need the internet. */
+@Composable
+private fun RouteAndMusicAppRows(state: SettingsUiState, viewModel: SettingsViewModel) {
+    val routeNavigatorIds = listOf(
+        RouteNavigatorUris.YANDEX,
+        RouteNavigatorUris.DGIS,
+        RouteNavigatorUris.MAPS,
+        RouteNavigatorUris.WAZE,
+        RouteNavigatorUris.GMAPS,
+    )
+    SettingChipRow(
+        title = stringResource(R.string.settings_route_navigator_label),
+        description = stringResource(R.string.settings_route_navigator_hint) + " " +
+            stringResource(R.string.settings_online_required),
+        options = listOf(
+            stringResource(R.string.settings_route_navigator_yandex),
+            stringResource(R.string.settings_route_navigator_dgis),
+            stringResource(R.string.settings_route_navigator_maps),
+            stringResource(R.string.settings_route_navigator_waze),
+            stringResource(R.string.settings_route_navigator_gmaps),
+        ),
+        selectedIndex = routeNavigatorIds.indexOf(state.routeNavigator).coerceAtLeast(0),
+        onSelect = { viewModel.setRouteNavigator(routeNavigatorIds[it]) },
+    )
+    SettingDivider()
+    val musicAppIds = listOf(MusicApps.SPOTIFY, MusicApps.YTMUSIC, MusicApps.YANDEX, MusicApps.ACTIVE)
+    SettingChipRow(
+        title = stringResource(R.string.settings_music_app_label),
+        description = stringResource(R.string.settings_music_app_hint) + " " +
+            stringResource(R.string.settings_online_required),
+        options = listOf(
+            stringResource(R.string.settings_music_app_spotify),
+            stringResource(R.string.settings_music_app_ytmusic),
+            stringResource(R.string.settings_music_app_yandex),
+            stringResource(R.string.settings_music_app_active),
+        ),
+        selectedIndex = musicAppIds.indexOf(state.musicApp).coerceAtLeast(0),
+        onSelect = { viewModel.setMusicApp(musicAppIds[it]) },
+    )
+}
+
 @Composable
 private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: SettingsViewModel) {
     Card(
@@ -597,24 +642,7 @@ private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: Setting
                 onSelect = { viewModel.setAgentPersona(personaIds[it]) },
             )
             SettingDivider()
-            val routeNavigatorIds = listOf(
-                RouteNavigatorUris.YANDEX,
-                RouteNavigatorUris.DGIS,
-                RouteNavigatorUris.MAPS,
-                RouteNavigatorUris.WAZE,
-            )
-            SettingChipRow(
-                title = stringResource(R.string.settings_route_navigator_label),
-                description = stringResource(R.string.settings_route_navigator_hint),
-                options = listOf(
-                    stringResource(R.string.settings_route_navigator_yandex),
-                    stringResource(R.string.settings_route_navigator_dgis),
-                    stringResource(R.string.settings_route_navigator_maps),
-                    stringResource(R.string.settings_route_navigator_waze),
-                ),
-                selectedIndex = routeNavigatorIds.indexOf(state.routeNavigator).coerceAtLeast(0),
-                onSelect = { viewModel.setRouteNavigator(routeNavigatorIds[it]) },
-            )
+            RouteAndMusicAppRows(state, viewModel)
         }
     }
 

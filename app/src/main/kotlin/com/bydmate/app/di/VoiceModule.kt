@@ -8,6 +8,8 @@ import android.util.Log
 import android.widget.Toast
 import com.bydmate.app.R
 import com.bydmate.app.agent.LlmConnectionResolver
+import com.bydmate.app.data.local.dao.TripDao
+import com.bydmate.app.data.local.entity.TripEntity
 import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.platform.LegacyHeadUnit
@@ -30,6 +32,7 @@ import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import java.io.File
 import javax.inject.Named
+import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
@@ -49,6 +52,9 @@ internal fun migrateLegacyTtsSource(stored: String, persist: (String) -> Unit): 
 @Module
 @InstallIn(SingletonComponent::class)
 object VoiceModule {
+    /** Speech kept before the VAD trigger: the first phoneme is lost without it. */
+    private const val SPEECH_PRE_ROLL_MS = 400
+
     @Provides @Singleton
     fun provideTtsModelManager(@ApplicationContext ctx: Context, http: OkHttpClient) =
         TtsModelManager(ctx, http)
@@ -78,7 +84,7 @@ object VoiceModule {
             mm,
             loadGuard = guard,
             warmVad = LegacyHeadUnit.isAndroid10,
-            preRollMs = if (LegacyHeadUnit.isAndroid10) 400 else 0,
+            preRollMs = SPEECH_PRE_ROLL_MS,
         )
 
     @Provides @Singleton
@@ -101,7 +107,7 @@ object VoiceModule {
                         modelManager = models.vadManager(),
                         loadGuard = guard,
                         warmVad = LegacyHeadUnit.isAndroid10,
-                        preRollMs = if (LegacyHeadUnit.isAndroid10) 400 else 0,
+                        preRollMs = SPEECH_PRE_ROLL_MS,
                         cloudDecode = { samples -> stt.transcribe(samples, GigaAmAsrEngine.SAMPLE_RATE, language()) },
                         cloudReady = { stt.lastKnownConfigured },
                     )
@@ -122,7 +128,12 @@ object VoiceModule {
     fun provideSelectedTtsVoice(@ApplicationContext ctx: Context): () -> TtsVoice = {
         val prefs = ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
         val id = prefs.getString("tts_voice", TtsModelManager.DEFAULT_VOICE_ID) ?: TtsModelManager.DEFAULT_VOICE_ID
-        TtsVoiceCatalog.byId(id)
+        val voice = TtsVoiceCatalog.byId(id)
+        val language = VoiceLanguage.fromCode(prefs.getString(VoiceLanguage.PREF_KEY, null))
+        val gender = if (prefs.getString("agent_gender", "m") == "f") TtsGender.FEMALE else TtsGender.MALE
+        if (language.localOnly && !voice.speaks(language)) {
+            TtsVoiceCatalog.byGender(gender, language).first()
+        } else voice
     }
 
     @Provides @Singleton
@@ -254,14 +265,22 @@ object VoiceModule {
     fun provideVoiceEarcon() = VoiceEarcon()
 
     @Provides @Singleton
-    fun provideVoiceGate(@ApplicationContext ctx: Context): VoiceGate = object : VoiceGate {
-        override fun isEnabled(): Boolean =
+    fun provideVoiceGate(
+        @ApplicationContext ctx: Context,
+        controller: Provider<VoiceController>,
+        tripDao: TripDao,
+    ): VoiceGate = object : VoiceGate {
+        private val phone = AndroidPhoneSessionGuard(ctx).also { it.onCallStarted { controller.get().endSessionForCall() } }
+        override fun isEnabled(): Boolean = masterEnabled() && phone.current() == null
+        override fun masterEnabled(): Boolean =
             ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getBoolean("voice_enabled", false)
+        override fun phoneSession(): PhoneSession? = phone.current()
         override fun vehicleSnapshot(): DiParsData? = TrackingService.lastData.value
         override fun snapshotAgeMs(): Long? =
             TrackingService.lastDataAtMs.takeIf { it > 0L }?.let { System.currentTimeMillis() - it }
         override fun rangeKm(): Double? = TrackingService.lastRangeKm.value
+        override suspend fun lastTrip(): TripEntity? = tripDao.getLastClosed()
         override fun ttsEnabled(): Boolean =
             ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getBoolean("tts_enabled", false)

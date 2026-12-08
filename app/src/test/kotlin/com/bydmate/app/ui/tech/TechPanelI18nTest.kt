@@ -73,10 +73,10 @@ class TechPanelI18nTest {
         )
         for (id in ids) {
             val ru = get("ru", id)
-            for (l in listOf("ru", "be", "en", "es", "pl", "pt", "zh")) {
+            for (l in listOf("ru", "be", "en", "es", "pl", "pt", "zh", "uk")) {
                 assertFalse("em dash in $l", get(l, id).contains("\u2014"))
             }
-            for (l in listOf("be", "en", "es", "pl", "pt", "zh")) {
+            for (l in listOf("be", "en", "es", "pl", "pt", "zh", "uk")) {
                 assertFalse("not translated to $l", get(l, id) == ru)
             }
         }
@@ -106,11 +106,20 @@ class TechPanelI18nTest {
         assertEquals("3 блока не отдали список, их коды здесь не показаны", partialText("ru", 3))
         assertEquals("5 блоков не отдали список, их коды здесь не показаны", partialText("ru", 5))
         val ru = partialText("ru", 3)
-        for (l in listOf("be", "en", "pl", "pt", "zh")) {
+        for (l in listOf("be", "en", "pl", "pt", "zh", "uk")) {
             val text = partialText(l, 3)
             assertTrue("$l: $text", text != null && text != ru && text.contains("3"))
             assertFalse("$l: $text", text!!.contains("\u2014"))
         }
+    }
+
+    @Test fun ukrainian_plural_forms_follow_the_number() {
+        assertEquals("1 блок не віддав список, його коди тут не показані", partialText("uk", 1))
+        assertEquals("3 блоки не віддали список, їхні коди тут не показані", partialText("uk", 3))
+        assertEquals("5 блоків не віддали список, їхні коди тут не показані", partialText("uk", 5))
+        assertEquals("11 блоків не віддали список, їхні коди тут не показані", partialText("uk", 11))
+        assertEquals("21 блок не віддав список, його коди тут не показані", partialText("uk", 21))
+        assertEquals("22 блоки не віддали список, їхні коди тут не показані", partialText("uk", 22))
     }
 
     @Test fun no_partial_line_without_unread_lists_or_without_shown_codes() {
@@ -122,7 +131,7 @@ class TechPanelI18nTest {
         val ru = get("ru", R.string.tech_hint_diagnostics)
         assertTrue(ru, ru.contains("Vehicle → Maintenance"))
         assertFalse(ru, ru.contains("VehicleHealth"))
-        for (l in listOf("ru", "be", "en", "pl", "pt", "zh")) {
+        for (l in listOf("ru", "be", "en", "pl", "pt", "zh", "uk")) {
             val hint = get(l, R.string.tech_hint_diagnostics)
             assertTrue("$l: $hint", hint.contains("Maintenance Interval"))
             assertTrue("$l: $hint", hint.contains("Maintenance Mileage"))

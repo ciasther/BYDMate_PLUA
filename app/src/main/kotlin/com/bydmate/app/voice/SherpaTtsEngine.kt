@@ -148,7 +148,7 @@ class SherpaTtsEngine(
         }
     }
 
-    override fun speak(text: String): Boolean {
+    override fun speak(text: String, language: VoiceLanguage?): Boolean {
         // Snapshot the decision inputs so the log reflects the exact values the
         // branch was taken on; blank text short-circuits without calling isReady().
         val blank = text.isBlank()
@@ -163,28 +163,22 @@ class SherpaTtsEngine(
             _speaking.value = true
             try {
                 runCatching {
-                    val engine = tts ?: createTts()?.also {
-                        Log.i(TAG, "engine created: voice=${selectedVoice().id} engineRate=${it.sampleRate()}")
-                        tts = it
-                    } ?: run {
-                        Log.w(TAG, "createTts returned null for voice=${selectedVoice().id}")
-                        return@execute
-                    }
+                    val engine = engineOrCreate() ?: return@execute
                     val voice = selectedVoice()
-                    val language = voiceLanguage()
+                    val lang = languageFor(voice, language)
                     val out = ensureTrackForRate(engine.sampleRate(), tailOwnerGen = myGen)
-                    val synthesisText = textForSynthesis(voice.engine, text, marker::mark, language)
+                    val synthesisText = textForSynthesis(voice.engine, text, marker::mark, lang)
                     val speed = TtsTuning.speed(rate())
                     val cacheKey = if (pcmCacheable(text)) {
                         pcmCacheKey(
                             voice.id, voice.speakerId, speed, liveliness(), engine.sampleRate(),
-                            synthesisText, language,
+                            synthesisText, lang,
                         )
                     } else null
                     val cached = cacheKey?.let { pcmCache[it] }
                     if (cached != null) Log.i(TAG, "pcm cache hit: len=${text.length}")
                     val samples = cached ?: accumulateSentence(
-                        generate = generateSentence(engine, synthesisText, voice, speed, language),
+                        generate = generateSentence(engine, synthesisText, voice, speed, lang),
                         stillCurrent = { generation.get() == myGen },
                     ).also { Log.i(TAG, "synth done: samples=${it?.size} generation ok=${generation.get() == myGen}") }
                     if (samples != null && samples.isNotEmpty() && generation.get() == myGen) {
@@ -585,31 +579,25 @@ class SherpaTtsEngine(
 
         override suspend fun awaitPlayed() = played.await()
 
-        override fun enqueue(text: String): Boolean {
+        override fun enqueue(text: String, language: VoiceLanguage?): Boolean {
             if (text.isBlank() || generation.get() != myGen) return false
             worker.execute {
                 if (generation.get() != myGen) return@execute
                 runCatching {
-                    val engine = tts ?: createTts()?.also {
-                        Log.i(TAG, "engine created: voice=${selectedVoice().id} engineRate=${it.sampleRate()}")
-                        tts = it
-                    } ?: run {
-                        Log.w(TAG, "createTts returned null for voice=${selectedVoice().id}")
-                        return@execute
-                    }
+                    val engine = engineOrCreate() ?: return@execute
                     Log.i(TAG, "enqueue: len=${text.length} engineRate=${engine.sampleRate()}")
                     val voice = selectedVoice()
-                    val language = voiceLanguage()
+                    val lang = languageFor(voice, language)
                     val out = ensureTrackForRate(engine.sampleRate(), tailOwnerGen = myGen)
                     // Set-then-recheck: a stop() landing during the slow createTts/createTrack
                     // above bumps generation before we get here, so undo our own speaking=true
                     // write instead of leaving it stuck (stop() cannot see this write to undo it).
                     _speaking.value = true
                     if (generation.get() != myGen) { _speaking.value = false; return@execute }
-                    val synthesisText = textForSynthesis(voice.engine, text, marker::mark, language)
+                    val synthesisText = textForSynthesis(voice.engine, text, marker::mark, lang)
                     val speed = TtsTuning.speed(rate())
                     val samples = accumulateSentence(
-                        generate = generateSentence(engine, synthesisText, voice, speed, language),
+                        generate = generateSentence(engine, synthesisText, voice, speed, lang),
                         stillCurrent = { generation.get() == myGen },
                     )
                     Log.i(TAG, "synth done (queued): samples=${samples?.size} generation ok=${generation.get() == myGen}")
@@ -720,6 +708,17 @@ class SherpaTtsEngine(
             stillCurrent = { generation.get() == myGen },
         )
     }
+
+    private fun engineOrCreate(): OfflineTts? = tts ?: createTts()?.also {
+        Log.i(TAG, "engine created: voice=${selectedVoice().id} engineRate=${it.sampleRate()}")
+        tts = it
+    } ?: run {
+        Log.w(TAG, "createTts returned null for voice=${selectedVoice().id}")
+        null
+    }
+
+    private fun languageFor(voice: TtsVoice, requested: VoiceLanguage?): VoiceLanguage =
+        requested?.takeIf { voice.speaks(it) } ?: voiceLanguage()
 
     private fun createTts(): OfflineTts? = runCatching {
         val voice = selectedVoice()

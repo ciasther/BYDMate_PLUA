@@ -2533,4 +2533,5 @@
     <string name="settings_preset_warn_voice_lang_agent">Assistant language \"%1$s\" will change the voice agent mode</string>
     <string name="settings_preset_warn_voice_lang_voice">Assistant language \"%1$s\" will select a matching TTS voice</string>
     <string name="settings_preset_warn_unknown_keys">Skipped unknown parameters: %1$d (possibly from another app version)</string>
+    <string name="setup_asr_desc_parakeet">Local Polish and Ukrainian speech recognition. One NVIDIA Parakeet model for both languages, about 490 MB download. Works offline once downloaded.</string>
 </resources>

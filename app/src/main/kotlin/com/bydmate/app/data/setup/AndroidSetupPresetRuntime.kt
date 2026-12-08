@@ -538,6 +538,7 @@ class AndroidSetupPresetRuntime(
                 val speaking = TtsVoiceCatalog.byGender(gender, target)
                 speaking.firstOrNull { it.id in readyVoices } ?: speaking.firstOrNull() ?: currentVoice
             }
+            if (target.localOnly) return nextVoice to TtsRouter.OFFLINE
             val effectiveSource = effectiveTtsSource(currentSource, gender, target)
             val nextSource = if (effectiveSource != TtsRouter.OFFLINE) {
                 effectiveSource

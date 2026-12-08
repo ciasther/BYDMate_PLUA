@@ -48,7 +48,7 @@ class TelegramReportTripTempAndSentryTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     private val now = 1_759_000_000_000L
     private val em = "\u2003\u2003"
-    private val allLocales = listOf("ru", "be", "en", "es", "pl", "pt", "zh")
+    private val allLocales = listOf("ru", "be", "en", "es", "pl", "pt", "zh", "uk")
 
     private fun strings(lang: String): ReportStrings {
         val lc = ctx.localizedContext(lang)
@@ -88,7 +88,7 @@ class TelegramReportTripTempAndSentryTest {
     }
 
     @Test
-    fun `sentry renders distinct localized on and off lines in car block across all 7 locales and skips when null`() {
+    fun `sentry renders distinct localized on and off lines in car block across all locales and skips when null`() {
         val data = diParsData(soc = 64)
         val onLines = mutableMapOf<String, String>()
         val offLines = mutableMapOf<String, String>()
@@ -111,8 +111,8 @@ class TelegramReportTripTempAndSentryTest {
             assertTrue(ReportField.SENTRY in onReport.taken)
             assertTrue(ReportField.SENTRY in offReport.taken)
         }
-        assertEquals("all 7 locales have distinct sentry-on translations: $onLines", allLocales.size, onLines.values.toSet().size)
-        assertEquals("all 7 locales have distinct sentry-off translations: $offLines", allLocales.size, offLines.values.toSet().size)
+        assertEquals("all locales have distinct sentry-on translations: $onLines", allLocales.size, onLines.values.toSet().size)
+        assertEquals("all locales have distinct sentry-off translations: $offLines", allLocales.size, offLines.values.toSet().size)
 
         // Verify Spanish resolves via LocalePreferences + appLocalizedContext as in the live UI.
         LocalePreferences(ctx).setLanguage("es")
@@ -168,7 +168,7 @@ class TelegramReportTripTempAndSentryTest {
     }
 
     @Test
-    fun `TRIP 1 and TRIP 2 show indented average temperature across all 7 locales and omit when null`() {
+    fun `TRIP 1 and TRIP 2 show indented average temperature across all locales and omit when null`() {
         val c1 = TripCounterUi(
             km = 412.3, kwh = 88.2, drivingKwh = 88.2, idleKwh = 0.0, cost = 0.0,
             tripCount = 3, drivingMs = 3_600_000L, resetTs = 0L, avgTempC = 12.4,
@@ -191,7 +191,7 @@ class TelegramReportTripTempAndSentryTest {
                 lang, strings(lang), now,
             ).text.lines().last()
         }
-        assertEquals("all 7 locales have distinct avg-temp translations: $tempLines", allLocales.size, tempLines.values.toSet().size)
+        assertEquals("all locales have distinct avg-temp translations: $tempLines", allLocales.size, tempLines.values.toSet().size)
         tempLines.forEach { (lang, line) -> assertTrue("$lang: $line", line.contains("+12°")) }
     }
 

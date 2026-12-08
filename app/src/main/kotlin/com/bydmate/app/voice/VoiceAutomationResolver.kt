@@ -20,6 +20,14 @@ class VoiceAutomationResolver @Inject constructor(
     /** The first enabled rule whose voice phrase is the whole of [transcript]. */
     suspend fun match(transcript: String): VoiceAutomationMatch? =
         ruleDao.getEnabled().firstOrNull { rule ->
-            TriggerDef.listFromJson(rule.triggers).any { it.kind == "voice" && VoicePhrase.isExact(transcript, it.value) }
+            voicePhrases(rule.triggers).any { VoicePhrase.isExact(transcript, it) }
         }?.let { VoiceAutomationMatch(it.id, it.name) }
+
+    /** [transcript] is close to, but not, the voice phrase of an enabled rule: a misheard trigger,
+     *  which the fuzzy dictionary match must not turn into some other command. */
+    suspend fun isNear(transcript: String): Boolean =
+        ruleDao.getEnabled().any { rule -> voicePhrases(rule.triggers).any { VoicePhrase.isNear(transcript, it) } }
+
+    private fun voicePhrases(triggersJson: String): List<String> =
+        TriggerDef.listFromJson(triggersJson).filter { it.kind == "voice" }.map { it.value }
 }

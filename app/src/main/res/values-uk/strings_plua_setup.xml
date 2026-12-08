@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_region_title">Регіональні налаштування: Україна</string>
+    <string name="plua_region_desc">Встановлює: валюту UAH, одиниці км і бар, мову голосового асистента: українська. Не змінює мову чи часовий пояс автомобіля.</string>
+    <string name="plua_region_button">Застосувати налаштування для України</string>
+    <string name="plua_region_applied">Застосовано: UAH, км, бар, асистент українською.</string>
+</resources>

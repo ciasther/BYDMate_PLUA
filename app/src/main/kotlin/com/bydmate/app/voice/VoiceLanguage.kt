@@ -57,7 +57,7 @@ enum class VoiceLanguage(
         code = "pl",
         nativeName = "Polski",
         promptName = "Polish",
-        offline = false,
+        offline = true,
         supertonicLang = "pl",
         done = "Gotowe",
         failed = "Nie udało się",
@@ -81,7 +81,7 @@ enum class VoiceLanguage(
         code = "uk",
         nativeName = "Українська",
         promptName = "Ukrainian",
-        offline = false,
+        offline = true,
         supertonicLang = "uk",
         done = "Готово",
         failed = "Не вдалося",
@@ -149,6 +149,9 @@ enum class VoiceLanguage(
         testPhrase = "Batarya şarjı yüzde kaç?",
         previewPhrase = "Batarya yüzde yetmiş iki, menzil yaklaşık üç yüz on kilometre. Direksiyon ısıtmasını açıyorum.",
     );
+
+    /** PL/UA are fully local in this fork, including synthesis and command routing. */
+    val localOnly: Boolean get() = this == PL || this == UK
 
     /** Maps a canonical Russian outcome key to this language's spoken phrase, or null for free text. */
     fun outcome(key: String): String? = when (key) {

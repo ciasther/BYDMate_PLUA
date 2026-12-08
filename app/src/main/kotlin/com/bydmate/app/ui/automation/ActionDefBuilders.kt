@@ -77,7 +77,7 @@ fun ActionDef.withAppClose(packageName: String, appLabel: String): ActionDef = c
     payload = org.json.JSONObject().put("packageName", packageName).put("appLabel", appLabel).toString()
 )
 
-// --- Media key helpers (#212, #275, #185): payload "play", "pause", or "play_pause" ---
+// --- Media key helpers (#212, #275, #185): payload "play", "pause", "play_pause", "next" or "previous" ---
 
 fun newMediaKeyAction(context: Context, key: String): ActionDef = ActionDef(
     command = "",

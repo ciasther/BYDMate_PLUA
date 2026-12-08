@@ -199,7 +199,7 @@ internal fun FuelCompactCard(tankText: String, rangeText: String, onClick: () ->
 }
 
 @Composable
-private fun FuelCell(value: String, label: String, color: Color) {
+internal fun FuelCell(value: String, label: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, color = color, fontSize = 17.sp, fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)

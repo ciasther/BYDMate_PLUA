@@ -128,6 +128,7 @@ object WidgetController {
     private lateinit var prefsScaleFlow: kotlinx.coroutines.flow.Flow<Float>
     private lateinit var prefsHideOnYoutubeFlow: kotlinx.coroutines.flow.Flow<Boolean>
     private lateinit var prefsHideInAppsFlow: kotlinx.coroutines.flow.Flow<Set<String>>
+    private lateinit var prefsProjectionFlow: kotlinx.coroutines.flow.Flow<Set<String>>
     private lateinit var prefsHomeOnlyFlow: kotlinx.coroutines.flow.Flow<Boolean>
     // Launcher packages for the "only on the home screen" rule; null until resolved non-empty.
     @Volatile private var resolvedHomePackages: Set<String>? = null
@@ -182,6 +183,7 @@ object WidgetController {
         prefsScaleFlow = prefs.scaleFlow()
         prefsHideOnYoutubeFlow = prefs.hideOnYoutubeFlow()
         prefsHideInAppsFlow = prefs.hideInAppsFlow()
+        prefsProjectionFlow = prefs.projectionPackagesFlow()
         prefsHomeOnlyFlow = prefs.homeOnlyFlow()
         val metrics = viewCtx.resources.displayMetrics
 
@@ -390,10 +392,10 @@ object WidgetController {
                 TrackingService.youtubeForeground,
                 prefsHideOnYoutubeFlow,
                 TrackingService.foregroundPackage,
-                combine(prefsHideInAppsFlow, prefsHomeOnlyFlow, ::Pair),
-            ) { cam, yt, hideYt, fgPkg, (hideApps, homeOnly) ->
+                combine(prefsHideInAppsFlow, prefsHomeOnlyFlow, prefsProjectionFlow, ::Triple),
+            ) { cam, yt, hideYt, fgPkg, (hideApps, homeOnly, projection) ->
                 val home = if (homeOnly) homePackagesForWidget(appCtx) else emptySet()
-                hideReason(cam, yt, hideYt, fgPkg, hideApps, homeOnly, home)
+                hideReason(cam, yt, hideYt, fgPkg, hideApps, homeOnly, home, projection)
             },
             suppressReasons,
         ) { reason, reasons ->
@@ -800,15 +802,19 @@ object WidgetController {
         hideInApps: Set<String>,
         homeOnly: Boolean = false,
         homePackages: Set<String> = emptySet(),
+        projectionPackages: Set<String> = emptySet(),
     ): String? = when {
         cameraActive -> "camera"
-        foregroundPkg != null && foregroundPkg in CAR_SETTINGS_PACKAGES -> "car_settings"
+        foregroundPkg in projectionPackages -> "projection:$foregroundPkg"
+        foregroundPkg in CAR_SETTINGS_PACKAGES -> "car_settings"
         youtubeForeground && hideOnYoutube -> "youtube"
-        foregroundPkg != null && foregroundPkg in hideInApps -> "app:$foregroundPkg"
-        homeOnly && foregroundPkg != null && homePackages.isNotEmpty() &&
-            foregroundPkg !in homePackages -> "not_home:$foregroundPkg"
+        foregroundPkg in hideInApps -> "app:$foregroundPkg"
+        leftHome(homeOnly, foregroundPkg, homePackages) -> "not_home:$foregroundPkg"
         else -> null
     }
+
+    private fun leftHome(homeOnly: Boolean, foregroundPkg: String?, homePackages: Set<String>): Boolean =
+        homeOnly && foregroundPkg != null && homePackages.isNotEmpty() && foregroundPkg !in homePackages
 
     /** Trace event of a hide ([reason]) or show (was [previous]). Every reason but our own
      *  overlays ("suppressed:...") follows from what took the screen, so the last screen change

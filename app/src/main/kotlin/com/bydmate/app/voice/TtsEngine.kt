@@ -12,13 +12,14 @@ interface TtsEngine {
 
     /** Synthesize and play [text]. No-op when blank or not ready.
      *  @return true if playback was actually enqueued, false on a no-op -- callers use this to
-     *  know whether a mute window stamped around the call corresponds to real audio in flight. */
-    fun speak(text: String): Boolean
+     *  know whether a mute window stamped around the call corresponds to real audio in flight.
+     *  [language] overrides the settings language for this reply; null keeps it. */
+    fun speak(text: String, language: VoiceLanguage? = null): Boolean
 
     /** Synthesize and play [text] through the LOCAL (offline) engine, bypassing any online source
      *  that may be selected. Intended for previews that must always demonstrate the local voice.
      *  Default delegates to [speak] so plain engines are unaffected. */
-    fun speakOffline(text: String): Boolean = speak(text)
+    fun speakOffline(text: String, language: VoiceLanguage? = null): Boolean = speak(text, language)
 
     /** Stop current playback immediately (barge-in). */
     fun stop()
@@ -63,7 +64,7 @@ interface TtsEngine {
      *  finish() drains the tail. stop() on the engine cancels the whole queue. */
     interface SpeechQueue {
         /** Returns false when the queue is already superseded (stop()/newer speech) or text is blank. */
-        fun enqueue(text: String): Boolean
+        fun enqueue(text: String, language: VoiceLanguage? = null): Boolean
         /** Signals no more sentences: waits (async, on the tts worker) for playback to drain,
          *  then releases the speaking flag. Must be called exactly once. */
         fun finish()

@@ -84,7 +84,9 @@ class LanguageRoutedAsr(
         val (boundSpec, engine) = acquireCurrent(retainSession = true)
         try {
             val gatedPcm = pcm.takeWhile { AsrModelSpec.forLanguage(language()) == boundSpec }
-            emitAll(engine.transcribe(gatedPcm))
+            // A decoder may finish after a language switch, even when PCM forwarding stopped.
+            // Never route that stale transcript through the new language's command dictionary.
+            emitAll(engine.transcribe(gatedPcm).takeWhile { AsrModelSpec.forLanguage(language()) == boundSpec })
         } finally {
             finishSession(engine)
         }

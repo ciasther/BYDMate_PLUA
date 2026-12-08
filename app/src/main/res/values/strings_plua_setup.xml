@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_region_title">Regional settings: Poland / Ukraine</string>
+    <string name="plua_region_desc">Sets: currency PLN or UAH, units km and bar, voice assistant language Polish or Ukrainian. Does not change the car language or time zone.</string>
+    <string name="plua_region_button">Apply regional settings</string>
+    <string name="plua_region_applied">Applied: currency, km, bar, assistant language.</string>
+</resources>

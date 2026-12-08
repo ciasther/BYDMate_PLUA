@@ -270,6 +270,8 @@ internal fun WidgetSection() {
             },
         )
     }
+
+    PhoneProjectionSection(prefs)
 }
 
 /**

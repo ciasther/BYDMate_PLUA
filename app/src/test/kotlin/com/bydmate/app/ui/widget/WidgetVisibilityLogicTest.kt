@@ -134,4 +134,66 @@ class WidgetVisibilityLogicTest {
             foregroundPkg = "com.android.chrome", hideInApps = setOf("com.android.chrome"),
             homeOnly = true, homePackages = launcher))
     }
+
+    private val projection = setOf("com.shihab.diplay", "com.byd.carplay.ui")
+
+    private data class Other(
+        val cameraActive: Boolean = false,
+        val youtubeForeground: Boolean = false,
+        val hideOnYoutube: Boolean = false,
+        val hideInApps: Set<String> = emptySet(),
+        val homeOnly: Boolean = false,
+        val homePackages: Set<String> = emptySet(),
+    )
+
+    private fun projectionReason(
+        foregroundPkg: String?,
+        projectionPackages: Set<String> = projection,
+        other: Other = Other(),
+    ) = WidgetController.hideReason(
+        cameraActive = other.cameraActive, youtubeForeground = other.youtubeForeground,
+        hideOnYoutube = other.hideOnYoutube, foregroundPkg = foregroundPkg, hideInApps = other.hideInApps,
+        homeOnly = other.homeOnly, homePackages = other.homePackages, projectionPackages = projectionPackages)
+
+    @Test fun `a projection app on top hides the widget and names its package`() {
+        assertEquals("projection:com.shihab.diplay", projectionReason("com.shihab.diplay"))
+        assertEquals("projection:com.byd.carplay.ui", projectionReason("com.byd.carplay.ui"))
+    }
+
+    @Test fun `an empty projection set changes no earlier result`() {
+        assertNull(projectionReason("com.shihab.diplay", projectionPackages = emptySet()))
+        assertEquals("car_settings", projectionReason("com.byd.carsettings", projectionPackages = emptySet()))
+        assertEquals("app:com.android.chrome", projectionReason(
+            "com.android.chrome", projectionPackages = emptySet(), other = Other(hideInApps = setOf("com.android.chrome"))))
+        assertEquals("not_home:com.shihab.diplay", projectionReason(
+            "com.shihab.diplay", projectionPackages = emptySet(), other = Other(homeOnly = true, homePackages = launcher)))
+    }
+
+    @Test fun `an unrelated, unknown or look-alike foreground is not a projection`() {
+        assertNull(projectionReason(null))
+        assertNull(projectionReason("ru.yandex.yandexnavi"))
+        assertNull(projectionReason("com.shihab.diplay.extra"))
+        assertNull(projectionReason("COM.SHIHAB.DIPLAY"))
+        assertNull(projectionReason(""))
+    }
+
+    @Test fun `camera outranks a projection app`() {
+        assertEquals("camera", projectionReason("com.shihab.diplay", other = Other(cameraActive = true)))
+    }
+
+    @Test fun `projection outranks car settings, youtube, the hide list and home-only`() {
+        assertEquals("projection:com.byd.carsettings", projectionReason(
+            "com.byd.carsettings", projectionPackages = setOf("com.byd.carsettings")))
+        assertEquals("projection:anddea.youtube", projectionReason(
+            "anddea.youtube", projectionPackages = setOf("anddea.youtube"),
+            other = Other(youtubeForeground = true, hideOnYoutube = true)))
+        assertEquals("projection:com.shihab.diplay", projectionReason(
+            "com.shihab.diplay", other = Other(hideInApps = setOf("com.shihab.diplay"))))
+        assertEquals("projection:com.shihab.diplay", projectionReason(
+            "com.shihab.diplay", other = Other(homeOnly = true, homePackages = launcher)))
+    }
+
+    @Test fun `the projection reason is not mistaken for a suppression`() {
+        assertFalse(projectionReason("com.shihab.diplay")!!.startsWith("suppressed:"))
+    }
 }

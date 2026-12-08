@@ -33,10 +33,20 @@ object RuGoldenCorpus {
         is ParseResult.RelativeTemp -> "TEMP:" + if (result.sign > 0) "+1" else "-1"
         is ParseResult.Volume -> "VOL:" + result.payload
         is ParseResult.Ask -> "ASK:" + result.question.id
-        ParseResult.Music -> "MUSIC"
         is ParseResult.Navigate -> (if (result.go) "NAVIGATE:" else "ROUTE:") + result.shortcut
+        is ParseResult.Choice -> "CHOICE:" + result.options.joinToString("|") { it.commands.joinToString("+") }
+        ParseResult.Music -> "MUSIC"
         ParseResult.OpenNavigator -> "OPEN_NAVIGATOR"
         ParseResult.Unrecognized -> UNRECOGNIZED
+        else -> renderOnline(result)
+    }
+
+    private fun renderOnline(result: ParseResult): String = when (result) {
+        is ParseResult.Media -> "MEDIA:" + result.key
+        is ParseResult.NavigateSearch -> "SEARCH:" + result.query
+        is ParseResult.PlayMusic -> "PLAY:" + result.query + (result.app?.let { "@$it" } ?: "")
+        is ParseResult.YouTube -> "YOUTUBE:" + result.query
+        else -> error("not an online result: $result")
     }
 
     fun actual(row: Row): String = render(NluParser.parse(row.utterance))

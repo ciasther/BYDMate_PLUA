@@ -1,0 +1,982 @@
+# Local Polish commands. Exact matching; no guessed vehicle actions.
+# Format: see ru_commands.txt. MUSIC starts the player's default mix; MEDIA play|pause|next|prev drive the active player.
+# Choice (the assistant asks "Które: A czy B?"): a list value "a?b" or a template output "x ? y" offers alternatives.
+# "label SYMBOL: form|form" names one alternative (the symbol of a value, the whole text of an output part):
+# the first form is spoken in the question, every form is accepted as the answer. A missing label fails the load.
+
+# ---- Verbs ---------------------------------------------------------------------------------
+
+rule open: otwórz|otworzyć|otwórzcie|otwieraj|opuść|opuścić|opuśćcie
+rule close: zamknij|zamknąć|zamknijcie|zamykaj|podnieś|podnieść|podnieście
+rule open_lid: otwórz|otworzyć|otwórzcie|otwieraj
+rule close_lid: zamknij|zamknąć|zamknijcie|zamykaj
+rule ajar: uchyl|uchylić|uchylcie|uchylaj
+rule air: przewietrz|przewietrzyć
+rule set: ustaw|ustawić|ustawcie|zrób|zrobić
+rule on: włącz|włączyć|włączcie|włączaj|uruchom|uruchomić|załącz|załączyć|odpal|odpalić
+rule light_on: <on>|zapal|zapalić|zaświeć
+rule off: wyłącz|wyłączyć|wyłączcie|wyłączaj|zgaś|zgasić
+
+# ---- How far an opening goes ---------------------------------------------------------------
+
+rule full: całkowicie|w pełni|do końca|na maksimum|na maksa|na max
+rule half: na pół|do połowy|na połowę|w połowie|połowicznie
+rule little: trochę|troszkę|troszeczkę|odrobinę|odrobinkę|lekko|nieco|na szczelinę|na szparkę|na wietrzenie|na przewietrzenie|na przewietrzanie|na wentylację
+rule prep: na|do
+rule pct_word: procent|procenty|procentów
+list frac: na jedną trzecią|na trzecią część|na jedną czwartą|na czwartą część|na ćwierć|na ćwiartkę => 通风 ; na trzy czwarte|na trzy czwartych => 半开
+list pct1: 10..49 => 通风 ; 50..99 => 半开 ; 100 => 打开100
+list pcts: 10..49 => 通风 ; 50..99 => 半开 ; 100 => 全开
+list set1: 0 => 打开0 ; 10..49 => 通风 ; 50..99 => 半开 ; 100 => 打开100
+list sets: 0 => 关闭 ; 10..49 => 通风 ; 50..99 => 半开 ; 100 => 全开
+list roof_pct: 7..49 => 天窗通风 ; 50..99 => 天窗打开50 ; 100 => 天窗打开100
+list roof_frac: na jedną trzecią|na trzecią część|na jedną czwartą|na czwartą część|na ćwierć|na ćwiartkę => 天窗通风 ; na trzy czwarte|na trzy czwartych => 天窗打开50
+
+# ---- Windows -------------------------------------------------------------------------------
+# A bare singular "okno" and "moje okno" are the driver's; "lewe"/"prawe" alone ask which one
+# (front or rear: the labels below).
+
+rule okno: okno|okienko|szyba|szybę
+rule okno_n: okno|okienko
+rule szyba_f: szyba|szybę
+list win: <okno>|moje <okno_n>|(moja|moją) <szyba_f>|<okno> kierowcy|<okno> przy kierowcy
+        |<okno> po stronie kierowcy|<okno> od strony kierowcy|<okno> z przodu po lewej
+        |<okno> po lewej z przodu|(przednie lewe|lewe przednie) <okno_n>
+        |(przednia lewa|przednią lewą|lewa przednia|lewą przednią) <szyba_f> => 主驾 ;
+    <okno> pasażera|<okno> przy pasażerze|<okno> po stronie pasażera|<okno> od strony pasażera
+        |<okno> z przodu po prawej|<okno> po prawej z przodu|(przednie prawe|prawe przednie) <okno_n>
+        |(przednia prawa|przednią prawą|prawa przednia|prawą przednią) <szyba_f> => 副驾 ;
+    (tylne lewe|lewe tylne) <okno_n>|(tylna lewa|tylną lewą|lewa tylna|lewą tylną) <szyba_f>
+        |<okno> z tyłu po lewej|<okno> po lewej z tyłu => 后左 ;
+    (tylne prawe|prawe tylne) <okno_n>|(tylna prawa|tylną prawą|prawa tylna|prawą tylną) <szyba_f>
+        |<okno> z tyłu po prawej|<okno> po prawej z tyłu => 后右 ;
+    lewe <okno_n>|(lewa|lewą) <szyba_f> => 主驾?后左 ;
+    prawe <okno_n>|(prawa|prawą) <szyba_f> => 副驾?后右
+label 主驾: przednią|przednia|przednie|przód|z przodu|przednią szybę|przednie okno
+label 副驾: przednią|przednia|przednie|przód|z przodu|przednią szybę|przednie okno
+label 后左: tylną|tylna|tylne|tył|z tyłu|tylną szybę|tylne okno
+label 后右: tylną|tylna|tylne|tył|z tyłu|tylną szybę|tylne okno
+list wins: okna|wszystkie okna|szyby|wszystkie szyby|okienka|okna w aucie|okna w samochodzie
+        |wszystkie okna w aucie|przednie i tylne okna => 车窗 ;
+    przednie okna|wszystkie przednie okna|oba przednie okna|przednie szyby|okna przednie|okna z przodu
+        |okna kierowcy i pasażera|szyby kierowcy i pasażera => 前排车窗 ;
+    tylne okna|wszystkie tylne okna|oba tylne okna|tylne szyby|okna tylne|okna z tyłu|tylne okno => 后排车窗
+
+# Fully open or closed.
+<open> {win} [<full>] => {win}打开100
+<open> mi {win} [<full>] => {win}打开100
+<open> <full> {win} => {win}打开100
+{win} <open> => {win}打开100
+<open> {wins} [<full>] => {wins}全开
+<open> mi {wins} [<full>] => {wins}全开
+<open> <full> {wins} => {wins}全开
+{wins} <open> => {wins}全开
+[zimno|zimno mi] <close> {win} [całkowicie|do końca] => {win}打开0
+{win} <close> => {win}打开0
+<close> mi {win} => {win}打开0
+[zimno|zimno mi] <close> {wins} [całkowicie|do końca] => {wins}关闭
+{wins} <close> => {wins}关闭
+
+# Halfway.
+(<open>|<close>|<ajar>|<set>) {win} <half> => {win}半开
+<open> <half> {win} => {win}半开
+<open> pół okna => 主驾半开
+solo {win} <half> => {win}半开
+(<open>|<close>|<ajar>|<set>) {wins} <half> => {wins}半开
+<open> <half> {wins} => {wins}半开
+solo {wins} <half> => {wins}半开
+
+# The vent detent: ajar, a little, airing.
+<ajar> {win} [<little>] => {win}通风
+{win} <ajar> => {win}通风
+<open> {win} <little> => {win}通风
+<air> {win} => {win}通风
+<set> {win} (na przewietrzanie|na wietrzenie|na przewietrzenie) => {win}通风
+(zrób|zrobić) (szczelinę|szparę|szparkę) w oknie => 主驾通风
+solo {win} <little> => {win}通风
+<ajar> {wins} [<little>] => {wins}通风
+{wins} <ajar> => {wins}通风
+<open> {wins} <little> => {wins}通风
+<air> {wins} => {wins}通风
+<set> {wins} (na przewietrzanie|na wietrzenie|na przewietrzenie) => {wins}通风
+solo {wins} <little> => {wins}通风
+<air> (kabinę|wnętrze|auto|samochód) => 车窗通风
+solo [<on>] (tryb wietrzenia|tryb przewietrzania) => 车窗通风 + 天窗通风
+solo <off> (tryb wietrzenia|tryb przewietrzania) => 车窗关闭 + 天窗打开0
+
+# A share by number or fraction.
+<open> {win} [<prep>] {pct1} [<pct_word>] => {win}{pct1}
+<set> {win} na {set1} [<pct_word>] => {win}{set1}
+<open> {win} {frac} => {win}{frac}
+solo {win} <prep> {pct1} [<pct_word>] => {win}{pct1}
+solo {win} {pct1} <pct_word> => {win}{pct1}
+solo {pct1} <pct_word> {win} => {win}{pct1}
+solo {win} {frac} => {win}{frac}
+<open> {wins} [<prep>] {pcts} [<pct_word>] => {wins}{pcts}
+<set> {wins} na {sets} [<pct_word>] => {wins}{sets}
+<open> {wins} {frac} => {wins}{frac}
+solo {wins} <prep> {pcts} [<pct_word>] => {wins}{pcts}
+solo {wins} {pcts} <pct_word> => {wins}{pcts}
+solo {wins} {frac} => {wins}{frac}
+
+# Every window but some: each door that is left gets its own command.
+rule all_wins: okna|wszystkie okna|szyby|wszystkie szyby
+rule except: oprócz|poza|z wyjątkiem
+list kept: okna kierowcy|szyby kierowcy|kierowcy|mojego okna|lewego przedniego okna|przedniego lewego okna => 副驾,后左,后右 ;
+    okna pasażera|szyby pasażera|pasażera|przedniego prawego okna|prawego przedniego okna => 主驾,后左,后右 ;
+    (tylnego lewego|lewego tylnego) [okna] => 主驾,副驾,后右 ;
+    (tylnego prawego|prawego tylnego) [okna] => 主驾,副驾,后左 ;
+    tylnych [okien]|okien tylnych|okien z tyłu|tylnych szyb => 主驾,副驾 ;
+    przednich [okien]|okien przednich|okien z przodu|przednich szyb => 后左,后右 ;
+    okna kierowcy i pasażera|okien kierowcy i pasażera|kierowcy i pasażera => 后左,后右 ;
+    tylnego lewego [okna] i tylnego prawego [okna] => 主驾,副驾
+<open> <all_wins> <except> {kept} => {kept}打开100
+<close> <all_wins> <except> {kept} => {kept}打开0
+<ajar> <all_wins> <except> {kept} => {kept}通风
+
+# ---- Sunroof and its shade -----------------------------------------------------------------
+
+rule roof: szyberdach|dach|dach panoramiczny|okno dachowe
+rule shade: (roletę|zasłonę|osłonę|żaluzję) [szyberdachu|dachu]
+<open_lid> <roof> [<full>] => 天窗打开100
+<roof> <open_lid> => 天窗打开100
+<close_lid> <roof> [całkowicie|do końca] => 天窗打开0
+<roof> <close_lid> => 天窗打开0
+(<open_lid>|<close_lid>|<ajar>|<set>) <roof> <half> => 天窗打开50
+<roof> <ajar> <half> => 天窗打开50
+solo <roof> <half> => 天窗打开50
+<ajar> <roof> [<little>] => 天窗通风
+<roof> <ajar> => 天窗通风
+<open_lid> <roof> <little> => 天窗通风
+<air> <roof> => 天窗通风
+<set> <roof> (na przewietrzanie|na wietrzenie|na przewietrzenie) => 天窗通风
+solo <roof> <little> => 天窗通风
+<open_lid> <roof> [<prep>] {roof_pct} [<pct_word>] => {roof_pct}
+<open_lid> <roof> {roof_frac} => {roof_frac}
+<open_lid> <shade> => 遮阳帘打开
+<close_lid> <shade> => 遮阳帘关闭
+
+# Windows and the sunroof together.
+<open_lid> <all_wins> (i|oraz|a także) <roof> => 车窗全开 + 天窗打开100
+<open_lid> <roof> (i|oraz|a także) <all_wins> => 天窗打开100 + 车窗全开
+<close_lid> <all_wins> (i|oraz|a także) <roof> => 车窗关闭 + 天窗打开0
+<close_lid> <roof> (i|oraz|a także) <all_wins> => 天窗打开0 + 车窗关闭
+<close_lid> <roof> (i|oraz|a także) <shade> => 天窗打开0 + 遮阳帘关闭
+
+# ---- Seats ---------------------------------------------------------------------------------
+# A seat without a side is the driver's; the car is left-hand drive, so "lewy" is the driver's
+# seat and "prawy" the passenger's. Levels 1..3; "na maksimum" is 3.
+
+rule heat: podgrzewanie|ogrzewanie
+rule blow: wentylację|wentylacja|chłodzenie
+rule seat1: fotela|siedzenia
+rule seats: foteli|siedzeń
+list seat: <seat1>|<seat1> kierowcy|mojego <seat1>|lewego <seat1>|przedniego lewego <seat1> => 主驾 ;
+    <seat1> pasażera|prawego <seat1>|przedniego prawego <seat1> => 副驾 ;
+    <seats>|wszystkich <seats>|obu <seats>|przednich <seats>|<seats> kierowcy i pasażera
+        |<seats> z lewej i z prawej => 主驾,副驾
+list lvl: [na] 1|[na] pierwszy [poziom]|[na] minimum => 1 ;
+    [na] 2|[na] drugi [poziom] => 2 ;
+    [na] 3|[na] trzeci [poziom]|[na] maksimum|na max|na maksa|na pełną moc => 3 ;
+    [na] 4|[na] czwarty [poziom] => 4 ;
+    [na] 5|[na] piąty [poziom] => 5
+list lvl_ord: pierwszy => 1 ; drugi => 2 ; trzeci => 3 ; czwarty => 4 ; piąty => 5
+
+(<on>|<set>) <heat> {seat} => {seat}座椅加热1档
+solo <heat> {seat} => {seat}座椅加热1档
+(<on>|<set>) <heat> {seat} {lvl} => {seat}座椅加热{lvl}档
+solo <heat> {seat} {lvl} => {seat}座椅加热{lvl}档
+{lvl_ord} poziom (podgrzewania|ogrzewania) {seat} => {seat}座椅加热{lvl_ord}档
+<off> <heat> {seat} => {seat}座椅加热关闭
+(<on>|<set>) <blow> {seat} => {seat}座椅通风1档
+solo <blow> {seat} => {seat}座椅通风1档
+(<on>|<set>) <blow> {seat} {lvl} => {seat}座椅通风{lvl}档
+solo <blow> {seat} {lvl} => {seat}座椅通风{lvl}档
+{lvl_ord} poziom (wentylacji|chłodzenia) {seat} => {seat}座椅通风{lvl_ord}档
+<on> (mocną|silną) wentylację {seat} => {seat}座椅通风3档
+solo (mocna|silna) wentylacja {seat} => {seat}座椅通风3档
+<off> <blow> {seat} => {seat}座椅通风关闭
+
+# ---- Rear seats ----------------------------------------------------------------------------
+# Rear seat heat has levels 1..2 only.
+
+list rseat: (tylnego lewego|lewego tylnego) <seat1>|<seat1> (tylne lewe|z tyłu po lewej) => 后左 ;
+    (tylnego prawego|prawego tylnego) <seat1>|<seat1> (tylne prawe|z tyłu po prawej) => 后右 ;
+    tylnych <seats>|<seats> tylne|<seats> z tyłu|tylnej kanapy => 后左,后右
+list rlvl: [na] 1|[na] pierwszy [poziom]|[na] minimum => 1 ;
+    [na] 2|[na] drugi [poziom]|[na] maksimum|na max => 2
+(<on>|<set>) <heat> {rseat} => {rseat}座椅加热1档
+(<on>|<set>) <heat> {rseat} {rlvl} => {rseat}座椅加热{rlvl}档
+<off> <heat> {rseat} => {rseat}座椅加热关闭
+
+# ---- Steering wheel and mirrors ------------------------------------------------------------
+
+<on> <heat> kierownicy => 方向盘加热
+(podgrzej|podgrzać|ogrzej|ogrzać) kierownicę => 方向盘加热
+<on> <heat> kierownicy i foteli => 方向盘加热 + 主驾座椅加热1档 + 副驾座椅加热1档
+<off> <heat> kierownicy => 关闭方向盘加热
+list wlvl: [na] 1|[na] pierwszy [poziom]|[na] minimum => 1 ; [na] 2|[na] drugi [poziom] => 2 ;
+    [na] 3|[na] trzeci [poziom] => 3 ; [na] 4|[na] czwarty [poziom] => 4 ;
+    [na] 5|[na] piąty [poziom]|[na] maksimum|na max|na maksa => 5
+(<on>|<set>) <heat> kierownicy {wlvl} => 方向盘加热{wlvl}档
+rule mirrors: lusterek|wszystkich lusterek|luster|wszystkich luster
+<on> <heat> <mirrors> => 后视镜加热
+<off> <heat> <mirrors> => 关闭后视镜加热
+
+# ---- Climate -------------------------------------------------------------------------------
+
+rule ac: klimatyzację|klimatyzacja|klimę|klima|klimatyzator
+<on> [mi] <ac> => 自动空调
+<on> (tryb auto|tryb automatyczny|automatyczny tryb) (klimatyzacji|klimy) => 自动空调 + 空调自动
+(klima|klimatyzacja) (auto|automatyczna) => 自动空调 + 空调自动
+<on> (automatyczną|auto) (klimatyzację|klimę) => 自动空调 + 空调自动
+<on> (klimatyzację|klimę) (na auto|w trybie auto|w trybie automatycznym|w automacie) => 自动空调 + 空调自动
+solo (klimatyzacja|klima) (na auto|w trybie auto|w trybie automatycznym|w automacie) => 自动空调 + 空调自动
+<off> [mi] <ac> => 关闭空调
+<on> (nawiew|wentylację|wentylację kabiny|wentylację wnętrza) => 打开空调通风
+<on> (recyrkulację|wewnętrzną recyrkulację|recyrkulację powietrza|obieg wewnętrzny|wewnętrzny obieg) => 内循环
+<off> (recyrkulację|recyrkulację powietrza|obieg wewnętrzny|wewnętrzny obieg) => 外循环
+<on> (obieg zewnętrzny|zewnętrzny obieg) => 外循环
+rule defrost: odmrażanie|odmgławianie|odparowanie|odparowywanie|nadmuch
+rule windshield: szyby|przedniej szyby|szyby przedniej
+<on> <defrost> <windshield> => 吹前挡
+<off> <defrost> <windshield> => 关闭吹前挡
+# Blow direction (ac_wind_mode 1..5). "na szybę" is the direction; "odmrażanie szyby" above is
+# the windshield defrost button, a different fid.
+list airflow: (na|w) twarz => 吹面 ;
+    (na|w) twarz i [(na|w)] nogi => 吹面吹脚 ;
+    (na|w) nogi => 吹脚 ;
+    (na|w) nogi i [na] (szybę|przednią szybę) => 吹脚除霜 ;
+    na (szybę|przednią szybę|szybę przednią) => 除霜
+(<on>|<set>) (nawiew|nadmuch) {airflow} => {airflow}
+solo (nawiew|nadmuch) {airflow} => {airflow}
+
+range temp: 16..33
+rule deg: stopień|stopnie|stopni|stopnia
+(<set>|zmień|zmienić) (temperaturę|klimatyzację|klimę) [na] {temp} [<deg>] => 设置温度{temp}
+temperatura [na] {temp} [<deg>] => 设置温度{temp}
+<set> [na] {temp} <deg> => 设置温度{temp}
+solo {temp} <deg> => 设置温度{temp}
+
+(zrób|zrobić) [mi] [<bit>] cieplej => TEMP +1
+solo [<bit>] cieplej => TEMP +1
+(zwiększ|zwiększyć|podnieś|podnieść) temperaturę => TEMP +1
+(zrób|zrobić) [<bit>] (chłodniej|zimniej) => TEMP -1
+solo [<bit>] (chłodniej|zimniej) => TEMP -1
+(zmniejsz|zmniejszyć|obniż|obniżyć) temperaturę => TEMP -1
+[w środku|w kabinie|w aucie|w samochodzie] (zimno|chłodno|jest zimno|jest chłodno) => TEMP +1
+zimno mi|mi zimno|jest mi zimno|mi jest zimno|zimno nam|jest nam zimno|zmarzłem|zmarzłam|zmarzliśmy|marznę => TEMP +1
+[w środku|w kabinie|w aucie|w samochodzie] (gorąco|upalnie|duszno|jest gorąco|jest duszno) => TEMP -1
+gorąco mi|mi gorąco|jest mi gorąco|mi jest gorąco|gorąco nam|jest nam gorąco|duszno mi|jest mi duszno => TEMP -1
+
+<on> (tryb ręczny|ręczny tryb|tryb manualny) (klimatyzacji|klimy) => 空调手动
+<off> (tryb auto|tryb automatyczny) (klimatyzacji|klimy) => 空调手动
+(klima|klimatyzacja) (ręczna|manualna|ręcznie) => 空调手动
+<on> (ręczną|manualną) (klimatyzację|klimę) => 空调手动
+<set> (klimatyzację|klimę) (na ręczną|w trybie ręcznym|na manual) => 空调手动
+
+# Colloquial feelings. Only temperature and defrost: nothing that opens or unlocks.
+(tu|dość|trochę|strasznie|ale) zimno => TEMP +1
+(dość|trochę|strasznie) mi zimno => TEMP +1
+(zmarzłem|zmarzłam|marznę|marzniemy) (tu|w aucie|w samochodzie) => TEMP +1
+(ogrzej|ogrzać|podgrzej|podgrzać|dogrzej) (auto|kabinę|wnętrze|samochód) => TEMP +1
+(za|zbyt|trochę za) ciepło => TEMP -1
+(tu|dość|strasznie|ale|zbyt|za) (gorąco|duszno) => TEMP -1
+(za|zbyt|trochę za) ciepło mi|mi za ciepło|jest mi za ciepło => TEMP -1
+(schłodź|ochłodź|schłodzić|ochłodzić) (auto|kabinę|wnętrze|samochód) => TEMP -1
+solo (parują szyby|szyby parują|zaparowały szyby|zaparowało|zaparowane szyby|szyby są zaparowane|szyba paruje|zaparowana szyba|zaparowała szyba|szyby się pocą|szyby zachodzą parą|szyba zachodzi parą) => 吹前挡
+(odparuj|odmgl|odmroź|odszroń|odparować|odmglić) (szybę|przednią szybę|szyby|przednie szyby|szybę przednią) => 吹前挡
+
+# Fan speed 1..7.
+range fan: 1..7
+rule fan_obj: wentylator|wentylator klimatyzacji|prędkość wentylatora|prędkość nawiewu|siłę nawiewu|moc nawiewu|nawiew
+list fan_lvl: na maksimum|na maksa|na max|na pełną|na pełny|na siódmy [bieg|poziom] => 7 ;
+    na minimum|na pierwszy [bieg|poziom] => 1 ;
+    na drugi [bieg|poziom] => 2 ;
+    na trzeci [bieg|poziom] => 3 ;
+    na czwarty [bieg|poziom] => 4 ;
+    na piąty [bieg|poziom] => 5 ;
+    na szósty [bieg|poziom] => 6
+(<set>|<on>) <fan_obj> [na] {fan} => 风量{fan}
+solo <fan_obj> [na] {fan} => 风量{fan}
+(<set>|<on>) <fan_obj> {fan_lvl} => 风量{fan_lvl}
+solo <fan_obj> {fan_lvl} => 风量{fan_lvl}
+
+# ---- Media volume --------------------------------------------------------------------------
+
+range vol: 0..100
+(zrób|zrobić) [<bit>] głośniej => VOL +1
+solo [<bit>] głośniej => VOL +1
+(zrób|zrobić) [<bit>] ciszej => VOL -1
+(zrób|zrobić) (ciszej muzykę|muzykę ciszej) => VOL -1
+solo [<bit>] ciszej => VOL -1
+(zwiększ|zwiększyć|dodaj|podkręć|podgłośnij) (głośność|dźwięk) => VOL +1
+(zmniejsz|zmniejszyć|ścisz|ściszyć) (głośność|dźwięk) => VOL -1
+(głośność|dźwięk) (zwiększ|głośniej) => VOL +1
+(głośność|dźwięk) (zmniejsz|ciszej) => VOL -1
+podgłośnij => VOL +1
+ścisz => VOL -1
+(wycisz|wyciszyć) [dźwięk] => VOL mute
+<off> dźwięk => VOL mute
+<on> dźwięk => VOL unmute
+(przywróć|przywrócić) dźwięk => VOL unmute
+<off> wyciszenie => VOL unmute
+(<set>|zmień|zmienić) głośność [na] {vol} [<pct_word>] => VOL {vol}
+solo głośność [na] {vol} [<pct_word>] => VOL {vol}
+
+# ---- Player --------------------------------------------------------------------------------
+
+solo (następny|kolejny) (utwór|kawałek|numer|track)|(następna|kolejna) (piosenka|ścieżka|piosenkę)|następny|następna|dalej => MEDIA next
+(przełącz|pomiń|przeskocz|zmień) (piosenkę|utwór|kawałek|ścieżkę) => MEDIA next
+solo (poprzedni|ostatni) (utwór|kawałek|numer|track)|poprzednia (piosenka|ścieżka)|poprzedni|poprzednia => MEDIA prev
+solo (wróć|cofnij|wracaj) (do poprzedniego utworu|do poprzedniej piosenki|do poprzedniego) => MEDIA prev
+(cofnij|wróć) (piosenkę|utwór|kawałek|ścieżkę) => MEDIA prev
+solo pauza|stop muzyka|stop muzyko|pauza muzyka => MEDIA pause
+(zatrzymaj|wstrzymaj|zapauzuj|pauzuj) (muzykę|odtwarzanie|piosenkę|utwór) => MEDIA pause
+solo pauzuj|zapauzuj => MEDIA pause
+<off> muzykę => MEDIA pause
+solo wznów|kontynuuj|play|graj dalej|odtwarzaj dalej => MEDIA play
+(wznów|kontynuuj|wznawiaj) (muzykę|odtwarzanie|piosenkę|utwór) => MEDIA play
+(<on>|puść|zagraj|odtwórz|graj|wrzuć) (muzykę|jakąś muzykę) => MUSIC
+solo (puść|zagraj|włącz) coś => MUSIC
+
+# ---- Navigation ----------------------------------------------------------------------------
+# Home and Work only with a verb or "trasa": a bare "do domu" says too little.
+
+list home_work: do domu|do chaty|na chatę|do domku => home ; do pracy|do roboty => work
+(jedź|jedziemy|jedźmy|prowadź|nawiguj|zabierz mnie|zawieź mnie|wracamy) {home_work} => NAVIGATE {home_work}
+(wyznacz|zaplanuj|wytycz|zbuduj|wyznaczyć|zaplanować) trasę {home_work} => ROUTE {home_work}
+solo (trasa|trasę) {home_work} => ROUTE {home_work}
+(<open_lid>|<on>) (nawigację|nawigator) => OPEN_NAVIGATOR
+solo (nawigacja|nawigator) => OPEN_NAVIGATOR
+
+# ---- Locks and trunk -----------------------------------------------------------------------
+# "zamknij drzwi" said to a passenger is not addressed to the car: only the car itself and the
+# lock verbs lock and unlock.
+
+(zamknij|zamknąć|zablokuj|zablokować) (auto|samochód|pojazd) => 车门上锁
+(otwórz|otworzyć|odblokuj|odblokować|odemknij|odemknąć) (auto|samochód|pojazd) => 车门解锁
+(zablokuj|zablokować|zamknij|zamknąć) (zamki|centralny zamek|zamek centralny) => 车门上锁
+(zablokuj|zablokować) drzwi [auta|samochodu] => 车门上锁
+(odblokuj|odblokować|odemknij|odemknąć) (drzwi [auta|samochodu]|zamki|centralny zamek|zamek centralny) => 车门解锁
+rule trunk: [tylny] bagażnik|[tylną] klapę|klapę bagażnika
+<open_lid> <trunk> => 开后备箱
+<close_lid> <trunk> => 关后备箱
+# The front trunk opens only on a standing car: the dispatcher's speed gate holds it.
+rule frunk: przedni bagażnik|bagażnik przedni|bagażnik z przodu
+<open_lid> <frunk> => 前备箱打开
+<close_lid> <frunk> => 前备箱关闭
+
+# ---- Sunroof stop, comfort position, shade stop and half ----------------------------------------
+
+rule stop_v: zatrzymaj|zatrzymać|stop|przerwij
+rule comfort: w trybie komfortowym|w pozycji komfortowej|na komfort|komfortowo|w komfortowej pozycji
+<stop_v> <roof> => 天窗停止
+(<open_lid>|<set>) <roof> <comfort> => 天窗舒适打开
+<stop_v> <shade> => 遮阳帘停止
+<open_lid> <shade> <half> => 遮阳帘打开50
+
+# ---- Spoiler -------------------------------------------------------------------------------
+# "podnieś" and "opuść" are the spoiler's own up and down here, the opposite of what they mean
+# for a window, so the window verb rules are not used. There is no "auto off": that phrase goes
+# to the agent, which explains that up or down switches to manual.
+
+rule wing: spoiler|tylny spoiler|spoiler tylny|skrzydło|tylne skrzydło
+rule spoiler_up: podnieś|podnieść|podnieście|wysuń|wysunąć|otwórz|otworzyć
+rule spoiler_down: opuść|opuścić|opuśćcie|schowaj|schować|złóż|złożyć|zamknij|zamknąć
+rule auto_mode: tryb auto|tryb automatyczny|automatyczny tryb
+<spoiler_up> <wing> => 打开尾翼
+<spoiler_down> <wing> => 关闭尾翼
+<on> <auto_mode> (spoilera|tylnego spoilera) => 尾翼自动模式
+(<set>|przełącz|przełączyć|przestaw|przestawić) <wing> (na|w) (auto|<auto_mode>) => 尾翼自动模式
+solo <wing> (na|w) (auto|<auto_mode>) => 尾翼自动模式
+solo <wing> w trybie (auto|automatycznym) => 尾翼自动模式
+
+# ---- Lights --------------------------------------------------------------------------------
+
+rule ambient: ambient|podświetlenie|oświetlenie ambient|oświetlenie ambientowe|podświetlenie ambientowe|oświetlenie nastrojowe
+rule cabin_light: światło|światło w kabinie|światło w środku|światło wewnątrz|światła w kabinie|światła w środku|oświetlenie wnętrza|oświetlenie kabiny
+<light_on> <ambient> => 氛围灯打开
+<off> <ambient> => 氛围灯关闭
+<light_on> <cabin_light> => 打开车内灯
+<off> <cabin_light> => 关闭车内灯
+<light_on> (światła dzienne|światła do jazdy dziennej|światła drl|drl) => 打开日行灯
+<off> (światła dzienne|światła do jazdy dziennej|światła drl|drl) => 关闭日行灯
+<light_on> (światła|oświetlenie) => 打开车内灯 ? 氛围灯打开 ? 打开日行灯
+<off> (światła|oświetlenie) => 关闭车内灯 ? 氛围灯关闭 ? 关闭日行灯
+label 打开车内灯: w kabinie|kabina|w środku|wewnętrzne|wewnątrz
+label 关闭车内灯: w kabinie|kabina|w środku|wewnętrzne|wewnątrz
+label 氛围灯打开: ambientowe|ambient|nastrojowe
+label 氛围灯关闭: ambientowe|ambient|nastrojowe
+label 打开日行灯: dzienne|do jazdy dziennej|drl
+label 关闭日行灯: dzienne|do jazdy dziennej|drl
+
+rule hazard: światła awaryjne|awaryjne|światła awaryjnego ostrzegania|awarie
+<on> <hazard> => 双闪打开
+<off> <hazard> => 双闪关闭
+rule logo: podświetlane logo|podświetlenie logo|oświetlenie logo|tylne logo|logo z tyłu|podświetlane logo z tyłu|tylne podświetlane logo|logo
+<light_on> <logo> => 后车标灯打开
+<off> <logo> => 后车标灯关闭
+
+# ---- Fridge and battery warm-up ------------------------------------------------------------
+
+<on> (lodówkę|chłodziarkę|chłodzenie lodówki|tryb chłodzenia lodówki) => 冰箱制冷
+<on> <heat> lodówki => 冰箱制热
+<off> (lodówkę|chłodziarkę|chłodzenie lodówki|<heat> lodówki) => 冰箱关闭
+<on> [wstępne] <heat> (baterii|akumulatora) => 打开电池预热
+<off> [wstępne] <heat> (baterii|akumulatora) => 关闭电池预热
+
+# ---- HUD -----------------------------------------------------------------------------------
+# Only with a word that names the HUD or the windshield: a bare "projekcję" stays with the agent.
+
+rule hud: hud|head up|head up display|wyświetlacz head up|wyświetlacz przezierny|projekcję na szybie|projekcję na przedniej szybie
+<on> <hud> => 打开抬头显示
+<off> <hud> => 关闭抬头显示
+
+# ---- Drive mode ----------------------------------------------------------------------------
+# Terrain modes switch only up to 15 km/h: the dispatcher's gate, not the dictionary. A mode
+# without a verb is solo: "wyłącz X i tryb sport" must not switch sport on.
+
+list drive: tryb eko|eko tryb|tryb eco|eco tryb|tryb ekonomiczny|ekonomiczny tryb|tryb ekologiczny => ECO模式 ;
+    tryb normalny|normalny tryb|tryb standardowy|standardowy tryb|tryb zwykły => 普通模式 ;
+    tryb sport|sport tryb|tryb sportowy|sportowy tryb => 运动模式 ;
+    tryb śnieg|tryb śnieżny|śnieżny tryb|tryb na śnieg => 雪地模式 ;
+    tryb piasek|tryb piaskowy|piaskowy tryb|tryb na piasek => 沙地模式 ;
+    tryb błoto|tryb błotny|błotny tryb|tryb na błoto => 泥地模式 ;
+    tryb górski|górski tryb|tryb góry => 山地模式 ;
+    tryb inteligentny|inteligentny tryb|tryb smart|smart tryb => 智能模式
+(<on>|<set>|przełącz|przełączyć|przestaw|przestawić) {drive} => {drive}
+(przełącz|przełączyć|przejdź|przestaw|przestawić) (na|w) {drive} => {drive}
+solo {drive} => {drive}
+
+# ---- Questions -----------------------------------------------------------------------------
+# Answered from the car's own readings. Weather, charging stations and anything longer stay
+# with the agent; a question never takes part in "A i B". "ile kilometrów zostało" stays with
+# the agent too: on a route it asks for the distance left, not for the range.
+
+rule outside: na zewnątrz|na dworze|na polu|za oknem
+rule inside: w środku|w kabinie|w aucie|w samochodzie|wewnątrz|we wnętrzu
+solo [jaka jest|jaka|podaj] temperatura <outside> => ASK outside_temp
+solo podaj temperaturę <outside> => ASK outside_temp
+solo [jaka jest|jaka|podaj] temperatura zewnętrzna => ASK outside_temp
+solo podaj temperaturę zewnętrzną => ASK outside_temp
+solo ile [jest|mamy] stopni <outside> => ASK outside_temp
+solo [jaka jest|jaka|podaj] temperatura <inside> => ASK cabin_temp
+solo podaj temperaturę <inside> => ASK cabin_temp
+solo [jaka jest|jaka|podaj] temperatura wewnętrzna => ASK cabin_temp
+solo podaj temperaturę wewnętrzną => ASK cabin_temp
+solo ile [jest|mamy] stopni <inside> => ASK cabin_temp
+
+solo ile procent baterii [mam|zostało|ma auto|ma samochód] => ASK soc
+solo ile procent naładowania [mam|zostało|ma bateria|ma auto|ma samochód] => ASK soc
+solo ile procent ma bateria => ASK soc
+solo ile (mam|mamy) procent (baterii|naładowania) => ASK soc
+solo ile (mam|mamy|jest|zostało) baterii => ASK soc
+solo ile baterii [mam|zostało|jest] => ASK soc
+solo ile (mam|zostało|jest) prądu => ASK soc
+solo [jaki jest|jaki|jaki mam|podaj] (stan|poziom) (baterii|akumulatora) => ASK soc
+solo [jaki jest|jaki|jaki mam|podaj] (stan|poziom) naładowania [baterii|akumulatora] => ASK soc
+solo jak naładowana jest bateria|jak naładowany jest akumulator => ASK soc
+solo naładowanie (baterii|akumulatora) => ASK soc
+
+solo [jaki jest|jaki|jaki mam|podaj] zasięg [auta|samochodu] => ASK range
+solo ile (mam|zostało|jest) [jeszcze] zasięgu => ASK range
+solo ile kilometrów (mogę przejechać|przejadę) => ASK range
+solo ile jeszcze [kilometrów] (mogę przejechać|przejadę) => ASK range
+solo ile kilometrów zasięgu [mam|zostało] => ASK range
+
+solo [jaka jest|jaka|podaj] (temperatura klimatyzacji|temperatura klimy|ustawiona temperatura|temperatura na klimatyzacji|temperatura na klimie) => ASK ac_temp
+solo podaj temperaturę (klimatyzacji|klimy) => ASK ac_temp
+solo na ile [stopni] (ustawiona jest|jest ustawiona) (klimatyzacja|klima) => ASK ac_temp
+solo jaka temperatura jest ustawiona [na klimatyzacji|na klimie] => ASK ac_temp
+
+solo [jakie jest|jakie|jakie mam|podaj|sprawdź] ciśnienie (w oponach|w kołach|opon|kół) => ASK tire_pressure
+solo (jak wygląda|jak jest) ciśnienie (w oponach|w kołach) => ASK tire_pressure
+solo [jaki jest|jaki|jaki mam|podaj] przebieg [auta|samochodu|całkowity] => ASK mileage
+solo ile (mam|jest|pokazuje) [kilometrów] na liczniku => ASK mileage
+solo [jaki jest|jaki|podaj] stan licznika => ASK mileage
+solo ile (przejechało|ma przejechane) (auto|samochód) => ASK mileage
+solo [jaka jest|jaka|podaj] temperatura (baterii|akumulatora) => ASK battery_temp
+solo ile stopni ma (bateria|akumulator) => ASK battery_temp
+solo czy (auto|samochód) się ładuje|czy ładuje się (auto|samochód)|czy trwa ładowanie|czy ładowanie trwa => ASK charging
+solo [jaki jest|jaki|podaj] (stan|status) ładowania => ASK charging
+solo czy (ładowarka jest podłączona|auto jest podłączone do ładowarki|samochód jest podłączony do ładowarki) => ASK charging
+solo ile (kilowatogodzin|kilowatów|kwh) (mam|zostało|jest) [w baterii] => ASK energy_kwh
+solo ile energii (mam|zostało|jest) [w baterii] => ASK energy_kwh
+solo ile (mam|zostało) energii => ASK energy_kwh
+solo [jaka jest|jaka|podaj] pozostała energia [w baterii] => ASK energy_kwh
+solo czy (wszystko|wszystkie drzwi|wszystkie okna|wszystkie drzwi i okna|wszystkie okna i drzwi) (jest|są) (zamknięte|zamknięty) => ASK all_closed
+solo czy wszystko zamknięte|czy coś jest otwarte|czy coś otwarte|czy jakieś drzwi są otwarte|czy jakieś okno jest otwarte|co jest otwarte|co mam otwarte|czy wszystko zamknąłem|czy wszystko zamknęłam => ASK all_closed
+solo sprawdź czy wszystko jest zamknięte => ASK all_closed
+solo jaki (jest|mam) tryb (pracy|napędu)|jaki tryb (pracy|napędu) => ASK work_mode
+solo (czy jadę|czy jedziemy|czy jedzie auto) na (prądzie|elektryku|baterii) => ASK work_mode
+solo (czy jadę|czy jedziemy) na (silniku spalinowym|benzynie|hybrydzie) => ASK work_mode
+solo ile przejechałem w ostatniej (podróży|trasie)|ile przejechałam w ostatniej (podróży|trasie)|ile kilometrów miała ostatnia (podróż|trasa)|jaki dystans miała ostatnia (podróż|trasa)|jaka była długość ostatniej (podróży|trasy)|jaki był dystans ostatniej (podróży|trasy) => ASK last_trip_distance
+solo jakie było zużycie w ostatniej (podróży|trasie)|ile zużyłem w ostatniej (podróży|trasie)|ile zużyłam w ostatniej (podróży|trasie)|jakie zużycie miała ostatnia (podróż|trasa)|ile prądu zużyła ostatnia (podróż|trasa) => ASK last_trip_consumption
+solo podsumuj ostatnią (podróż|trasę)|jak wyglądała ostatnia (podróż|trasa)|podsumowanie ostatniej (podróży|trasy)|co z ostatnią (podróżą|trasą) => ASK last_trip_summary
+
+# Hybrid vehicle telemetry
+rule by_fuel: na paliwie|na benzynie
+rule by_ev: na prądzie|na baterii|na elektryce|na samym prądzie
+solo ile (paliwa|benzyny) [mam|zostało|jest|mamy] [w baku] => ASK fuel_percent
+solo ile (mam|zostało|jest|mamy) (paliwa|benzyny) [w baku] => ASK fuel_percent
+solo ile procent paliwa [mam|zostało] => ASK fuel_percent
+solo ile (mam|mamy) procent paliwa => ASK fuel_percent
+solo [jaki jest|jaki|jaki mam|podaj] (poziom|stan) paliwa [w baku] => ASK fuel_percent
+solo [jaki jest|jaki|jaki mam|podaj] zasięg (<by_fuel>|spalinowy) => ASK fuel_range
+solo ile (mam|zostało) zasięgu <by_fuel> => ASK fuel_range
+solo ile kilometrów (zasięgu|przejadę|mogę przejechać) <by_fuel> => ASK fuel_range
+solo ile jeszcze przejadę <by_fuel> => ASK fuel_range
+solo [jaki jest|jaki|jaki mam|podaj] zasięg (<by_ev>|elektryczny) => ASK ev_range
+solo ile (mam|zostało) zasięgu <by_ev> => ASK ev_range
+solo ile kilometrów (zasięgu|przejadę|mogę przejechać) <by_ev> => ASK ev_range
+solo ile jeszcze przejadę <by_ev> => ASK ev_range
+
+# ---- More ways to say it -------------------------------------------------------------------
+
+rule bit: trochę|troszkę|ciut|nieco|odrobinę|minimalnie|lekko
+rule few: trochę|troszkę|lekko
+list win_x: (okno|szyba|szybę) (z mojej strony|po mojej stronie) => 主驾 ; (okno|szybę) (od pasażera|koło pasażera) => 副驾
+<open> {win_x} => {win_x}打开100
+<close> {win_x} => {win_x}打开0
+<ajar> {win_x} => {win_x}通风
+<ajar> <few> {win} => {win}通风
+<few> <open> {win} => {win}通风
+<open> <few> {win} => {win}通风
+<ajar> <few> {wins} => {wins}通风
+<few> <open> {wins} => {wins}通风
+<open> <few> {wins} => {wins}通风
+<close_lid> wszystko => 车窗关闭 + 天窗打开0
+<open> (wszystkie cztery okna|cztery okna|okna dookoła) => 车窗全开
+<close> (wszystkie cztery okna|cztery okna|okna dookoła) => 车窗关闭
+<ajar> (wszystkie cztery okna|cztery okna|okna dookoła) => 车窗通风
+(odsuń|spuść|zjedź) <okno> => 主驾打开100
+(zasuń|domknij|podciągnij) <okno> => 主驾打开0
+(odsuń|spuść|zjedź) (okna|szyby) => 车窗全开
+(zasuń|domknij|podciągnij) (okna|szyby) => 车窗关闭
+rule roof_n: szyber|szklany dach|okno w dachu
+<open_lid> <roof_n> => 天窗打开100
+<close_lid> <roof_n> => 天窗打开0
+<ajar> <roof_n> => 天窗通风
+rule shade_n: roletkę|zasłonkę|osłonę przeciwsłoneczną
+zasłoń (dach|szyberdach|roletę|<shade_n>) => 遮阳帘关闭
+odsłoń (dach|szyberdach|roletę|<shade_n>) => 遮阳帘打开
+(zasuń|zaciągnij) (<shade>|<shade_n>) => 遮阳帘关闭
+(odsuń|rozsuń) (<shade>|<shade_n>) => 遮阳帘打开
+
+list seat_acc: fotel|siedzenie|fotel kierowcy|mój fotel|moje siedzenie|lewy fotel => 主驾 ;
+    fotel pasażera|siedzenie pasażera|prawy fotel => 副驾 ;
+    fotele|oba fotele|siedzenia|przednie fotele => 主驾,副驾
+(podgrzej|podgrzać|ogrzej|ogrzać|nagrzej|grzej) [mi] {seat_acc} => {seat_acc}座椅加热1档
+(schłodź|przewietrz|wentyluj) [mi] {seat_acc} => {seat_acc}座椅通风1档
+(podgrzej|ogrzej|nagrzej) (tylne fotele|tylną kanapę|kanapę) => 后左座椅加热1档 + 后右座椅加热1档
+<on> grzanie {seat} => {seat}座椅加热1档
+<off> grzanie {seat} => {seat}座椅加热关闭
+<on> grzanie kierownicy => 方向盘加热
+<off> grzanie kierownicy => 关闭方向盘加热
+<on> grzanie <mirrors> => 后视镜加热
+<off> grzanie <mirrors> => 关闭后视镜加热
+<on> podgrzewaną kierownicę => 方向盘加热
+<off> podgrzewaną kierownicę => 关闭方向盘加热
+solo zimna kierownica => 方向盘加热
+solo (podgrzewanie|ogrzewanie|grzanie) kierownicy => 方向盘加热
+(podgrzej|ogrzej|odmroź|odparuj|odszroń) lusterka => 后视镜加热
+
+<ac> <on> => 自动空调
+<ac> <off> => 关闭空调
+<on> (ogrzewanie|ogrzewanie kabiny|ogrzewanie auta|chłodzenie|chłodzenie kabiny) => 自动空调
+<off> (ogrzewanie|ogrzewanie kabiny|ogrzewanie auta|chłodzenie|chłodzenie kabiny) => 关闭空调
+(daj|chcę) {temp} <deg> => 设置温度{temp}
+temperatura (w górę|wyżej) => TEMP +1
+temperatura (w dół|niżej) => TEMP -1
+(daj|dawaj) [<bit>] cieplej => TEMP +1
+(daj|dawaj) [<bit>] (chłodniej|zimniej) => TEMP -1
+(jest|jest tu|tu jest) (za|zbyt) (zimno|chłodno) => TEMP +1
+(za|zbyt) (zimno|chłodno) [mi|tu] => TEMP +1
+(jest|jest tu|tu jest) (za|zbyt) (ciepło|gorąco|duszno) => TEMP -1
+zimno (tu|tutaj|w aucie) => TEMP +1
+gorąco (tu|tutaj|w aucie) => TEMP -1
+ale (upał|ukrop) => TEMP -1
+ale ziąb => TEMP +1
+(odparuj|odmroź) (przód|przednią) => 吹前挡
+
+(pogłośnij|podgłoś|daj głośniej|dawaj głośniej|głośniej muzykę|muzyka głośniej|zrób głośniej muzykę) => VOL +1
+solo (za cicho|trochę za cicho) => VOL +1
+(przycisz|ucisz|daj ciszej|ciszej muzykę|muzyka ciszej|ścisz muzykę|przycisz muzykę) => VOL -1
+solo (za głośno|trochę za głośno) => VOL -1
+(wycisz|wyciszyć) (muzykę|głośniki) => VOL mute
+(puść|daj|dawaj|włącz) (następną|kolejną|następny|kolejny) [piosenkę|utwór|kawałek] => MEDIA next
+solo (kolejny|kolejna|następne|do przodu) => MEDIA next
+(puść|daj|włącz) (poprzednią|poprzedni) [piosenkę|utwór|kawałek] => MEDIA prev
+solo (cofnij|wstecz) => MEDIA prev
+<off> (piosenkę|odtwarzanie|muzyczkę) => MEDIA pause
+(zatrzymaj|wstrzymaj) muzyczkę => MEDIA pause
+solo stop => MEDIA pause
+solo (graj|odtwarzaj|start muzyka) => MEDIA play
+(<on>|puść|zagraj|odtwórz|graj|wrzuć|daj) (muzyczkę|jakąś muzyczkę|jakąś piosenkę|cokolwiek|coś do słuchania) => MUSIC
+
+(pokaż|<open_lid>|<on>) (mapę|mapy) => OPEN_NAVIGATOR
+pokaż (nawigację|nawigator) => OPEN_NAVIGATOR
+solo (mapa|mapy) => OPEN_NAVIGATOR
+(wracam|jadę|wracajmy|wieź mnie) {home_work} => NAVIGATE {home_work}
+
+(zarygluj|zarygluj drzwi|zamknij centralny) => 车门上锁
+<open_lid> (kufer|tylny kufer|bagażnik z tyłu) => 开后备箱
+<close_lid> (kufer|tylny kufer|bagażnik z tyłu) => 关后备箱
+<open_lid> (frunk|przedni kufer) => 前备箱打开
+<close_lid> (frunk|przedni kufer) => 前备箱关闭
+
+rule cabin_n: lampkę|lampki|lampkę w kabinie|światełko|oświetlenie w kabinie|oświetlenie w środku|światło wewnętrzne|oświetlenie wewnętrzne|lampkę sufitową|górne światło
+<light_on> <cabin_n> => 打开车内灯
+<off> <cabin_n> => 关闭车内灯
+rule ambient_n: ambienty|światło nastrojowe|nastrojowe światło|ledy|podświetlenie kabiny|podświetlenie wnętrza
+<light_on> <ambient_n> => 氛围灯打开
+<off> <ambient_n> => 氛围灯关闭
+rule hazard_n: awaryjki|światła ostrzegawcze|migacze awaryjne
+<on> <hazard_n> => 双闪打开
+<off> <hazard_n> => 双闪关闭
+<light_on> (lampy|wszystkie światła) => 打开车内灯 ? 氛围灯打开 ? 打开日行灯
+<off> (lampy|wszystkie światła) => 关闭车内灯 ? 氛围灯关闭 ? 关闭日行灯
+rule hud_n: wyświetlacz hud|ekran hud|wyświetlacz na szybie|projektor na szybie
+<on> <hud_n> => 打开抬头显示
+<off> <hud_n> => 关闭抬头显示
+(schłodź|chłodź) lodówkę => 冰箱制冷
+<on> lodóweczkę => 冰箱制冷
+<off> lodóweczkę => 冰箱关闭
+
+solo (ile mam procent|ile procent|ile procent zostało|jak (tam|z) (bateria|baterią)|co z baterią|jak naładowane jest auto|ile naładowania) => ASK soc
+solo (ile przejadę|ile jeszcze ujadę|na ile [kilometrów] (starczy|wystarczy) [baterii|prądu]|jak daleko (dojadę|zajadę|pojadę)|ile zrobię kilometrów|ile mi zostało zasięgu) => ASK range
+solo (ile jest [stopni] <outside>|jak zimno [jest] <outside>|jak ciepło [jest] <outside>|czy [jest] (zimno|ciepło|mróz) <outside>|ile stopni jest <outside>) => ASK outside_temp
+solo (ile jest [stopni] <inside>|jak ciepło [jest] <inside>) => ASK cabin_temp
+solo ((stan|ciśnienie) opon|jak [tam] opony|czy opony są (napompowane|w porządku|dobre)|ile [jest] powietrza w (oponach|kołach)) => ASK tire_pressure
+solo (czy [auto|samochód] (się ładuje|ładuje się)|czy ładuje|ładuje się) => ASK charging
+solo (czy (zamknąłem|zamknęłam) (auto|samochód)|czy (auto|samochód) [jest] (zamknięte|zamknięty)|czy (okna|drzwi|szyby) są zamknięte|czy zamknięte) => ASK all_closed
+solo (ile (ma|zrobiło) (auto|samochód) kilometrów|ile kilometrów ma (auto|samochód)) => ASK mileage
+
+{win} (w dół|na dół) => {win}打开100
+{win} (w górę|do góry|na górę) => {win}打开0
+{wins} (w dół|na dół) => {wins}全开
+{wins} (w górę|do góry|na górę) => {wins}关闭
+<ajar> mi {win} => {win}通风
+<ajar> mi {wins} => {wins}通风
+<close> mi {wins} => {wins}关闭
+(przymknij|przymknąć) {win} => {win}通风
+(przymknij|przymknąć) {wins} => {wins}通风
+list win_y: (okno|szyba|szybę) (za mną|za kierowcą) => 后左 ; (okno|szyba|szybę) za pasażerem => 后右
+<open> {win_y} => {win_y}打开100
+<close> {win_y} => {win_y}打开0
+<ajar> {win_y} => {win_y}通风
+wywietrz (auto|kabinę|samochód|wnętrze) => 车窗通风
+
+(<on>|daj|dawaj) (grzanie|podgrzewanie|ogrzewanie) (tyłka|pupy|pleców) => 主驾座椅加热1档
+<off> (grzanie|podgrzewanie|ogrzewanie) (tyłka|pupy|pleców) => 主驾座椅加热关闭
+(daj|dawaj) (grzanie|podgrzewanie|ogrzewanie) {seat} => {seat}座椅加热1档
+solo grzanie {seat} => {seat}座椅加热1档
+list seat_adj: (podgrzewany|ogrzewany|grzany|ciepły) (fotel|fotel kierowcy) => 主驾 ;
+    (podgrzewany|ogrzewany|grzany) fotel pasażera => 副驾 ;
+    (podgrzewane|ogrzewane|grzane) fotele => 主驾,副驾
+<on> {seat_adj} => {seat_adj}座椅加热1档
+<off> {seat_adj} => {seat_adj}座椅加热关闭
+(przestań|skończ) (grzać|podgrzewać) {seat_acc} => {seat_acc}座椅加热关闭
+(przestań|skończ) (grzać|podgrzewać) kierownicę => 关闭方向盘加热
+solo (zimno mi w (tyłek|pupę|plecy)|zimno w (tyłek|plecy)|marzną mi plecy|zimny fotel|zimne siedzenie) => 主驾座椅加热1档
+solo (zimno mi w (ręce|dłonie)|zimno w (ręce|dłonie)|marzną mi (ręce|dłonie)|zmarzły mi (ręce|dłonie)|ręce mi marzną) => 方向盘加热
+<on> (kierownicę|grzaną kierownicę|ciepłą kierownicę) => 方向盘加热
+<off> (kierownicę|grzaną kierownicę) => 关闭方向盘加热
+(nagrzej|grzej) kierownicę => 方向盘加热
+schłodź mi plecy => 主驾座椅通风1档
+
+(daj|dawaj|puść|zapodaj) <ac> => 自动空调
+(daj|dawaj|puść) (ogrzewanie|chłodzenie) => 自动空调
+<off> (nawiew|nadmuch|dmuchawę|wentylator|wiatrak|dmuchanie) => 关闭空调
+solo (klima|klimatyzacja) [na] {temp} [<deg>] => 设置温度{temp}
+solo temperaturę [na] {temp} [<deg>] => 设置温度{temp}
+(niech będzie|ma być|chcę mieć|żeby było) {temp} <deg> => 设置温度{temp}
+(daj|zrób|ustaw) mi {temp} <deg> => 设置温度{temp}
+zmień na {temp} <deg> => 设置温度{temp}
+solo {temp} <deg> (w aucie|w kabinie|w środku|w samochodzie) => 设置温度{temp}
+podkręć temperaturę => TEMP +1
+(podkręć|zwiększ|podnieś) (ogrzewanie|grzanie) => TEMP +1
+(podnieś|zwiększ) temperaturę o (stopień|1 stopień) => TEMP +1
+(niech będzie|ma być|mogłoby być|chcę żeby było|żeby było|zrób żeby było) [<bit>] cieplej => TEMP +1
+(daj|dawaj) mi [<bit>] cieplej => TEMP +1
+solo (grzej mocniej|mocniej grzej|grzej bardziej|więcej ciepła|daj więcej ciepła|więcej grzania|mniej chłodu|dogrzej|dogrzej trochę) => TEMP +1
+(skręć|przykręć) (ogrzewanie|grzanie|temperaturę) => TEMP -1
+(zmniejsz|obniż) (ogrzewanie|grzanie) => TEMP -1
+(obniż|zmniejsz) temperaturę o (stopień|1 stopień) => TEMP -1
+(niech będzie|ma być|mogłoby być|chcę żeby było|żeby było|zrób żeby było) [<bit>] (chłodniej|zimniej) => TEMP -1
+(daj|dawaj) mi [<bit>] (chłodniej|zimniej) => TEMP -1
+solo (grzej słabiej|grzej mniej|mniej grzej|mniej ciepła|mniej grzania|chłodź mocniej|mocniej chłodź|więcej chłodu|więcej zimna) => TEMP -1
+solo (ale zimnica|ale lodówka|ale mróz|jak w lodówce|zimno jak w psiarni|zimno jak diabli|zamarzam|zamarzamy|zamarzam tu|trzęsę się z zimna|przemarzłem|przemarzłam|zmarzłem na kość|zmarzłam na kość|zimno w nogi|zimno mi w nogi|marzną mi (nogi|stopy)|ale piździ) => TEMP +1
+solo (ale duchota|ale parno|ale sauna|jak w saunie|jak w piekarniku|gotuję się|gotujemy się|pocę się|spociłem się|spociłam się|topię się|roztapiam się|smażę się|duszę się|upał tu) => TEMP -1
+solo (szyba zaszła (parą|mgłą)|zaszły szyby|zamglona szyba|szyba jest zaparowana|wszystko zaparowane|paruje mi szyba|zaparowało mi (szyby|szybę)|oszroniona szyba|zamarznięta szyba|szron na szybie|lód na szybie|para na szybie) => 吹前挡
+(odparuj|odmroź|odszroń|osusz) (mi szybę|mi szyby|okna) => 吹前挡
+osusz (szybę|szyby|przednią szybę) => 吹前挡
+(usuń|zdejmij) parę z (szyby|szyb) => 吹前挡
+<on> (obieg zamknięty|zamknięty obieg) => 内循环
+zamknij obieg => 内循环
+<on> (obieg otwarty|świeże powietrze|powietrze z zewnątrz) => 外循环
+otwórz obieg => 外循环
+solo (śmierdzi|ale śmierdzi|coś śmierdzi|ale smród|śmierdzi z zewnątrz|smród z zewnątrz) => 内循环
+rule fan_n: dmuchawę|dmuchawa|wiatrak|wiatraczek|nawiewy
+list fan_nick: na jedynkę => 1 ; na dwójkę => 2 ; na trójkę => 3 ; na czwórkę => 4 ; na piątkę => 5 ; na szóstkę => 6 ; na siódemkę|na full|na fulla => 7
+(<set>|<on>) <fan_n> [na] {fan} => 风量{fan}
+solo <fan_n> [na] {fan} => 风量{fan}
+(<set>|<on>|daj|dawaj) (<fan_obj>|<fan_n>) {fan_nick} => 风量{fan_nick}
+solo (<fan_obj>|<fan_n>) {fan_nick} => 风量{fan_nick}
+(daj|dawaj) <fan_obj> [na] {fan} => 风量{fan}
+
+(podkręć|podgłośnij|pogłośnij|podgłoś) muzykę => VOL +1
+(podgłośnij|pogłośnij|podgłoś) <bit> => VOL +1
+<bit> (podgłośnij|pogłośnij|podgłoś) => VOL +1
+solo (słabo słychać|ledwo słychać|cicho gra|za cicho gra|za cicho jest|daj czadu|dawaj czadu) => VOL +1
+(ścisz|przycisz) <bit> => VOL -1
+<bit> (ścisz|przycisz) => VOL -1
+(ścisz|przycisz) <bit> muzykę => VOL -1
+solo (za głośno gra|za głośno jest|trochę za głośno gra) => VOL -1
+solo (cisza|cicho|cicho bądź|bądź cicho) => VOL mute
+<off> (głos|głośniki|audio) => VOL mute
+<on> (głos|głośniki|audio) => VOL unmute
+(odcisz|odciszyć) [dźwięk|muzykę] => VOL unmute
+cofnij wyciszenie => VOL unmute
+daj głośność [na] {vol} => VOL {vol}
+solo głośność (na pół|na połowę|do połowy) => VOL 50
+solo (przewiń|przewiń dalej|przewiń do przodu|skip|skipnij|pomiń|przełącz|przełącz dalej|inna piosenka|inną piosenkę|coś innego|puść coś innego|daj coś innego|zmień muzykę|inny utwór|inny kawałek) => MEDIA next
+solo (przewiń do tyłu|przewiń wstecz|wróć do poprzedniej) => MEDIA prev
+(puść|daj) (wcześniejszą|wcześniejszy) => MEDIA prev
+solo (zatrzymaj|wstrzymaj|spauzuj|daj pauzę|zrób pauzę|włącz pauzę) => MEDIA pause
+solo (puszczaj|puść dalej|odpauzuj|start|dawaj muzykę) => MEDIA play
+(zapodaj|puść|daj|włącz|zagraj) (muzę|jakąś muzę|jakąś nutę|jakąś nutkę|coś fajnego|coś dobrego) => MUSIC
+zapodaj (muzykę|muzyczkę|coś) => MUSIC
+daj jakąś muzykę => MUSIC
+solo (chcę posłuchać muzyki|posłuchajmy muzyki|posłuchajmy czegoś) => MUSIC
+
+(pokaż|<open_lid>|<on>) gps => OPEN_NAVIGATOR
+solo (gps|gdzie jestem|gdzie jesteśmy|pokaż gdzie jestem|pokaż gdzie jesteśmy|pokaż trasę|pokaż drogę) => OPEN_NAVIGATOR
+(wracaj|wróć|lecimy|spadamy|zbieramy się|ruszamy|ruszajmy|pojedźmy|chcę wracać|chcę wrócić|czas wracać|pora wracać|czas|pora) {home_work} => NAVIGATE {home_work}
+
+(zamknij|zablokuj) (wóz|furę|brykę) => 车门上锁
+(zamknij|zamknąć) (auto|samochód) na klucz => 车门上锁
+zarygluj (auto|samochód|zamki) => 车门上锁
+(zablokuj|zarygluj) wszystkie drzwi => 车门上锁
+zabezpiecz (auto|samochód) => 车门上锁
+<on> (centralny zamek|blokadę drzwi) => 车门上锁
+(bagażnik|kufer|klapę|klapa) <open_lid> => 开后备箱
+(bagażnik|kufer|klapę|klapa) <close_lid> => 关后备箱
+
+solo (ciemno|ciemno tu|ale ciemno|za ciemno|jest ciemno|poświeć|poświeć mi) => 打开车内灯
+(daj|dawaj) (światło|światła|trochę światła|lampkę) => 打开车内灯
+<light_on> lampkę do czytania => 打开车内灯
+solo (awaryjne|awaryjki|światła awaryjne) => 双闪打开
+(daj|dawaj|wrzuć|zapal) (awaryjne|awaryjki|światła awaryjne) => 双闪打开
+(schłodź|chłodź) (napoje|picie) => 冰箱制冷
+<on> chłodzenie napojów => 冰箱制冷
+
+list drive_short: eko|eco|ekonomiczny => ECO模式 ; normalny|normal|standardowy|zwykły => 普通模式 ; sport|sportowy => 运动模式 ;
+    śnieg|śnieżny => 雪地模式 ; piasek|piaskowy => 沙地模式 ; błoto|błotny => 泥地模式 ; góry|górski => 山地模式 ; smart|inteligentny => 智能模式
+(zmień|zmienić|przełącz|przełączyć|<set>) tryb [jazdy] na {drive_short} => {drive_short}
+(<on>|<set>|daj|dawaj|wrzuć) tryb jazdy {drive_short} => {drive_short}
+solo tryb jazdy {drive_short} => {drive_short}
+(daj|dawaj|wrzuć) {drive} => {drive}
+list drive_loc: (w trybie|na trybie) (eko|eco|ekonomicznym) => ECO模式 ; (w trybie|na trybie) (normalnym|standardowym) => 普通模式 ;
+    (w trybie|na trybie) (sport|sportowym) => 运动模式 ; (w trybie|na trybie) śnieżnym => 雪地模式 ;
+    (w trybie|na trybie) piaskowym => 沙地模式 ; (w trybie|na trybie) błotnym => 泥地模式 ;
+    (w trybie|na trybie) górskim => 山地模式 ; (w trybie|na trybie) (smart|inteligentnym) => 智能模式
+(jedź|jedźmy|jedziemy|pojedźmy|przejdź) {drive_loc} => {drive_loc}
+
+solo (ile jeszcze baterii|jak stoimy z (baterią|prądem)|jak z prądem|ile mam naładowane|na ile naładowana jest bateria|na ile jest naładowana bateria|czy bateria jest (naładowana|pełna)|czy mam dużo (baterii|prądu)|czy muszę (ładować|się ładować)|czy trzeba ładować|ile procent ma (auto|samochód)|pokaż baterię) => ASK soc
+solo (ile jeszcze pojadę|ile ujadę|ile dam radę przejechać|na ile mi (starczy|wystarczy)|ile zasięgu|daleko zajadę|ile jeszcze mogę jechać|ile mogę jeszcze przejechać) => ASK range
+solo (ile <outside>|jak jest <outside>|co <outside>|czy <outside> [jest] (zimno|ciepło|mróz|gorąco)|czy jest mróz) => ASK outside_temp
+solo czy <inside> jest (ciepło|zimno) => ASK cabin_temp
+solo (ile jest ustawione|ile ustawione na (klimie|klimatyzacji)|ile stopni ma (klima|klimatyzacja)|na ile grzeje|na ile chłodzi) => ASK ac_temp
+solo (czy mam powietrze w (oponach|kołach)|sprawdź (opony|koła)|pokaż ciśnienie (w oponach|opon)|co z oponami|czy mam kapcia|czy złapałem (gumę|kapcia)|czy złapałam (gumę|kapcia)|czy koła są napompowane) => ASK tire_pressure
+solo (ile mam przejechane|ile (auto|samochód) ma na liczniku|ile na liczniku|ile mam nabite|ile ma nabite (auto|samochód)) => ASK mileage
+solo (czy się ładujemy|ładujemy się|czy [jest] podpięty|czy kabel jest podłączony|czy ładowanie działa|czy ładowanie ruszyło|czy leci prąd|czy idzie prąd) => ASK charging
+solo (czy zamknąłem|czy zamknęłam|czy zamknąłem (okna|drzwi|szyberdach|bagażnik)|czy zamknęłam (okna|drzwi|szyberdach|bagażnik)|czy okna są pozamykane|czy wszystko pozamykane|czy pozamykane|czy jest zamknięte|czy dach jest zamknięty|czy bagażnik jest zamknięty|czy coś zostało otwarte|czy zostawiłem coś otwarte|czy zostawiłam coś otwarte) => ASK all_closed
+solo czy bateria jest (zimna|ciepła|gorąca|nagrzana) => ASK battery_temp
+solo (ile [mam] w baku|czy mam paliwo|czy trzeba tankować|czy muszę tankować) => ASK fuel_percent
+solo na ile (starczy|wystarczy) (paliwa|benzyny) => ASK fuel_range
+solo (na czym jadę|na czym jedziemy|czy silnik pracuje|czy silnik chodzi|czy chodzi silnik) => ASK work_mode
+solo (ile przejechałem ostatnio|ile przejechałam ostatnio|ile ostatnio przejechałem|ile ostatnio przejechałam|ile zrobiłem ostatnio kilometrów|ile zrobiłam ostatnio kilometrów) => ASK last_trip_distance
+solo (ile zużyłem ostatnio|ile zużyłam ostatnio|ile ostatnio zużyłem|ile ostatnio zużyłam|ile poszło prądu ostatnio) => ASK last_trip_consumption
+solo (ostatnia trasa|ostatnia podróż|ostatni przejazd|jak poszła ostatnia (trasa|jazda|podróż)) => ASK last_trip_summary
+
+(otworzysz|opuścisz) [mi] {win} => {win}打开100
+(zamkniesz|podniesiesz) [mi] {win} => {win}打开0
+uchylisz [mi] {win} => {win}通风
+(otworzysz|opuścisz) [mi] {wins} => {wins}全开
+(zamkniesz|podniesiesz) [mi] {wins} => {wins}关闭
+uchylisz [mi] {wins} => {wins}通风
+(otwórz|opuść) {win} (na oścież|na full|maksymalnie) => {win}打开100
+(otwórz|opuść) {wins} (na oścież|na full|maksymalnie) => {wins}全开
+(pozamykaj|pozamykać) {wins} => {wins}关闭
+(pootwieraj|pootwierać) {wins} => {wins}全开
+(pouchylaj|pouchylać) {wins} => {wins}通风
+pozamykaj wszystko => 车窗关闭 + 天窗打开0
+list wins_s: przednie|oba przednie => 前排车窗 ; tylne|oba tylne => 后排车窗
+<open> {wins_s} => {wins_s}全开
+<close> {wins_s} => {wins_s}关闭
+<ajar> {wins_s} => {wins_s}通风
+(zasuń|domknij) (<roof>|<roof_n>) => 天窗打开0
+(odsuń|rozsuń) (<roof>|<roof_n>) => 天窗打开100
+otworzysz [mi] <roof> => 天窗打开100
+zamkniesz [mi] <roof> => 天窗打开0
+uchylisz [mi] <roof> => 天窗通风
+solo (słońce razi|razi słońce|razi mnie słońce|słońce mnie razi|słońce świeci w oczy|słońce w oczy|słońce daje po oczach|oślepia mnie słońce|słońce oślepia|słońce mnie oślepia|za dużo słońca|praży słońce|słońce praży) => 遮阳帘关闭
+
+(włącz|włączyć|daj|ustaw) mi (<heat>|grzanie) {seat} => {seat}座椅加热1档
+(wyłącz|wyłączyć) mi (<heat>|grzanie) {seat} => {seat}座椅加热关闭
+(włączysz|uruchomisz) [mi] (<heat>|grzanie) {seat} => {seat}座椅加热1档
+wyłączysz [mi] (<heat>|grzanie) {seat} => {seat}座椅加热关闭
+(<heat>|grzanie) {seat} (włącz|włączyć|włączaj) => {seat}座椅加热1档
+(<heat>|grzanie) {seat} (wyłącz|wyłączyć|zgaś) => {seat}座椅加热关闭
+list lvl_nick: na jedynkę => 1 ; na dwójkę => 2 ; na trójkę => 3
+(włącz|ustaw|daj) (podgrzewanie|grzanie) {seat} {lvl_nick} => {seat}座椅加热{lvl_nick}档
+<on> (podgrzewanie|grzanie) => 主驾座椅加热1档 ? 方向盘加热
+<off> (podgrzewanie|grzanie) => 主驾座椅加热关闭 ? 关闭方向盘加热
+label 主驾座椅加热1档: fotel|fotela|siedzenie|siedzenia
+label 主驾座椅加热关闭: fotel|fotela|siedzenie|siedzenia
+label 方向盘加热: kierownica|kierownicy|kierownicę
+label 关闭方向盘加热: kierownica|kierownicy|kierownicę
+solo (ciepło mi w (tyłek|pupę|plecy)|gorąco mi w (tyłek|plecy)|parzy fotel|fotel parzy|parzy mnie fotel|gorący fotel|za gorący fotel|fotel za gorący|za ciepły fotel|fotel grzeje za mocno) => 主驾座椅加热关闭
+solo (parzy kierownica|kierownica parzy|gorąca kierownica|za gorąca kierownica|kierownica za gorąca|kierownica za ciepła) => 关闭方向盘加热
+solo (spocone plecy|mokre plecy|mam mokre plecy|przyklejam się do fotela) => 主驾座椅通风1档
+solo (lodowata kierownica|kierownica lodowata|kierownica jest zimna|ale zimna kierownica|zimne ręce|mam zimne ręce|zmarzły mi palce|marzną mi palce|zgrabiały mi ręce|skostniały mi ręce) => 方向盘加热
+solo (lodowaty fotel|fotel jest zimny|ale zimny fotel|zimno w dupę|zimno mi w dupę|marznie mi tyłek|marznie mi dupa|zimny tyłek) => 主驾座椅加热1档
+solo (zaparowane lusterka|lusterka zaparowały|zaparowały lusterka|lusterka parują|zamarznięte lusterka|lusterka zamarzły|zamarzły lusterka|oszronione lusterka|lód na lusterkach|szron na lusterkach|zaśnieżone lusterka) => 后视镜加热
+
+(włącz|włączyć|daj|odpal) (klimę|klimatyzację) na {temp} [<deg>] => 自动空调 + 设置温度{temp}
+(włączysz|uruchomisz|odpalisz) [mi] <ac> => 自动空调
+wyłączysz [mi] <ac> => 关闭空调
+(<set>|przełącz|przełączyć|daj) (klimatyzację|klimę) (na auto|na automat|w tryb auto|w tryb automatyczny|na automatyczną) => 自动空调 + 空调自动
+(zrób|daj) cieplej o (stopień|1 stopień) => TEMP +1
+solo (cieplej o (stopień|1 stopień)|o (stopień|1 stopień) cieplej) => TEMP +1
+(zrób|daj) (chłodniej|zimniej) o (stopień|1 stopień) => TEMP -1
+solo ((chłodniej|zimniej) o (stopień|1 stopień)|o (stopień|1 stopień) (chłodniej|zimniej)) => TEMP -1
+solo jeszcze [<bit>] cieplej => TEMP +1
+solo jeszcze [<bit>] (chłodniej|zimniej) => TEMP -1
+chcę [<bit>] cieplej => TEMP +1
+chcę [<bit>] (chłodniej|zimniej) => TEMP -1
+solo (trochę|ciut|nieco) za (zimno|chłodno) => TEMP +1
+solo (trochę|ciut|nieco) za (gorąco|duszno) => TEMP -1
+solo ((zrobiło się|robi się|zrobiło mi się|robi mi się) (zimno|chłodno)|(zimno|chłodno) się (zrobiło|robi)|zimno mi się zrobiło) => TEMP +1
+solo ((zrobiło się|robi się|zrobiło mi się|robi mi się) (gorąco|duszno)|(gorąco|duszno) się (zrobiło|robi)|gorąco mi się zrobiło) => TEMP -1
+solo (ale tu|jak tu|okropnie|potwornie|cholernie|mega|strasznie tu) (zimno|chłodno) => TEMP +1
+solo (ale tu|jak tu|okropnie|potwornie|cholernie|mega|strasznie tu) (gorąco|duszno) => TEMP -1
+solo (przemarzliśmy|zmarzłem jak pies|zmarzłam jak pies|zimno jak w lodówce|lodowato|ale lodowato|lodowato tu|chłodnawo|zimnawo|zmarzły mi (nogi|stopy)|zimno mi w stopy|szczękam zębami|mam gęsią skórkę|trzęsę się) => TEMP +1
+solo (ale gorąc|ale skwar|upał|skwar|gorąco jak w piekle|gorąco jak diabli|ugotuję się|się ugotuję|roztopię się|się roztopię|umieram z gorąca|leje się ze mnie|za gorąco mi|za duszno|zaduch|ale zaduch|parno|parno tu|duchota|brakuje powietrza|mało powietrza) => TEMP -1
+(dmuchaj|wiej|skieruj nawiew|przełącz nawiew|przestaw nawiew|daj nawiew|daj nadmuch) {airflow} => {airflow}
+solo (ciepło|powietrze) {airflow} => {airflow}
+(grzej|ogrzej|dmuchaj) (nogi|mi nogi|stopy|mi stopy) => 吹脚
+<on> (ogrzewanie|podgrzewanie|grzanie) (przedniej szyby|szyby przedniej|szyby) => 吹前挡
+<off> (ogrzewanie|podgrzewanie|grzanie) (przedniej szyby|szyby przedniej|szyby) => 关闭吹前挡
+<on> (odmrażanie|odparowanie|odparowywanie|odmgławianie|odszranianie) => 吹前挡
+<off> (odmrażanie|odparowanie|odparowywanie|odmgławianie|odszranianie) => 关闭吹前挡
+(przestań|skończ) (odparowywać|odmrażać) [szybę|szyby] => 关闭吹前挡
+solo (szyba mi paruje|parują mi szyby|szyby mi parują|zaparowało mi|zaparowało mi wszystko|zaparowało wszystko|cała szyba zaparowana|mgła na szybie|zamarzła szyba|szyba zamarzła|zamarzły szyby|oblodzona szyba|szyba jest oblodzona|szyba w szronie) => 吹前挡
+(rozmroź|rozmrozić) (szybę|szyby|przednią szybę|przód|mi szybę) => 吹前挡
+solo (ale wali|coś wali|wali spalinami|śmierdzi spalinami|jedzie spalinami|czuć spaliny|smród spalin|śmierdzi dymem|czuć dym|czuć smród|cuchnie|ale cuchnie|capi|ale capi|śmierdzi tu|coś tu śmierdzi|śmierdzi w aucie|śmierdzi obornikiem|śmierdzi gnojem|fetor|ale fetor) => 内循环
+(wpuść|daj|dawaj) (świeże powietrze|świeżego powietrza|trochę świeżego powietrza|powietrze z zewnątrz|powietrza z zewnątrz) => 外循环
+solo (świeże powietrze|powietrze z zewnątrz) => 外循环
+(odetnij|zamknij) (powietrze z zewnątrz|dopływ powietrza|nawiew z zewnątrz) => 内循环
+(daj|dawaj) <fan_obj> {fan_lvl} => 风量{fan_lvl}
+(<on>|<set>|daj) (maksymalny nawiew|pełny nawiew|największy nawiew) => 风量7
+solo (maksymalny nawiew|pełny nawiew|największy nawiew) => 风量7
+(<on>|<set>|daj) (minimalny nawiew|najmniejszy nawiew|najsłabszy nawiew) => 风量1
+solo (minimalny nawiew|najmniejszy nawiew|najsłabszy nawiew) => 风量1
+dmuchaj (na maksa|na max|na full|na maksimum|na pełną) => 风量7
+dmuchaj (na minimum|na jedynkę) => 风量1
+
+solo głośniej <bit> => VOL +1
+solo ciszej <bit> => VOL -1
+solo jeszcze [<bit>] głośniej => VOL +1
+solo jeszcze [<bit>] ciszej => VOL -1
+chcę [<bit>] głośniej => VOL +1
+chcę [<bit>] ciszej => VOL -1
+solo (muzyka za cicho|muzyka jest za cicho|za cicha muzyka|muzyka za cicha|muzyka jest za cicha) => VOL +1
+solo (muzyka za głośno|muzyka jest za głośno|za głośna muzyka|muzyka za głośna|muzyka jest za głośna|ale głośno|strasznie głośno|uszy bolą|bolą mnie uszy|uszy mi pękają|głowa mi pęka) => VOL -1
+(głośność|dźwięk|muzyka) (w górę|wyżej|do góry) => VOL +1
+(głośność|dźwięk|muzyka) (w dół|niżej) => VOL -1
+(podbij|podnieś|podciągnij) (głośność|dźwięk|muzykę) => VOL +1
+(skręć|przykręć|obniż|zbij) (głośność|dźwięk|muzykę) => VOL -1
+(<set>|daj) głośność (na pół|na połowę|do połowy) => VOL 50
+solo (mute|zmutuj|zmutować|wycisz całkiem) => VOL mute
+solo (unmute|odmutuj) => VOL unmute
+solo (dość muzyki|dosyć muzyki|koniec muzyki|wystarczy muzyki|dość grania|koniec grania) => MEDIA pause
+(przestań|skończ) grać => MEDIA pause
+solo (następna nuta|kolejna nuta|inna nuta|przerzuć|przerzuć dalej|przeskocz|przeskocz dalej|omiń|leć dalej|dawaj dalej|nudna piosenka|nudny kawałek|słaba piosenka|słaby kawałek|znudziło mi się|znudziła mi się|mam dość piosenki|zmień nutę|wal następną|leć z następną) => MEDIA next
+(przerzuć|omiń|przewiń) (piosenkę|utwór|kawałek) => MEDIA next
+solo (tamta piosenka|tamtą piosenkę|puść tamtą|wróć do tamtej|wróć o 1|cofnij o 1|cofnij o 1 piosenkę|poprzednia nuta|poprzednią|jeszcze raz poprzednią) => MEDIA prev
+solo (graj muzyko|muzyka graj|muzyka start|wznów granie|kontynuuj granie) => MEDIA play
+(puść|zagraj|włącz|daj|zapodaj) (mi|nam) (coś|muzykę|jakąś muzykę|muzyczkę|cokolwiek|coś fajnego|jakąś piosenkę) => MUSIC
+solo (muzyka|muzyczka|muza|jakaś muzyka|nudno|ale nudno|nudno tu|nudzi mi się|ale nudy|coś bym posłuchał|coś bym posłuchała|posłuchałbym czegoś|posłuchałabym czegoś|posłuchałbym muzyki|posłuchałabym muzyki|mam ochotę na muzykę|przydałaby się muzyka) => MUSIC
+
+(chcę|chcę jechać|chcę pojechać|muszę|muszę jechać|muszę wracać|trzeba wracać|trzeba jechać|wróćmy|zmykamy|uciekamy|zawijamy|zwijamy się) {home_work} => NAVIGATE {home_work}
+(pokaż|<open_lid>|<on>) (mapkę|gpsa) => OPEN_NAVIGATOR
+solo (nawigację|mapę|mapkę|mapka|zgubiłem się|zgubiłam się|zgubiliśmy się|gdzie ja jestem|gdzie my jesteśmy|którędy|którędy jechać|jak jechać|jak dalej jechać) => OPEN_NAVIGATOR
+
+(zamknij|zamknąć) drzwi (na zamek|na klucz) => 车门上锁
+(zaklucz|zakluczyć) [auto|samochód|drzwi] => 车门上锁
+(zamknij|zablokuj) mi (auto|samochód) => 车门上锁
+(zamkniesz|zablokujesz) [mi] (auto|samochód) => 车门上锁
+(auto|samochód) (zamknij|zablokuj) => 车门上锁
+<open_lid> mi <trunk> => 开后备箱
+<close_lid> mi <trunk> => 关后备箱
+otworzysz [mi] <trunk> => 开后备箱
+zamkniesz [mi] <trunk> => 关后备箱
+(podnieś|unieś) (klapę|klapę bagażnika) => 开后备箱
+opuść (klapę|klapę bagażnika) => 关后备箱
+(zatrzaśnij|domknij) (klapę|klapę bagażnika|bagażnik|kufer) => 关后备箱
+
+solo (światło|lampka|światełko|ciemno jak w grobie|ciemno jak w dupie|ciemnica|ale ciemnica|ciemno w aucie|ciemno w środku|tu jest ciemno|strasznie ciemno|potrzebuję światła|przydałoby się światło) => 打开车内灯
+solo (za jasno|za jasno tu|ale jasno|razi mnie światło|razi światło|światło razi|światło mnie razi|razi lampka) => 关闭车内灯
+(światło|lampkę|lampka) (włącz|zapal|zaświeć) => 打开车内灯
+(światło|lampkę|lampka) (wyłącz|zgaś) => 关闭车内灯
+(zrób|daj|włącz) (klimacik|nastrojowe oświetlenie|kolorowe światła|kolorowe światło|kolorowe podświetlenie|ledziki) => 氛围灯打开
+<off> (nastrojowe oświetlenie|kolorowe światła|kolorowe światło|kolorowe podświetlenie|ledziki) => 氛围灯关闭
+<on> (huda|wyświetlanie na szybie|prędkość na szybie) => 打开抬头显示
+<off> (huda|wyświetlanie na szybie|prędkość na szybie) => 关闭抬头显示
+(pokaż|wyświetl|wyświetlaj) (prędkość na szybie|hud|huda) => 打开抬头显示
+(schowaj|ukryj) (hud|huda) => 关闭抬头显示
+(schłodź|chłodź|ochłodź) (wodę|napój|piwo|colę|mi picie) => 冰箱制冷
+(podgrzej|grzej|ogrzej) (jedzenie|kawę|herbatę|picie|obiad|lodówkę) => 冰箱制热
+<on> lodówkę na (chłodzenie|zimno) => 冰箱制冷
+<on> lodówkę na (grzanie|ciepło|podgrzewanie) => 冰箱制热
+<off> chłodzenie napojów => 冰箱关闭
+(podgrzej|nagrzej|rozgrzej|ogrzej) (baterię|akumulator) => 打开电池预热
+(przygotuj|przygotować) (baterię|akumulator) (do ładowania|na ładowanie) => 打开电池预热
+<on> (grzanie|przygotowanie) (baterii|akumulatora) => 打开电池预热
+<off> grzanie (baterii|akumulatora) => 关闭电池预热
+(przestań|skończ) (grzać|podgrzewać) (baterię|akumulator) => 关闭电池预热
+<wing> (w górę|do góry|na górę) => 打开尾翼
+<wing> (w dół|na dół) => 关闭尾翼
+(podnieś|wysuń) lotkę => 打开尾翼
+(opuść|schowaj) lotkę => 关闭尾翼
+
+list drive_alt: tryb oszczędny|oszczędny tryb|tryb oszczędzania|tryb oszczędzania energii|tryb oszczędzania baterii => ECO模式 ;
+    tryb zwyczajny|tryb domyślny|tryb codzienny => 普通模式 ; tryb dynamiczny|dynamiczny tryb => 运动模式 ; tryb zimowy|zimowy tryb => 雪地模式
+(<on>|<set>|przełącz|przełączyć|przestaw|daj|dawaj|wrzuć) {drive_alt} => {drive_alt}
+(przełącz|przejdź|przestaw) (na|w) {drive_alt} => {drive_alt}
+solo {drive_alt} => {drive_alt}
+<off> (tryb sport|tryb sportowy|sportowy tryb|tryb eko|tryb eco|tryb ekonomiczny|tryb śnieg|tryb śnieżny|tryb piasek|tryb piaskowy|tryb błoto|tryb błotny|tryb górski|tryb dynamiczny|tryb oszczędny|tryb zimowy) => 普通模式
+(wróć|wracaj|przejdź) do (trybu normalnego|normalnego trybu|trybu standardowego|zwykłego trybu) => 普通模式
+
+solo (ile jeszcze mam baterii|ile mi zostało (baterii|prądu|procent)|bateria|jaka bateria|jak bateria|ile ma bateria|bateria ile procent|ile procent bateria|procent baterii|czy bateria jest słaba|czy bateria pada|czy mam mało (baterii|prądu)|czy starczy baterii|jak wygląda bateria|sprawdź baterię|sprawdź (stan|poziom) baterii|ile prądu|ile prądu (zostało|mam)|ile prądu w baterii|ile jest naładowane|ile naładowane|na ile naładowany jest samochód|na ile naładowane jest auto|czy (auto jest naładowane|samochód jest naładowany)|czy się naładowało|czy naładowało się|czy naładowane) => ASK soc
+solo (ile kilometrów zrobię|ile jeszcze zrobię|na ile [kilometrów] mam (prądu|baterii)|na jak długo starczy (baterii|prądu)|jak daleko mogę (jechać|pojechać)|ile mogę przejechać|sprawdź zasięg|pokaż zasięg|ile zasięgu (mam|zostało)|ile pociągnie|ile jeszcze pociągnie|ile jeszcze pociągnę) => ASK range
+solo (jaka jest temperatura|jaka temperatura|ile stopni|ile jest stopni|ile mamy stopni|(zimno|ciepło|mróz|gorąco|mroźno|chłodno) <outside>|jest mróz|ile mamy <outside>|ile na termometrze|co pokazuje termometr|czy jest na minusie|czy jest minus|czy jest na plusie|czy jest przymrozek|<outside> (ile jest|ile stopni|ile jest stopni|jaka temperatura|jaka jest temperatura)|temperatura (otoczenia|powietrza)) => ASK outside_temp
+solo (ile mamy <inside>|<inside> (ile jest|ile stopni|ile jest stopni|jaka temperatura|jaka jest temperatura)) => ASK cabin_temp
+solo (na ile ustawiona (klima|klimatyzacja)|na ile jest (klima|klimatyzacja)|na ile mam (klimę|klimatyzację)|na ile mam ustawione|ile mam ustawione|ile ustawiłem|ile ustawiłam|na ile stopni (grzeje|chłodzi)|jaka temperatura ustawiona|jaką mam temperaturę|jaką mam ustawioną temperaturę|ile na klimie|ile jest na klimie|co jest ustawione na klimie) => ASK ac_temp
+# "ok" and "dobrze" are fillers: "czy opony są ok" arrives as "czy opony są".
+solo (ciśnienie|opony|jakie ciśnienie|jakie mam ciśnienie|jak ciśnienie|ile (mam|jest) w (oponach|kołach)|ile (atmosfer|barów) w (oponach|kołach)|czy opony trzymają [ciśnienie]|czy (ucieka|schodzi|uchodzi) powietrze|czy mam flaka|czy złapałem flaka|czy złapałam flaka|czy koło jest przebite|czy mam przebitą oponę|czy opona jest przebita|czy trzeba dopompować|czy muszę dopompować|czy dopompować koła|jak koła|jak tam koła|czy opony są|czy ciśnienie jest|czy ciśnienie jest (dobre|w porządku|w normie|prawidłowe)|czy ciśnienie w porządku) => ASK tire_pressure
+solo (licznik|ile na zegarze|ile ma najechane (auto|samochód)|ile najechane|ile mam najechane|ile (auto|samochód) ma przejechane|ile kilometrów (przejechało|zrobiło) (auto|samochód)|ile kilometrów na liczniku|ile pokazuje licznik|co pokazuje licznik|co na liczniku) => ASK mileage
+solo (czy ładuje się bateria|czy bateria się ładuje|ładowanie|jak ładowanie|jak idzie ładowanie|jak tam ładowanie|co z ładowaniem|czy (jeszcze|dalej|nadal) się ładuje|czy ładowanie się zaczęło|czy zaczęło ładować|czy złapało ładowanie|czy ładowarka (działa|ładuje)|czy podłączone|czy jest podłączone|czy wtyczka jest wpięta|czy wpięty) => ASK charging
+solo (ile (kilowatogodzin|kwh|kilowatów) w baterii|ile mam (kilowatów|kilowatogodzin|kwh)|ile (kwh|kilowatogodzin) mam|ile energii w baterii|ile energii (mam|zostało)|energia w baterii) => ASK energy_kwh
+solo (czy domknięte|czy wszystko domknięte|czy drzwi są domknięte|czy bagażnik jest domknięty|czy klapa jest zamknięta|czy coś jest niedomknięte|czy mam coś otwarte|czy mam otwarte (okno|okna)|czy okno jest otwarte|czy okna są otwarte|czy drzwi są otwarte|czy (dach|szyberdach|bagażnik) jest otwarty|czy szyberdach jest zamknięty|czy jest coś otwarte|które okno jest otwarte|które drzwi są otwarte|czy zamknąłem dach|czy zamknęłam dach|sprawdź zamknięcie|sprawdź czy zamknięte|sprawdź (drzwi|okna)|sprawdź czy zamknąłem|sprawdź czy zamknęłam|czy auto jest zablokowane|czy samochód jest zablokowany|czy zamki są (zamknięte|zablokowane)|czy zamknięty) => ASK all_closed
+solo (jak ciepła jest bateria|jaką temperaturę ma bateria|ile ma stopni bateria|czy bateria się grzeje|czy bateria się przegrzewa|czy bateria jest (przegrzana|rozgrzana)|czy bateria zmarzła) => ASK battery_temp
+solo (czy pracuje silnik spalinowy|czy włączył się silnik|czy silnik się włączył|czy spalinowy chodzi|czy chodzi spalinowy|jadę na prądzie czy na benzynie|na prądzie czy na benzynie|na benzynie czy na prądzie|prąd czy benzyna|czy palę benzynę|czy pali benzynę|czy spala paliwo|jaki napęd|jaki mam napęd|tryb napędu|tryb pracy) => ASK work_mode
+solo (ile jeszcze (paliwa|benzyny)|ile mi zostało (paliwa|benzyny)|paliwo|czy mam benzynę|czy jest (paliwo|benzyna)|czy (starczy|wystarczy) paliwa|czy mam (dużo|mało) paliwa|czy bak jest pełny|czy mam pełny bak|ile w zbiorniku|czy kończy się paliwo|czy paliwo się kończy|czy jadę na rezerwie|czy jestem na rezerwie|czy mam rezerwę|czy świeci się rezerwa) => ASK fuel_percent
+solo (ile (przejadę|zrobię|jeszcze) na baku|na ile mam (paliwa|benzyny)|na ile kilometrów mam paliwa|ile [jeszcze] (ujadę|pojadę|zrobię) <by_fuel>|ile przejadę <by_fuel>|jak daleko (zajadę|dojadę) <by_fuel>) => ASK fuel_range
+solo (ile [jeszcze] (ujadę|pojadę|zrobię) <by_ev>|ile przejadę <by_ev>|jak daleko (zajadę|dojadę) <by_ev>) => ASK ev_range
+solo (ile kilometrów zrobiłem ostatnio|ile kilometrów zrobiłam ostatnio|ile kilometrów ostatnio|ile miała ostatnia trasa|jak długa była ostatnia (trasa|podróż)|ile wyszło ostatnio|ile było kilometrów ostatnio|ostatnia trasa ile kilometrów|ile kilometrów ostatnia trasa) => ASK last_trip_distance
+solo (ile spaliłem ostatnio|ile spaliłam ostatnio|ile spaliło ostatnio|ile zeżarło ostatnio|ile zjadło ostatnio|ile prądu poszło ostatnio|ile poszło ostatnio|jakie zużycie ostatnio|jakie było zużycie ostatnio|jakie było ostatnie zużycie|ostatnie zużycie|zużycie z ostatniej trasy|zużycie ostatniej trasy|ile zużyło ostatnio) => ASK last_trip_consumption
+solo (jak było ostatnio|jak poszło ostatnio|jak mi poszło ostatnio|jak mi poszła ostatnia trasa|opowiedz o ostatniej trasie|pokaż ostatnią trasę|podsumuj ostatni przejazd|podsumuj ostatnią jazdę|podsumuj trasę|podsumowanie trasy|podsumowanie) => ASK last_trip_summary

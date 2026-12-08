@@ -159,11 +159,13 @@ class SettingsViewModelPresetTest {
             every { verdict } returns MutableStateFlow(null)
             every { checking } returns MutableStateFlow(false)
         }
+        val ttsEngine = mockk<com.bydmate.app.voice.TtsEngine>(relaxed = true)
+        val continuousAsr = mockk<com.bydmate.app.voice.ContinuousAsr>(relaxed = true)
         val voiceModelDownloads = VoiceModelDownloads(
             tts = mockk(relaxed = true),
             gigaAm = mockk(relaxed = true),
             ruStressMarker = RuStressMarker { null },
-            continuousAsr = mockk(relaxed = true),
+            continuousAsr = continuousAsr,
             scope = CoroutineScope(SupervisorJob() + testDispatcher),
         )
         val appStrings = AppStrings(ctx)
@@ -176,8 +178,11 @@ class SettingsViewModelPresetTest {
             localePreferences = LocalePreferences(ctx),
             backupManager = backupManager,
             voiceModelDownloads = voiceModelDownloads,
-            continuousAsr = mockk(relaxed = true),
-            ttsEngine = mockk(relaxed = true),
+            continuousAsr = continuousAsr,
+            ttsEngine = ttsEngine,
+            voiceLanguageSwitcher = com.bydmate.app.data.settings.VoiceLanguageSwitcher(
+                ctx, settingsRepo, voiceModelDownloads, ttsEngine, continuousAsr,
+            ),
             voiceSamples = mockk(relaxed = true),
             seatChannelStore = mockk(relaxed = true),
             helperClient = mockk(relaxed = true),
@@ -301,6 +306,38 @@ class SettingsViewModelPresetTest {
         assertNotEquals(oversizedErr, invalidErr)
         assertNotEquals(invalidErr, newerErr)
         assertNotEquals(oversizedErr, newerErr)
+    }
+
+    @Test
+    fun `pickPresetFile clears the previous error at once and a good file leaves none`() = runTest {
+        val downloadDir = tmp.newFolder("Download")
+        val invalid = File(downloadDir, "bydmate_setup_bad.json").apply { writeText("{bad") }
+        val good = File(downloadDir, "bydmate_setup_good.json").apply {
+            writeText(
+                SetupPresetCodec.exportJson(
+                    SetupPreset(name = "Miles", values = mapOf(SetupField.APP_UNITS to SetupValue.Str("miles"))),
+                    "4.6.0",
+                ),
+            )
+        }
+        val vm = buildViewModel().apply {
+            ioDispatcher = testDispatcher
+            presetDownloadDir = downloadDir
+            presetApplierFactory = {
+                SetupPresetApplier(FakeSetupPresetRuntime(snapshot = mapOf(SetupField.APP_UNITS to SetupValue.Str("km"))))
+            }
+        }
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.pickPresetFile(invalid)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.uiState.value.presetPickError.isNullOrBlank())
+
+        vm.pickPresetFile(good)
+        assertNull("the old error stays visible while the next file loads", vm.uiState.value.presetPickError)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(vm.uiState.value.presetPickError)
+        assertNotNull(vm.uiState.value.presetPreview)
     }
 
     @Test

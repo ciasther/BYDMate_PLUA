@@ -7,7 +7,7 @@ package com.bydmate.app.voice
  * stay symbolic in the expansion ("#"), each place keeping the values it accepts. Pure.
  */
 class VoiceDictionary internal constructor(
-    private val byKey: Map<String, List<DictPhrase>>,
+    internal val byKey: Map<String, List<DictPhrase>>,
     /** Template lines in the file. */
     val templateCount: Int,
 ) {
@@ -30,6 +30,9 @@ class VoiceDictionary internal constructor(
             .singleOrNull()
     }
 
+    /** Every word the command keys are made of. */
+    internal val vocabulary: Set<String> by lazy { byKey.keys.flatMapTo(HashSet()) { it.split(' ') } }
+
     /** Every phrase the dictionary accepts with what it runs; a phrase two templates share is
      *  listed once per template. */
     fun phrases(): Sequence<Pair<String, ParseResult>> = byKey.asSequence().flatMap { (key, list) ->
@@ -49,7 +52,7 @@ class VoiceDictionary internal constructor(
         return "\"${spell(key, t)}\": line ${a.template.line} => ${a.resolve(t)}, line ${b.template.line} => ${b.resolve(t)}"
     }
 
-    private fun spell(key: String, numbers: List<Int>): String {
+    internal fun spell(key: String, numbers: List<Int>): String {
         val next = numbers.iterator()
         return key.split(' ').joinToString(" ") { if (it == NUM) next.next().toString() else it }
     }
@@ -118,6 +121,10 @@ internal sealed interface CommandExpr {
         override fun resolve(values: Map<String, String>) = ParseResult.Music
     }
 
+    class Media(private val key: String) : CommandExpr {
+        override fun resolve(values: Map<String, String>) = ParseResult.Media(key)
+    }
+
     /** [go]: «поехали» starts the route; «маршрут» only builds it and leaves the start to the driver. */
     class Navigate(private val shortcut: String, private val go: Boolean) : CommandExpr {
         override fun resolve(values: Map<String, String>) = ParseResult.Navigate(fill(shortcut, values).single(), go)
@@ -127,27 +134,61 @@ internal sealed interface CommandExpr {
         override fun resolve(values: Map<String, String>) = ParseResult.OpenNavigator
     }
 
-    class Commands(private val terms: List<String>) : CommandExpr {
-        override fun resolve(values: Map<String, String>) = ParseResult.Command(terms.flatMap { fill(it, values) })
+    /**
+     * [alternatives] are the parts of the output split at " ? "; more than one, or a slot value "a?b",
+     * asks the driver which is meant ([ParseResult.Choice]), each option named by its entry of [labels].
+     */
+    class Commands(
+        private val alternatives: List<List<String>>,
+        private val labels: Map<String, List<String>>,
+    ) : CommandExpr {
+        private val slots = alternatives.flatten().flatMap { t -> SLOT_REF.findAll(t).map { it.groupValues[1] } }.toSet()
+
+        override fun resolve(values: Map<String, String>): ParseResult {
+            val either = slots.filter { '?' in values[it].orEmpty() }
+            require(either.size <= 1 && (either.isEmpty() || alternatives.size == 1)) { "more than one choice in the output" }
+            require(either.isEmpty() || slots.none { ',' in values[it].orEmpty() }) { "a choice with a multi-valued slot" }
+            val slot = either.singleOrNull()
+            return when {
+                slot != null -> choice(values.getValue(slot).split('?').map { symbol ->
+                    symbol to fillAll(alternatives.single(), values + (slot to symbol))
+                })
+                alternatives.size > 1 -> choice(alternatives.map { it.joinToString(" + ") to fillAll(it, values) })
+                else -> ParseResult.Command(fillAll(alternatives.single(), values))
+            }
+        }
+
+        private fun fillAll(terms: List<String>, values: Map<String, String>) = terms.flatMap { fill(it, values) }
+
+        private fun choice(options: List<Pair<String, List<String>>>) = ParseResult.Choice(
+            options.map { (name, commands) -> ChoiceOption(requireNotNull(labels[name]) { "no label for \"$name\"" }, commands) },
+        )
     }
 
     companion object {
-        private val SLOT_REF = Regex("\\{([a-z0-9_]+)\\}")
+        private val MEDIA_KEYS = setOf("play", "pause", "toggle", "next", "prev")
+        internal val SLOT_REF = Regex("\\{([a-z0-9_]+)\\}")
 
-        fun parse(text: String): CommandExpr = when {
+        fun parse(text: String, labels: Map<String, List<String>> = emptyMap()): CommandExpr = when {
             text == "TEMP +1" -> Temp(1)
             text == "TEMP -1" -> Temp(-1)
             text == "MUSIC" -> Music
             text == "OPEN_NAVIGATOR" -> OpenNavigator
+            text.startsWith("MEDIA ") -> text.removePrefix("MEDIA ").trim().let { key ->
+                require(key in MEDIA_KEYS) { "unknown media key \"$key\" in \"$text\"" }
+                Media(key)
+            }
             text.startsWith("NAVIGATE ") -> Navigate(text.removePrefix("NAVIGATE ").trim(), go = true)
             text.startsWith("ROUTE ") -> Navigate(text.removePrefix("ROUTE ").trim(), go = false)
             text.startsWith("VOL ") -> Vol(text.removePrefix("VOL ").trim())
             text.startsWith("ASK ") -> text.removePrefix("ASK ").trim().let { id ->
                 Ask(requireNotNull(VehicleQuestion.of(id)) { "unknown question \"$id\" in \"$text\"" })
             }
-            else -> Commands(text.split(" + ").map { it.trim() }.onEach {
-                require(it.isNotEmpty() && it.none(Char::isWhitespace)) { "bad command \"$it\" in \"$text\"" }
-            })
+            else -> Commands(text.split(" ? ").map { part ->
+                part.split(" + ").map { it.trim() }.onEach {
+                    require(it.isNotEmpty() && it.none(Char::isWhitespace)) { "bad command \"$it\" in \"$text\"" }
+                }
+            }, labels)
         }
 
         /** [term] with each {slot} replaced by its value; a value "a,b" repeats the term per symbol. */

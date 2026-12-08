@@ -63,7 +63,7 @@ class AgentOrchestrator @Inject constructor(
 
     /** Warms the model host on push-to-talk, before the utterance is even recognized. */
     suspend fun prewarm() {
-        if (settingsRepository.isAgentEnabled()) backend.prewarm()
+        if (!identity().language.localOnly && settingsRepository.isAgentEnabled()) backend.prewarm()
     }
 
     /** [onFiller] gets the speech-only filler phrase (see runLoopTraced); it sits before
@@ -112,6 +112,7 @@ class AgentOrchestrator @Inject constructor(
      *  окно" it refers to. Call this right after a successful fast-path dispatch to backfill
      *  history with a synthetic note and refresh the TTL so the note (and the follow-up) survive. */
     suspend fun noteAction(text: String) {
+        if (identity().language.localOnly) return
         mutex.withLock {
             clearStaleHistory()
             history += AgentMessage.Assistant("[выполнено: $text]")
@@ -131,6 +132,7 @@ class AgentOrchestrator @Inject constructor(
      *  the most recent User message (the current turn); if any Assistant reply in that span
      *  carried a tool call, the turn already acted and the trailing "?" is rhetorical. */
     suspend fun expectsFollowUp(): Boolean = mutex.withLock {
+        if (identity().language.localOnly) return@withLock false
         if (nowMs() - lastAnswerAt > FOLLOW_UP_WINDOW_MS) return false
         val last = history.lastOrNull() as? AgentMessage.Assistant ?: return false
         if (last.content?.let(VoiceText::isQuestion) != true) return false
@@ -165,6 +167,7 @@ class AgentOrchestrator @Inject constructor(
 
     /** Disabled or Error when the agent may not run a turn at all; null when it may. */
     private suspend fun notReady(): AgentResult? = when {
+        identity().language.localOnly -> AgentResult.Disabled
         !settingsRepository.isAgentEnabled() && identity().language.offline -> AgentResult.Disabled
         !backend.isConfigured() -> AgentResult.Error(NOT_CONFIGURED_TEXT)
         else -> null

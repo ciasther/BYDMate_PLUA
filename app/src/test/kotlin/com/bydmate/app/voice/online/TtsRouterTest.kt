@@ -2,6 +2,7 @@ package com.bydmate.app.voice.online
 
 import com.bydmate.app.voice.TtsEngine
 import com.bydmate.app.voice.TtsGender
+import com.bydmate.app.voice.VoiceLanguage
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,8 @@ class TtsRouterTest {
         val speakCalls = mutableListOf<String>()
         val playPcmCalls: MutableList<Pair<FloatArray, Int>> = Collections.synchronizedList(mutableListOf())
         val playStreamCalls: MutableList<Pair<List<Float>, Int>> = Collections.synchronizedList(mutableListOf())
+        val speakLanguages: MutableList<VoiceLanguage?> = Collections.synchronizedList(mutableListOf())
+        val queueLanguages: MutableList<VoiceLanguage?> = Collections.synchronizedList(mutableListOf())
         val queueEnqueued = mutableListOf<String>()
         var queueFinished = false
         var stopCalls = 0
@@ -47,8 +50,9 @@ class TtsRouterTest {
         val streamChunkTaken = CountDownLatch(1)
 
         override fun isReady() = ready
-        override fun speak(text: String): Boolean {
+        override fun speak(text: String, language: VoiceLanguage?): Boolean {
             speakCalls += text
+            speakLanguages += language
             return true
         }
         override fun stop() { stopCalls++ }
@@ -71,7 +75,11 @@ class TtsRouterTest {
             return true
         }
         override fun startQueue(): TtsEngine.SpeechQueue = object : TtsEngine.SpeechQueue {
-            override fun enqueue(text: String): Boolean { queueEnqueued += text; return true }
+            override fun enqueue(text: String, language: VoiceLanguage?): Boolean {
+                queueEnqueued += text
+                queueLanguages += language
+                return true
+            }
             override fun finish() { queueFinished = true }
         }
     }
@@ -146,6 +154,27 @@ class TtsRouterTest {
         val router = TtsRouter(delegate = delegate, selectedSource = { TtsRouter.OFFLINE })
         assertTrue(router.speak("привет"))
         assertEquals(listOf("привет"), delegate.speakCalls)
+    }
+
+    @Test
+    fun `speak on offline source forwards the reply language and keeps null as null`() {
+        val delegate = FakeTtsEngine()
+        val router = TtsRouter(delegate = delegate, selectedSource = { TtsRouter.OFFLINE })
+        assertTrue(router.speak("Готово", VoiceLanguage.UK))
+        assertTrue(router.speak("Gotowe", VoiceLanguage.PL))
+        assertTrue(router.speak("Gotowe"))
+        assertEquals(listOf<VoiceLanguage?>(VoiceLanguage.UK, VoiceLanguage.PL, null), delegate.speakLanguages.toList())
+    }
+
+    @Test
+    fun `speakOffline bypasses the online backend and forwards the language`() {
+        val delegate = FakeTtsEngine()
+        val backend = CountingBackend()
+        val router = TtsRouter(delegate = delegate, backends = listOf(backend), selectedSource = { "minimax" })
+        assertTrue(router.speakOffline("Gotowe", VoiceLanguage.PL))
+        assertEquals(listOf("Gotowe"), delegate.speakCalls)
+        assertEquals(listOf<VoiceLanguage?>(VoiceLanguage.PL), delegate.speakLanguages.toList())
+        assertTrue(backend.synthesized.isEmpty())
     }
 
     @Test

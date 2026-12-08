@@ -8,6 +8,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class VoiceSourcesTest {
+    @Test fun plAndUkOfferOnlyOfflineVoices() {
+        for (language in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            for (gender in TtsGender.entries) {
+                assertEquals(listOf(TtsRouter.OFFLINE), ttsSourcesFor(language, gender))
+            }
+        }
+    }
+
 
     @Test
     fun `RU offers offline gemini seed minimax in VoiceChooser tile order`() {

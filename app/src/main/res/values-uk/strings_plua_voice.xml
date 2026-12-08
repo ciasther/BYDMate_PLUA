@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_route_navigator_gmaps">Google Maps</string>
+    <string name="settings_online_required">Потрібен інтернет.</string>
+    <string name="settings_music_app_label">Застосунок для музики</string>
+    <string name="settings_music_app_hint">Який застосунок вмикає музику за голосовою командою</string>
+    <string name="settings_music_app_spotify">Spotify</string>
+    <string name="settings_music_app_ytmusic">YouTube Music</string>
+    <string name="settings_music_app_yandex">Yandex Music</string>
+    <string name="settings_music_app_active">Поточний програвач</string>
+    <string name="dispatch_gmaps_fallback">Google Maps не встановлено, відкрито Yandex Navigator</string>
+    <string name="dispatch_gmaps_no_home_work">Google Maps не знає адреси дому чи роботи: збережіть Місце «Дім» або «Робота» в BYDMate</string>
+    <string name="dispatch_music_app_not_installed">Застосунок %1$s не встановлено</string>
+    <string name="automation_action_media_next">Медіа: наступний трек</string>
+    <string name="automation_action_media_previous">Медіа: попередній трек</string>
+</resources>

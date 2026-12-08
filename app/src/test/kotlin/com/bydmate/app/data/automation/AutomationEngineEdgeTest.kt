@@ -74,6 +74,7 @@ class AutomationEngineEdgeTest {
 
     private fun setup(
         context: Context = ApplicationProvider.getApplicationContext(),
+        ruleLogDao: RuleLogDao = mockk<RuleLogDao>(relaxed = true),
         rulesProvider: () -> List<RuleEntity>,
     ): Pair<AutomationEngine, RuleDao> {
         val ruleDao = mockk<RuleDao>(relaxed = true) {
@@ -81,7 +82,7 @@ class AutomationEngineEdgeTest {
         }
         val engine = AutomationEngine(
             ruleDao = ruleDao,
-            ruleLogDao = mockk<RuleLogDao>(relaxed = true),
+            ruleLogDao = ruleLogDao,
             actionDispatcher = mockk(relaxed = true),
             placeRepository = mockk<PlaceRepository> { coEvery { getAllSnapshot() } returns emptyList() },
             networkAvailableMonitor = mockk<NetworkAvailableMonitor> {
@@ -136,6 +137,158 @@ class AutomationEngineEdgeTest {
         engine.evaluate(diParsData(exteriorTemp = 25), null)      // still true, no NEW front
 
         coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+    }
+
+    // --- FuelPercent: the tank level is a param like SOC; no value means no match ---
+
+    private fun fuelRule(cooldown: Int = 0, lastTriggeredAt: Long? = null) =
+        rule(1, listOf(paramTrigger("FuelPercent", "<", "15")), cooldown = cooldown, lastTriggeredAt = lastTriggeredAt)
+
+    @Test fun `FuelPercent below the threshold fires on the crossing from 16 to 14`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(fuelRule()) }
+
+        engine.evaluate(diParsData(fuelPercent = 16), null)
+        engine.evaluate(diParsData(fuelPercent = 14), null)
+
+        coVerify(exactly = 1) { ruleDao.updateLastTriggered(1, any()) }
+    }
+
+    @Test fun `FuelPercent exactly at the threshold is not below it`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(fuelRule()) }
+
+        engine.evaluate(diParsData(fuelPercent = 16), null)
+        engine.evaluate(diParsData(fuelPercent = 15), null)
+
+        coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+    }
+
+    @Test fun `FuelPercent without a value never matches`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(fuelRule()) }
+
+        engine.evaluate(diParsData(fuelPercent = null), null)
+        engine.evaluate(diParsData(fuelPercent = null), null)
+        engine.evaluate(diParsData(fuelPercent = 16), null)
+        engine.evaluate(diParsData(fuelPercent = null), null)
+
+        coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+    }
+
+    @Test fun `FuelPercent already below the threshold at the first sample is remembered, not fired`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(fuelRule()) }
+
+        engine.evaluate(diParsData(fuelPercent = 10), null)
+        engine.evaluate(diParsData(fuelPercent = 9), null)
+
+        coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+    }
+
+    @Test fun `FuelPercent crossing during the cooldown does not fire`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(fuelRule(cooldown = 1800, lastTriggeredAt = System.currentTimeMillis())) }
+
+        engine.evaluate(diParsData(fuelPercent = 16), null)
+        engine.evaluate(diParsData(fuelPercent = 14), null)
+
+        coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+    }
+
+    /** The first run is journalled and gone from the engine's running set, so it cannot gate the next fire. */
+    private fun awaitRunsFinished(engine: AutomationEngine, ruleLogDao: RuleLogDao, runs: Int) {
+        coVerify(timeout = 5_000, exactly = runs) { ruleLogDao.insert(any()) }
+        val running = AutomationEngine::class.java.getDeclaredField("runningRuns")
+            .apply { isAccessible = true }.get(engine) as java.util.concurrent.ConcurrentHashMap<*, *>
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!running.isEmpty() && System.currentTimeMillis() < deadline) Thread.yield()
+        assertEquals("a run is still going", true, running.isEmpty())
+    }
+
+    @Test fun `FuelPercent fires again after refuelling and a second drop once the first run has ended`() = runBlocking {
+        val ruleLogDao = mockk<RuleLogDao>(relaxed = true)
+        val (engine, ruleDao) = setup(ruleLogDao = ruleLogDao) { listOf(fuelRule()) }
+
+        engine.evaluate(diParsData(fuelPercent = 16), null)
+        engine.evaluate(diParsData(fuelPercent = 14), null)
+        awaitRunsFinished(engine, ruleLogDao, 1)
+        engine.evaluate(diParsData(fuelPercent = 60), null)
+        engine.evaluate(diParsData(fuelPercent = 14), null)
+
+        coVerify(exactly = 2) { ruleDao.updateLastTriggered(1, any()) }
+    }
+
+    // --- tire pressure: a reading of 0 or less is no value, never "below the threshold" ---
+
+    private fun tireRule() = rule(1, listOf(paramTrigger("TirePressFL", "<", "200")))
+
+    @Test fun `a tire pressure sample of 0 after 250 does not fire a below 200 alert`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(tireRule()) }
+
+        engine.evaluate(diParsData(tirePressFL = 250), null)
+        engine.evaluate(diParsData(tirePressFL = 0), null)
+        engine.evaluate(diParsData(tirePressFL = 0), null)
+
+        coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+    }
+
+    @Test fun `a negative tire pressure is no value either`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(tireRule()) }
+
+        engine.evaluate(diParsData(tirePressFL = 250), null)
+        engine.evaluate(diParsData(tirePressFL = -1), null)
+
+        coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+    }
+
+    @Test fun `tire pressure falling from 250 to 190 fires once`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(tireRule()) }
+
+        engine.evaluate(diParsData(tirePressFL = 250), null)
+        engine.evaluate(diParsData(tirePressFL = 190), null)
+        engine.evaluate(diParsData(tirePressFL = 180), null)
+
+        coVerify(exactly = 1) { ruleDao.updateLastTriggered(1, any()) }
+    }
+
+    @Test fun `tire pressure going 250, 0, 190 fires on the real low reading, the 0 was no state`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(tireRule()) }
+
+        engine.evaluate(diParsData(tirePressFL = 250), null)
+        engine.evaluate(diParsData(tirePressFL = 0), null)
+        engine.evaluate(diParsData(tirePressFL = 190), null)
+
+        coVerify(exactly = 1) { ruleDao.updateLastTriggered(1, any()) }
+    }
+
+    @Test fun `a cold start with 0 then 190 fires, because 0 was not remembered as below the threshold`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(tireRule()) }
+
+        engine.evaluate(diParsData(tirePressFL = 0), null)
+        engine.evaluate(diParsData(tirePressFL = 190), null)
+
+        coVerify(exactly = 1) { ruleDao.updateLastTriggered(1, any()) }
+    }
+
+    @Test fun `a first real low reading is remembered, not fired`() = runBlocking {
+        val (engine, ruleDao) = setup { listOf(tireRule()) }
+
+        engine.evaluate(diParsData(tirePressFL = 190), null)
+        engine.evaluate(diParsData(tirePressFL = 185), null)
+
+        coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+    }
+
+    @Test fun `every wheel treats 0 as no value`() = runBlocking {
+        for (wheel in listOf("TirePressFL", "TirePressFR", "TirePressRL", "TirePressRR")) {
+            val (engine, ruleDao) = setup { listOf(rule(1, listOf(paramTrigger(wheel, "<", "200")))) }
+            fun reading(kpa: Int) = when (wheel) {
+                "TirePressFL" -> diParsData(tirePressFL = kpa)
+                "TirePressFR" -> diParsData(tirePressFR = kpa)
+                "TirePressRL" -> diParsData(tirePressRL = kpa)
+                else -> diParsData(tirePressRR = kpa)
+            }
+            engine.evaluate(reading(250), null)
+            engine.evaluate(reading(0), null)
+
+            coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+        }
     }
 
     @Test fun `service_start AND-rule fires when param warms up on a later tick`() = runBlocking {

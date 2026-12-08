@@ -2,6 +2,8 @@
 
 package com.bydmate.app.cluster
 
+import com.bydmate.app.voice.PhoneSession
+
 /**
  * Right steering-wheel star, SHORT press (KEYCODE_AUTO_R_CUSTOM_KEY). Validated on Leopard 3:
  * short=351, long=352 are DIFFERENT keycodes the MCU emits, so a long-press never matches the
@@ -114,6 +116,14 @@ fun voiceDecision(
         return if (keyCode in companions) VoiceKeyDecision.CONSUME else VoiceKeyDecision.IGNORE
     }
     return if (isDown) VoiceKeyDecision.TRIGGER else VoiceKeyDecision.CONSUME
+}
+
+/** [decision] under a phone session: PROJECTION hands every voice key to the projection app
+ *  (IGNORE); CALL keeps the keys swallowed but never TRIGGERs. */
+fun phoneVoiceDecision(decision: VoiceKeyDecision, phone: PhoneSession?): VoiceKeyDecision = when {
+    phone == PhoneSession.PROJECTION -> VoiceKeyDecision.IGNORE
+    phone == PhoneSession.CALL && decision == VoiceKeyDecision.TRIGGER -> VoiceKeyDecision.CONSUME
+    else -> decision
 }
 
 /** Stored form of the voice button's companion codes: "304,327", "" when there are none. */

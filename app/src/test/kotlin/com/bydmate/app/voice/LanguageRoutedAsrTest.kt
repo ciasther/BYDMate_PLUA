@@ -118,8 +118,8 @@ class LanguageRoutedAsrTest {
         assertEquals(1, factoryCounts[AsrModelSpec.GIGAAM_V4_RU_EN])
         assertEquals(0, v4.releaseCalls)
 
-        // Switch to online-only PL (null): releases v4 once and creates cloud once
-        currentLanguage = VoiceLanguage.PL
+        // Switch to online-only RO (null): releases v4 once and creates cloud once
+        currentLanguage = VoiceLanguage.RO
         router.warmUp()
         assertEquals(1, v4.releaseCalls)
 
@@ -162,7 +162,7 @@ class LanguageRoutedAsrTest {
         }
         aStarted.await()
 
-        currentLanguage = VoiceLanguage.PL
+        currentLanguage = VoiceLanguage.RO
         router.warmUp()
 
         assertEquals(0, engineA.releaseCalls)
@@ -178,7 +178,7 @@ class LanguageRoutedAsrTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `language switch stops forwarding frames to open cloud session and completes returned flow`() = runTest {
-        var currentLanguage = VoiceLanguage.PL
+        var currentLanguage = VoiceLanguage.RO
         val cloudSubscribed = CompletableDeferred<Unit>()
         val receivedFrames = mutableListOf<ShortArray>()
         val cloudEngine = object : ContinuousAsr {
@@ -293,7 +293,7 @@ class LanguageRoutedAsrTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `language switch from RU on v3 to PL still stops forwarding frames to open session`() = runTest {
+    fun `language switch from RU on v3 to RO still stops forwarding frames to open session`() = runTest {
         var currentLanguage = VoiceLanguage.RU
         val v3Subscribed = CompletableDeferred<Unit>()
         val receivedFrames = mutableListOf<ShortArray>()
@@ -321,11 +321,60 @@ class LanguageRoutedAsrTest {
         pcm.emit(shortArrayOf(2))
         assertEquals(2, receivedFrames.size)
 
-        currentLanguage = VoiceLanguage.PL
+        currentLanguage = VoiceLanguage.RO
         pcm.emit(shortArrayOf(3))
         pcm.emit(shortArrayOf(4))
 
         withTimeout(2_000L) { collectJob.join() }
         assertEquals(2, receivedFrames.size)
+    }
+
+    @Test
+    fun `PL and UK share one engine so a PL to UK switch keeps the transcript and builds one engine`() = runTest {
+        var currentLanguage = VoiceLanguage.PL
+        val built = mutableListOf<AsrModelSpec?>()
+        val shared = object : ContinuousAsr {
+            override fun isReady() = true
+            override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = flow {
+                currentLanguage = VoiceLanguage.UK
+                emit(ContinuousAsrEvent.Utterance("same model"))
+            }
+        }
+        val router = LanguageRoutedAsr({ currentLanguage }) { spec ->
+            built += spec
+            shared
+        }
+        assertEquals(
+            listOf(ContinuousAsrEvent.Utterance("same model")),
+            router.transcribe(flowOf(ShortArray(160))).toList(),
+        )
+        currentLanguage = VoiceLanguage.UK
+        router.transcribe(flowOf(ShortArray(160))).toList()
+        assertEquals(listOf<AsrModelSpec?>(AsrModelSpec.PARAKEET_V3_PL_UK), built)
+    }
+
+    @Test
+    fun `late PL transcript is discarded after switching to RU`() = runTest {
+        var currentLanguage = VoiceLanguage.PL
+        val plEngine = object : ContinuousAsr {
+            override fun isReady() = true
+            override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = flow {
+                currentLanguage = VoiceLanguage.RU
+                emit(ContinuousAsrEvent.Utterance("old transcript"))
+            }
+        }
+        val ruEngine = RecordingAsr(event = ContinuousAsrEvent.Utterance("new transcript"))
+        val router = LanguageRoutedAsr({ currentLanguage }) { spec ->
+            when (spec) {
+                AsrModelSpec.PARAKEET_V3_PL_UK -> plEngine
+                AsrModelSpec.GIGAAM_V4_RU_EN -> ruEngine
+                else -> error("Unexpected cloud fallback: $spec")
+            }
+        }
+        assertTrue(router.transcribe(flowOf(ShortArray(160))).toList().isEmpty())
+        assertEquals(
+            listOf(ContinuousAsrEvent.Utterance("new transcript")),
+            router.transcribe(flowOf(ShortArray(160))).toList(),
+        )
     }
 }

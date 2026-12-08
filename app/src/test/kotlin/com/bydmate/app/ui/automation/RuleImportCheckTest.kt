@@ -163,13 +163,26 @@ class RuleImportCheckTest {
         }
     }
 
-    @Test fun `every starter and report template passes`() {
-        listOf("ru", "en").forEach { lang ->
-            (starterTemplates(lang) + telegramReportTemplates(lang)).forEach { e: RuleEntity ->
+    @Test fun `every starter, comfort, alert and report template passes in every language`() {
+        listOf("ru", "be", "en", "es", "pl", "pt", "zh", "uk").forEach { lang ->
+            (starterTemplates(lang) + comfortTemplates(lang) + alertTemplates(lang) + telegramReportTemplates(lang)).forEach { e: RuleEntity ->
                 val r = rule(TriggerDef.listFromJson(e.triggers), ActionDef.listFromJson(e.actions))
                 assertNull("$lang ${e.name}", importProblem(r))
             }
         }
+    }
+
+    @Test fun `a comfort profile with a button the widget does not have or an unknown action is refused`() {
+        val profile = comfortTemplates("pl").first()
+        val triggers = TriggerDef.listFromJson(profile.triggers)
+        val actions = ActionDef.listFromJson(profile.actions)
+        assertNull(importProblem(rule(triggers, actions)))
+        for (button in listOf("0", "5", "01", "")) {
+            val bad = triggers.map { if (it.kind == "button_press") it.copy(value = button) else it }
+            assertEquals("button '$button'", ImportProblem.Condition(1), importProblem(rule(bad, actions)))
+        }
+        val unknown = actions + ActionDef("不存在的命令", "x")
+        assertEquals(ImportProblem.Action(actions.size + 1), importProblem(rule(triggers, unknown)))
     }
 
     @Test fun `valid schedules and eventless kinds pass`() {

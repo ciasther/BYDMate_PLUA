@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="energy_flow_title">能量流</string>
+    <string name="energy_flow_engine">发动机</string>
+    <string name="energy_flow_battery">电池</string>
+    <string name="energy_flow_drive">驱动</string>
+    <string name="energy_flow_engine_on">运行中</string>
+    <string name="energy_flow_engine_off">未运行</string>
+    <string name="energy_flow_mode_parked">驻车</string>
+    <string name="energy_flow_mode_ev">纯电</string>
+    <string name="energy_flow_mode_forced_ev">强制纯电</string>
+    <string name="energy_flow_mode_hev">混动</string>
+    <string name="energy_flow_kw_value">%1$.1f kW</string>
+</resources>

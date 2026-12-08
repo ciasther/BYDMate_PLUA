@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_region_title">Ajustes regionales: Polonia / Ucrania</string>
+    <string name="plua_region_desc">Establece: moneda PLN o UAH, unidades km y bar, idioma del asistente de voz polaco o ucraniano. No cambia el idioma del coche ni la zona horaria.</string>
+    <string name="plua_region_button">Aplicar ajustes regionales</string>
+    <string name="plua_region_applied">Aplicado: moneda, km, bar, idioma del asistente.</string>
+</resources>

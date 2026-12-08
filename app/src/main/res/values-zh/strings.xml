@@ -2634,4 +2634,5 @@
     <string name="settings_preset_warn_voice_lang_agent">助手语言“%1$s”将更改语音代理的工作模式</string>
     <string name="settings_preset_warn_voice_lang_voice">助手语言“%1$s”将选择匹配的播报语音</string>
     <string name="settings_preset_warn_unknown_keys">已跳过 %1$d 个未知参数（可能来自其他版本的应用）</string>
+    <string name="setup_asr_desc_parakeet">本地波兰语和乌克兰语语音识别。两种语言共用一个 NVIDIA Parakeet 模型，下载约 490 MB。下载后无需联网即可使用。</string>
 </resources>

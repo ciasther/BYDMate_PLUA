@@ -112,6 +112,7 @@ internal fun initialSetupState(
 ): SetupUiState {
     val lang = VoiceLanguage.fromCode(settings.voiceLanguage)
     val mode = when {
+        lang.localOnly -> SetupMode.OFFLINE
         !lang.offline -> SetupMode.SMART
         settings.agentEnabled -> SetupMode.SMART
         settings.voiceEnabled -> SetupMode.OFFLINE

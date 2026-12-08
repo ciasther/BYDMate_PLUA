@@ -2,6 +2,7 @@ package com.bydmate.app.voice
 
 import com.bydmate.app.data.remote.diParsData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -80,9 +81,38 @@ class VehicleQuestionTest {
         assertTrue(e.message, "fuel" in e.message.orEmpty())
     }
 
-    @Test fun `every question is asked by some phrase of the dictionary`() {
-        val asked = VoiceDictionary.load().phrases().mapNotNull { (it.second as? ParseResult.Ask)?.question }.toSet()
-        assertEquals(VehicleQuestion.entries.toSet(), asked)
+    private val statusQuestions = setOf(
+        VehicleQuestion.TIRE_PRESSURE, VehicleQuestion.MILEAGE, VehicleQuestion.BATTERY_TEMP,
+        VehicleQuestion.CHARGING, VehicleQuestion.ENERGY_KWH, VehicleQuestion.ALL_CLOSED, VehicleQuestion.WORK_MODE,
+    )
+
+    private fun askedBy(dictionary: VoiceDictionary): Set<VehicleQuestion> =
+        dictionary.phrases().mapNotNull { (it.second as? ParseResult.Ask)?.question }.toSet()
+
+    @Test fun `Russian dictionary asks only the questions it always had`() {
+        assertEquals(
+            VehicleQuestion.entries.toSet() - statusQuestions - VehicleQuestion.entries.filter { it.isTrip }.toSet(),
+            askedBy(VoiceDictionary.load()),
+        )
+    }
+
+    @Test fun `Polish and Ukrainian dictionaries ask every question`() {
+        assertEquals(VehicleQuestion.entries.toSet(), askedBy(TestDictionaries.pl))
+        assertEquals(VehicleQuestion.entries.toSet(), askedBy(TestDictionaries.uk))
+    }
+
+    @Test fun `status questions have no answer outside Polish and Ukrainian even with every reading present`() {
+        val full = diParsData(
+            mileage = 12345.0, avgBatTemp = 20, chargeGunState = 2, chargingStatus = 2, workMode = 1, tirePressFL = 230, tirePressFR = 230,
+            tirePressRL = 230, tirePressRR = 230, doorFL = 0, doorFR = 0, doorRL = 0, doorRR = 0, windowFL = 0,
+            windowFR = 0, windowRL = 0, windowRR = 0, sunroof = 0, trunk = 2, hood = 0, soc = 50,
+        ).copy(batteryRemainKwh = 30.0)
+        for (language in listOf(VoiceLanguage.RU, VoiceLanguage.EN, VoiceLanguage.ES)) for (q in statusQuestions) {
+            assertNull("$q $language", q.answer(full, 100.0, language))
+        }
+        for (language in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) for (q in statusQuestions) {
+            assertNotNull("$q $language", q.answer(full, 100.0, language))
+        }
     }
 
     @Test fun `english answers match exact singular, plural, minus, and null rules`() {

@@ -9,6 +9,7 @@ import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineNemoEncDecCtcModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
@@ -47,7 +48,19 @@ private class RealRecognizerHandle(modelManager: GigaAmModelManager) : Recognize
     private val recognizer = OfflineRecognizer(
         config = OfflineRecognizerConfig(
             featConfig = FeatureConfig(sampleRate = GigaAmAsrEngine.SAMPLE_RATE, featureDim = 80),
-            modelConfig = if (modelManager.isCanary()) {
+            modelConfig = if (modelManager.kind == AsrModelKind.TRANSDUCER) {
+                OfflineModelConfig(
+                    transducer = OfflineTransducerModelConfig(
+                        encoder = modelManager.encoderPath(),
+                        decoder = modelManager.decoderPath(),
+                        joiner = modelManager.joinerPath(),
+                    ),
+                    modelType = "nemo_transducer",
+                    tokens = modelManager.tokensPath(),
+                    numThreads = 4,
+                    provider = "cpu",
+                )
+            } else if (modelManager.kind == AsrModelKind.CANARY) {
                 OfflineModelConfig(
                     canary = OfflineCanaryModelConfig(
                         encoder = modelManager.encoderPath(),

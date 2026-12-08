@@ -1,7 +1,6 @@
 package com.bydmate.app.ui.settings
 
 import android.content.Context
-import android.content.Intent
 import android.widget.Toast
 import com.bydmate.app.cluster.ClusterEntryPoint
 import com.bydmate.app.data.autoservice.AdbVerdict
@@ -77,6 +76,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
+import com.bydmate.app.data.settings.RegionalPreset
 import com.bydmate.app.ui.components.AdbVerdictDialog
 import com.bydmate.app.ui.components.adbVerdictColor
 import com.bydmate.app.ui.components.adbVerdictText
@@ -452,12 +452,27 @@ internal fun ServiceSection(
         )
     }
 
+    val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+    if (RegionalPreset.forLanguage(appLanguage) != null) {
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                SettingActionRow(
+                    title = stringResource(R.string.plua_region_title),
+                    description = stringResource(R.string.plua_region_desc),
+                    buttonLabel = stringResource(R.string.plua_region_button),
+                    onClick = { viewModel.applyRegionalPreset() },
+                )
+            }
+        }
+    }
+
     // Hidden BYD language dialog (UI7 only). We never write the locale ourselves — the button just
     // opens the factory dialog, and the card stays hidden on firmwares that do not ship it.
-    val localeIntent = remember { Intent("android.settings.LOCALE_SETTINGS1") }
-    val localeDialogAvailable = remember {
-        context.packageManager.resolveActivity(localeIntent, 0) != null
-    }
+    val localeDialogAvailable = remember { carLanguageDialogAvailable(context) }
     if (localeDialogAvailable) {
         val localeUnavailableToast = stringResource(R.string.settings_car_language_unavailable)
         Card(
@@ -471,10 +486,7 @@ internal fun ServiceSection(
                     description = stringResource(R.string.settings_car_language_desc),
                     buttonLabel = stringResource(R.string.settings_car_language_button),
                     onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(localeIntent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }.onFailure {
+                        if (!openCarLanguageDialog(context)) {
                             Toast.makeText(context, localeUnavailableToast, Toast.LENGTH_LONG).show()
                         }
                     },
@@ -597,6 +609,7 @@ internal fun ServiceSection(
                 onClick = { viewModel.openPresetPicker() },
                 enabled = !state.presetInProgress && !state.restoreInProgress,
             )
+            SavedPresetRows(state, viewModel)
             state.presetStatus?.let { SettingHint(text = it) }
             SettingDivider()
             DiagnosticsRows(state, viewModel)

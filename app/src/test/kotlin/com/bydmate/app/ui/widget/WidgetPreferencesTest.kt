@@ -236,6 +236,46 @@ class WidgetPreferencesTest {
         assertEquals(LeftTapMode.APP, prefs.getLeftTapMode())
     }
 
+    @Test fun `phone projection switches default to on and no user apps`() {
+        assertTrue(prefs.isPhoneCompatEnabled())
+        assertTrue(prefs.isYieldVoiceKey())
+        assertTrue(prefs.getProjectionApps().isEmpty())
+    }
+
+    @Test fun `projection packages are the built-ins plus the user's apps`() {
+        assertEquals(WidgetPreferences.BUILTIN_PROJECTION_PACKAGES, prefs.getProjectionPackages())
+        assertEquals(setOf("com.shihab.diplay", "com.byd.carplay.ui"), prefs.getProjectionPackages())
+        prefs.setProjectionApps(setOf("com.example.mirror", "com.shihab.diplay"))
+        assertEquals(
+            setOf("com.shihab.diplay", "com.byd.carplay.ui", "com.example.mirror"),
+            prefs.getProjectionPackages(),
+        )
+    }
+
+    @Test fun `projection packages are empty with the main switch off, user apps kept`() {
+        prefs.setProjectionApps(setOf("com.example.mirror"))
+        prefs.setPhoneCompatEnabled(false)
+        assertTrue(prefs.getProjectionPackages().isEmpty())
+        assertEquals(setOf("com.example.mirror"), prefs.getProjectionApps())
+        prefs.setPhoneCompatEnabled(true)
+        assertTrue("com.example.mirror" in prefs.getProjectionPackages())
+    }
+
+    @Test fun `the key-yield switch is independent of the main switch`() {
+        prefs.setPhoneCompatEnabled(false)
+        assertTrue(prefs.isYieldVoiceKey())
+        prefs.setYieldVoiceKey(false)
+        prefs.setPhoneCompatEnabled(true)
+        assertFalse(prefs.isYieldVoiceKey())
+    }
+
+    @Test fun `a returned projection set is a copy, not a view of the stored one`() {
+        val stored = mutableSetOf("com.example.mirror")
+        prefs.setProjectionApps(stored)
+        stored.add("com.evil.app")
+        assertFalse("com.evil.app" in prefs.getProjectionPackages())
+    }
+
     private fun fakeSharedPrefs(backing: MutableMap<String, Any?>): SharedPreferences {
         return object : SharedPreferences {
             override fun getAll(): MutableMap<String, *> = backing.toMutableMap()

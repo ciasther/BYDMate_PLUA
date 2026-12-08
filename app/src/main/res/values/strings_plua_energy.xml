@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="energy_flow_title">Поток энергии</string>
+    <string name="energy_flow_engine">Двигатель</string>
+    <string name="energy_flow_battery">Батарея</string>
+    <string name="energy_flow_drive">Привод</string>
+    <string name="energy_flow_engine_on">Работает</string>
+    <string name="energy_flow_engine_off">Не работает</string>
+    <string name="energy_flow_mode_parked">Стоянка</string>
+    <string name="energy_flow_mode_ev">Электро</string>
+    <string name="energy_flow_mode_forced_ev">Принудительно электро</string>
+    <string name="energy_flow_mode_hev">Гибрид</string>
+    <string name="energy_flow_kw_value">%1$.1f кВт</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_service_compat_title">兼容性</string>
+    <string name="plua_service_compat_model">车型：%1$s</string>
+    <string name="plua_service_compat_model_unknown">未知</string>
+    <string name="plua_service_compat_build">版本：%1$s</string>
+    <string name="plua_service_compat_unverified">该车型上的运行尚未经过测试确认</string>
+    <string name="plua_service_update_backup_hint">更新前请先备份</string>
+    <string name="plua_service_update_backup_button">备份</string>
+</resources>

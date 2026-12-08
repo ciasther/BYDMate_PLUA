@@ -274,6 +274,40 @@ class WidgetPreferences(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
+    fun isPhoneCompatEnabled(): Boolean = prefs.getBoolean(KEY_PHONE_COMPAT, true)
+
+    fun setPhoneCompatEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_PHONE_COMPAT, enabled).apply()
+    }
+
+    fun isYieldVoiceKey(): Boolean = prefs.getBoolean(KEY_PHONE_YIELD_KEY, true)
+
+    fun setYieldVoiceKey(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_PHONE_YIELD_KEY, enabled).apply()
+    }
+
+    fun getProjectionApps(): Set<String> =
+        prefs.getStringSet(KEY_PHONE_APPS, null)?.toSet() ?: emptySet()
+
+    fun setProjectionApps(packages: Set<String>) {
+        prefs.edit().putStringSet(KEY_PHONE_APPS, packages.toSet()).apply()
+    }
+
+    /** Built-in projection apps plus the user's; empty when the compatibility switch is off. */
+    fun getProjectionPackages(): Set<String> =
+        if (isPhoneCompatEnabled()) BUILTIN_PROJECTION_PACKAGES + getProjectionApps() else emptySet()
+
+    fun projectionPackagesFlow(): Flow<Set<String>> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
+            if (changedKey == KEY_PHONE_COMPAT || changedKey == KEY_PHONE_APPS) {
+                trySend(getProjectionPackages())
+            }
+        }
+        trySend(getProjectionPackages())
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     private fun migrateLegacyLeftTapKey() {
         if (!prefs.contains(LEGACY_KEY_LEFT_TAP_NAVIGATOR)) return
         val editor = prefs.edit().remove(LEGACY_KEY_LEFT_TAP_NAVIGATOR)
@@ -306,6 +340,10 @@ class WidgetPreferences(private val prefs: SharedPreferences) {
         const val KEY_HIDE_ON_YOUTUBE = "widget_hide_on_youtube"
         const val KEY_HIDE_IN_APPS = "widget_hide_in_apps"
         const val KEY_HOME_ONLY = "widget_home_only"
+        const val KEY_PHONE_COMPAT = "phone_projection_compat"
+        const val KEY_PHONE_YIELD_KEY = "phone_projection_yield_key"
+        const val KEY_PHONE_APPS = "phone_projection_apps"
+        val BUILTIN_PROJECTION_PACKAGES = setOf("com.shihab.diplay", "com.byd.carplay.ui")
         const val KEY_BUTTON_ICON_PREFIX = "widget_button_icon_"
         fun buttonIconKey(number: Int): String = "$KEY_BUTTON_ICON_PREFIX$number"
         const val DEFAULT_LEFT_TAP_APP_PKG = "ru.yandex.yandexnavi"

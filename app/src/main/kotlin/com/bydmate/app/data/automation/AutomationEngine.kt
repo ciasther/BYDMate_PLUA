@@ -780,10 +780,10 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         "LightLevel" -> data.lightLevel?.toDouble()
         "KeyBattery" -> data.keyBatteryStatus?.toDouble()
         "LockFL" -> data.lockFL?.toDouble()
-        "TirePressFL" -> data.tirePressFL?.toDouble()
-        "TirePressFR" -> data.tirePressFR?.toDouble()
-        "TirePressRL" -> data.tirePressRL?.toDouble()
-        "TirePressRR" -> data.tirePressRR?.toDouble()
+        "TirePressFL" -> data.tirePressFL?.takeIf { it > 0 }?.toDouble()
+        "TirePressFR" -> data.tirePressFR?.takeIf { it > 0 }?.toDouble()
+        "TirePressRL" -> data.tirePressRL?.takeIf { it > 0 }?.toDouble()
+        "TirePressRR" -> data.tirePressRR?.takeIf { it > 0 }?.toDouble()
         "DriveMode" -> driveModeCondition.value(data.driveMode, data.driveModeTarget)?.toDouble()
         "WorkMode" -> data.workMode?.toDouble()
         "AutoPark" -> data.autoPark?.toDouble()
@@ -801,6 +801,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
         "MinCellVoltage" -> data.minCellVoltage
         "MaxCellVoltage" -> data.maxCellVoltage
         "RangeKm" -> rangeKm()
+        "FuelPercent" -> data.fuelPercent?.toDouble()
         else -> null
     }
 

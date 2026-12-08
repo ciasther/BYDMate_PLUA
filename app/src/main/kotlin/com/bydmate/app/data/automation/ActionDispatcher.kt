@@ -90,12 +90,13 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         private const val CHANNEL_SOUND_ID = "bydmate_automation_sound"
         private const val USER_NOTIF_BASE_ID = 10000
         private const val MINIMIZE_DELAY_MS = 3000L
+        private const val MUSIC_PLAY_DELAY_MS = 2000L
         private const val AUTO_DIAL_DELAY_MS = 300L
         private const val BT_CALL_PACKAGE = "com.byd.bluetoothcall"
         private const val BT_CALL_ACTION_DIAL_HANGUP = "com.byd.btcall.action.DIAL_HANGUP"
         private const val BT_CALL_KEYCODE_DIAL = 313
         private const val YANDEX_MUSIC_PACKAGE = "ru.yandex.music"
-        private val YOUTUBE_PACKAGES = listOf("anddea.youtube", "com.google.android.youtube")
+        internal val YOUTUBE_PACKAGES = listOf("anddea.youtube", "com.google.android.youtube")
         private const val NAVI_PACKAGE = "ru.yandex.yandexnavi"
         // Hard cap on user-set delay action (24 h); BYDMate only runs while the car is on.
         internal const val MAX_DELAY_MS = 86_400_000L
@@ -299,6 +300,8 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         internal fun mediaKeyCode(payload: String?): Int? = when (payload) {
             "play" -> KeyEvent.KEYCODE_MEDIA_PLAY
             "pause" -> KeyEvent.KEYCODE_MEDIA_PAUSE
+            "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
+            "previous" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
             else -> null
         }
 
@@ -323,6 +326,8 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             "play" -> R.string.automation_action_media_play
             "pause" -> R.string.automation_action_media_pause
             "play_pause" -> R.string.automation_action_media_play_pause
+            "next" -> R.string.automation_action_media_next
+            "previous" -> R.string.automation_action_media_previous
             else -> null
         }
 
@@ -668,8 +673,12 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
      */
     internal var sendMediaKey: (MediaController, Int) -> Boolean = { controller, keyCode ->
         runCatching {
-            if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY) controller.transportControls.play()
-            else controller.transportControls.pause()
+            when (keyCode) {
+                KeyEvent.KEYCODE_MEDIA_PLAY -> controller.transportControls.play()
+                KeyEvent.KEYCODE_MEDIA_NEXT -> controller.transportControls.skipToNext()
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> controller.transportControls.skipToPrevious()
+                else -> controller.transportControls.pause()
+            }
         }.isSuccess
     }
 
@@ -690,6 +699,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             "navigate" -> navigate(action)
             "url" -> openUrl(action)
             "yandex_music" -> launchYandexMusic(action)
+            "music_app" -> launchMusicApp(action)
             "youtube" -> launchYoutube(action)
             "go_home" -> goHome()
             "go_back" -> goBack()
@@ -1359,10 +1369,10 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
      */
     fun autoGoSupported(payload: JSONObject): Boolean =
         !payload.optBoolean("show", false) && payload.optString("query").isBlank() && !willOpenMaps(payload) &&
-            when (resolveNavigator().first) {
+            when (resolveNavigator(payload).first) {
                 RouteNavigatorUris.YANDEX -> true
                 // Waze's favorite link starts the route itself; other apps' Home/Work go to the Navigator.
-                RouteNavigatorUris.WAZE -> false
+                RouteNavigatorUris.WAZE, RouteNavigatorUris.GMAPS -> false
                 else -> payload.optString("shortcut").isNotBlank()
             }
 
@@ -1389,10 +1399,16 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
      * Which map app routes go to, plus the reason text when 2GIS, Maps or Waze was replaced by
      * Yandex Navigator because it is not installed (#190, #200, #305).
      */
-    private fun resolveNavigator(): Pair<String, String?> {
-        val chosen = RouteNavigatorUris.normalize(
-            context.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE)
-                .getString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null))
+    private fun resolveNavigator(payload: JSONObject? = null): Pair<String, String?> {
+        val prefs = context.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE)
+        val chosen = RouteNavigatorChoice.effective(
+            payload?.optString("navigator")?.takeIf(String::isNotBlank)
+                ?: prefs.getString(RouteNavigatorUris.KEY_ROUTE_NAVIGATOR, null),
+            com.bydmate.app.voice.VoiceLanguage.fromCode(
+                prefs.getString(com.bydmate.app.voice.VoiceLanguage.PREF_KEY, null),
+            ).localOnly,
+            ::isPackageInstalled,
+        )
         Log.i(TAG, "navigate: navigator=$chosen")
         val dgisFellBack = chosen == RouteNavigatorUris.DGIS &&
             !isPackageInstalled(RouteNavigatorUris.DGIS_PACKAGE)
@@ -1412,6 +1428,10 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             Log.i(TAG, "navigate: waze not installed, falling back to yandex")
             return RouteNavigatorUris.YANDEX to appStrings.get(R.string.dispatch_waze_fallback)
         }
+        if (chosen == RouteNavigatorUris.GMAPS && !isPackageInstalled(RouteNavigatorUris.GMAPS_PACKAGE)) {
+            Log.i(TAG, "navigate: google maps not installed, falling back to yandex")
+            return RouteNavigatorUris.YANDEX to appStrings.get(R.string.dispatch_gmaps_fallback)
+        }
         return chosen to null
     }
 
@@ -1419,7 +1439,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         // #190/#200: which map app the user picked for routes and map search. 2GIS or Maps that
         // is not installed falls back to Yandex Navigator for this action, and says so in the
         // result reason.
-        val (navigator, fallbackReason) = resolveNavigator()
+        val (navigator, fallbackReason) = resolveNavigator(payload)
         // app="maps" (voice: «…в Яндекс Картах») or Maps as the settings default mirror the
         // whole command set, Home/Work shortcut included, into Yandex Maps.
         if (isMapsRequest(payload) || navigator == RouteNavigatorUris.MAPS) {
@@ -1429,6 +1449,9 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         // resolve the address internally, so no coordinates are needed. Undocumented
         // (launcher-shortcut contract); tryStartActivity degrades to a clear error if
         // a Navigator update drops them.
+        if (shortcut != null && navigator == RouteNavigatorUris.GMAPS) {
+            return DispatchResult(false, appStrings.get(R.string.dispatch_gmaps_no_home_work))
+        }
         if (shortcut != null) {
             val intentAction = when (shortcut) {
                 "home" -> "ru.yandex.yandexmaps.action.ROUTE_TO_HOME_SHORTCUT"
@@ -1454,7 +1477,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         if (query != null) {
             return startNavigate(
                 navigator, RouteNavigatorUris.MODE_SEARCH,
-                RouteNavigatorUris.search(navigator, query),
+                RouteNavigatorUris.search(navigator, query, payload.optBoolean("go", false)),
                 "navigate_search:$query", fallbackReason,
             )
         }
@@ -1488,7 +1511,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
      * foreground-verification app. Mirrors [sendNavigateIntent]'s own routing exactly.
      */
     fun willOpenMaps(payload: JSONObject): Boolean =
-        isMapsRequest(payload) || resolveNavigator().first == RouteNavigatorUris.MAPS
+        isMapsRequest(payload) || resolveNavigator(payload).first == RouteNavigatorUris.MAPS
 
     /**
      * The package [startNavigate] will pin the intent to for this payload (#305): 2GIS or Waze
@@ -1498,9 +1521,9 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
      */
     fun willOpenPinned(payload: JSONObject): String? {
         if (isMapsRequest(payload)) return null
-        val navigator = resolveNavigator().first
+        val navigator = resolveNavigator(payload).first
         if (payload.optString("shortcut").isNotBlank() && navigator != RouteNavigatorUris.WAZE) return null
-        return if (navigator == RouteNavigatorUris.DGIS || navigator == RouteNavigatorUris.WAZE) {
+        return if (RouteNavigatorChoice.isPinned(navigator)) {
             RouteNavigatorUris.packageOf(navigator)
         } else null
     }
@@ -1574,7 +1597,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         Log.i(TAG, "navigate: app=$navigator mode=$mode uri=${LinkRedaction.forLog(uri)}")
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (navigator == RouteNavigatorUris.DGIS || navigator == RouteNavigatorUris.WAZE) {
+        if (RouteNavigatorChoice.isPinned(navigator)) {
             intent.setPackage(RouteNavigatorUris.packageOf(navigator))
         }
         val result = tryStartActivity(intent, label)
@@ -1621,12 +1644,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         if (mode == "search") {
             val query = payload?.optString("query")?.takeIf(String::isNotBlank)
                 ?: return DispatchResult(false, appStrings.get(R.string.dispatch_query_missing))
-            val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
-                .setPackage(YANDEX_MUSIC_PACKAGE)
-                .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
-                .putExtra(SearchManager.QUERY, query)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val result = tryStartActivity(intent, "yandex_music_search:$query")
+            val result = tryStartActivity(playFromSearchIntent(YANDEX_MUSIC_PACKAGE, query), "yandex_music_search:$query")
             if (result.success) maybeMinimize(payload)
             return result
         }
@@ -1638,6 +1656,37 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val result = tryStartActivity(intent, "yandex_music:$mode")
         if (result.success) maybeMinimize(payload)
+        return result
+    }
+
+    private fun playFromSearchIntent(pkg: String, query: String): Intent =
+        Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+            .setPackage(pkg)
+            .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+            .putExtra(SearchManager.QUERY, query)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** Spotify / YouTube Music by payload `app`: with `query` play-from-search, without it the app
+     *  is opened and a play key follows (best effort: the session may not exist yet). */
+    private suspend fun launchMusicApp(action: ActionDef): DispatchResult {
+        val payload = parsePayload(action.payload)
+            ?: return DispatchResult(false, appStrings.get(R.string.dispatch_payload_missing))
+        val app = payload.optString("app")
+        val pkg = MusicApps.packageOf(app)
+            ?: return DispatchResult(false, appStrings.get(R.string.dispatch_yandex_music_mode_unknown, app))
+        if (!isPackageInstalled(pkg)) {
+            return DispatchResult(false, appStrings.get(R.string.dispatch_music_app_not_installed, app))
+        }
+        val query = payload.optString("query").takeIf(String::isNotBlank)
+        if (query != null) return tryStartActivity(playFromSearchIntent(pkg, query), "music_search:$app")
+        val launch = context.packageManager.getLaunchIntentForPackage(pkg)
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ?: return DispatchResult(false, appStrings.get(R.string.dispatch_music_app_not_installed, app))
+        val result = tryStartActivity(launch, "music_launch:$app")
+        if (result.success) {
+            kotlinx.coroutines.delay(MUSIC_PLAY_DELAY_MS)
+            dispatchMediaKey(action.copy(payload = "play"))
+        }
         return result
     }
 
@@ -1654,11 +1703,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             // Assistant-style voice search: stock YouTube auto-plays the top hit for this intent.
             // Whether the anddea (ReVanced) build keeps that behavior is validated on-car; the
             // search screen it opens otherwise is an acceptable degradation.
-            "play" -> Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
-                .setPackage(pkg)
-                .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
-                .putExtra(SearchManager.QUERY, query)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            "play" -> playFromSearchIntent(pkg, query)
             "search" -> Intent(Intent.ACTION_VIEW,
                 Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query)))
                 .setPackage(pkg)

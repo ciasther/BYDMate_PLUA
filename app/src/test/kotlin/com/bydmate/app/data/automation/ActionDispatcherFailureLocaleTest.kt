@@ -283,9 +283,9 @@ class ActionDispatcherFailureLocaleTest {
 
     // ── locale parity ──────────────────────────────────────────────────────────
 
-    @Test fun `every failure reason key exists in all six locales`() {
+    @Test fun `every failure reason key exists in all listed locales, Ukrainian included`() {
         val res = File("src/main/res").takeIf { it.isDirectory } ?: File("app/src/main/res")
-        val locales = listOf("values", "values-en", "values-be", "values-pl", "values-pt", "values-zh")
+        val locales = listOf("values", "values-en", "values-be", "values-pl", "values-pt", "values-zh", "values-uk")
         val keyPattern = Regex("""<string name="((?:dispatch_|window_pane_|window_stuck_)[a-z_]+)">([^<]*)</string>""")
         val byLocale = locales.associateWith { dir ->
             keyPattern.findAll(File(res, "$dir/strings.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }

@@ -30,6 +30,8 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.ui.platform.LocalContext
@@ -562,7 +564,12 @@ internal fun AppCloseActionControls(
 
 @Composable
 internal fun MediaKeyActionControls(payload: String?, modifier: Modifier = Modifier) {
-    val icon = if (payload == "pause") Icons.Outlined.Pause else Icons.Outlined.PlayArrow
+    val icon = when (payload) {
+        "pause" -> Icons.Outlined.Pause
+        "next" -> Icons.Outlined.SkipNext
+        "previous" -> Icons.Outlined.SkipPrevious
+        else -> Icons.Outlined.PlayArrow
+    }
     val labelRes = ActionDispatcher.mediaKeyNameRes(payload) ?: R.string.automation_action_media_pause
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(

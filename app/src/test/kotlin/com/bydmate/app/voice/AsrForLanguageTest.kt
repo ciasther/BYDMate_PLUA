@@ -74,12 +74,12 @@ class AsrForLanguageTest {
             if (spec == AsrModelSpec.GIGAAM_V4_RU_EN) v4 else v3
         }
 
-        assertFalse(recognitionReadyFor(VoiceLanguage.PL, models))
-        assertTrue(recognitionReadyFor(VoiceLanguage.PL, models))
+        assertFalse(recognitionReadyFor(VoiceLanguage.RO, models))
+        assertTrue(recognitionReadyFor(VoiceLanguage.RO, models))
         verify(exactly = 0) { v3.isReady() }
         verify(exactly = 0) { v4.isReady() }
 
-        val result = downloadRecognitionFor(VoiceLanguage.PL, models) { _: GigaAmModelManager.Phase, _: Int -> }
+        val result = downloadRecognitionFor(VoiceLanguage.RO, models) { _: GigaAmModelManager.Phase, _: Int -> }
 
         assertTrue(result.isSuccess)
         coVerify(exactly = 1) { v3.downloadVad(any()) }

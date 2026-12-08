@@ -231,3 +231,9 @@ solo que temperatura hace adentro|temperatura interior|temperatura de cabina => 
 solo cual es (la carga|[el] nivel de bateria|[el] porcentaje de bateria)|nivel de bateria|porcentaje de bateria => ASK soc
 solo cuanta autonomia queda|cual es la autonomia => ASK range
 solo a que temperatura esta el clima|temperatura del clima => ASK ac_temp
+
+# Hybrid vehicle telemetry
+solo cuanto combustible queda => ASK fuel_percent
+solo cual es el nivel de combustible => ASK fuel_percent
+solo cual es la autonomia con combustible => ASK fuel_range
+solo cual es la autonomia electrica => ASK ev_range

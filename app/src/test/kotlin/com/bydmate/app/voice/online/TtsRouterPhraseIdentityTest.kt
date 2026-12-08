@@ -2,6 +2,7 @@ package com.bydmate.app.voice.online
 
 import com.bydmate.app.voice.TtsEngine
 import com.bydmate.app.voice.TtsGender
+import com.bydmate.app.voice.VoiceLanguage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +38,7 @@ class TtsRouterPhraseIdentityTest {
         val playStreamCalls: MutableList<Pair<List<Float>, Int>> = Collections.synchronizedList(mutableListOf())
         var stopCalls = 0
         override fun isReady() = true
-        override fun speak(text: String) = true
+        override fun speak(text: String, language: VoiceLanguage?) = true
         override fun stop() { stopCalls++ }
         override val speaking: StateFlow<Boolean> = MutableStateFlow(false)
         override fun playPcm(samples: FloatArray, sampleRate: Int): Boolean {

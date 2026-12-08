@@ -15,7 +15,9 @@ fun effectiveTtsSource(
     stored: String,
     gender: TtsGender,
     language: VoiceLanguage,
-): String = when (stored) {
+): String {
+    if (language.localOnly) return TtsRouter.OFFLINE
+    return when (stored) {
     OnlineVoiceCatalog.SEED ->
         if (OnlineVoiceCatalog.voices(OnlineVoiceCatalog.SEED, gender, language).isEmpty()) {
             OnlineVoiceCatalog.GEMINI
@@ -27,4 +29,5 @@ fun effectiveTtsSource(
     TtsRouter.OFFLINE ->
         if (TtsVoiceCatalog.ALL.any { it.speaks(language) }) stored else OnlineVoiceCatalog.GEMINI
     else -> stored
+    }
 }

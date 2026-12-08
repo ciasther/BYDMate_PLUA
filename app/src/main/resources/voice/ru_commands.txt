@@ -387,3 +387,9 @@ solo сколько заряда осталось => ASK soc
 solo [какой] запас хода => ASK range
 solo на сколько [градусов] стоит <ac> => ASK ac_temp
 solo какая температура [стоит] на климате => ASK ac_temp
+
+# Hybrid vehicle telemetry
+solo сколько топлива => ASK fuel_percent
+solo какой уровень топлива => ASK fuel_percent
+solo какой запас хода на топливе => ASK fuel_range
+solo какой запас хода на батарее => ASK ev_range

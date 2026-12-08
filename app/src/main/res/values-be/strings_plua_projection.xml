@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_projection_section_header">Праекцыя тэлефона (DiPlay, CarPlay)</string>
+    <string name="plua_projection_compat_label">Сумяшчальнасць з праекцыяй тэлефона</string>
+    <string name="plua_projection_compat_description">Падчас званка або праекцыі тэлефона асістэнт не слухае, не ўключае мікрафон і не паказвае вокны. Падчас званка таксама не гавораць правілы аўтаматызацыі. Віджэт хаваецца над праграмай праекцыі.</string>
+    <string name="plua_projection_yield_key_label">Аддаваць кнопку голасу праекцыі</string>
+    <string name="plua_projection_yield_key_description">Над праграмай праекцыі кнопка голасу на руле не запускае асістэнта і даходзіць да DiPlay або CarPlay. Пры выключэнні кнопка гасіцца без дзеяння.</string>
+    <string name="plua_projection_apps_label">Дадатковыя праграмы праекцыі</string>
+    <string name="plua_projection_apps_description">Убудаваны: com.shihab.diplay, com.byd.carplay.ui. Тут можна дадаць іншыя.</string>
+    <string name="plua_projection_unverified_hint">Праца з DiPlay на аўтамабілі не правяралася.</string>
+    <string name="dispatch_voice_phone_call">ідзе званок, дзеянне прапушчана</string>
+</resources>

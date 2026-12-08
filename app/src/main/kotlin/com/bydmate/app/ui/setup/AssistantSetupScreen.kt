@@ -188,6 +188,7 @@ fun AssistantSetupScreen(
                             SetupStep.MODE -> ModeStepContent(
                                 selected = state.mode,
                                 onlineOnly = state.isOnlineOnlyLanguage,
+                                localOnly = selectedLanguage.localOnly,
                                 onChoose = { mode ->
                                     Trace.event(TraceArea.USER, "setup_mode", "mode" to mode.name)
                                     setupVm.chooseMode(mode)
@@ -438,6 +439,7 @@ private fun WizardFooter(
 private fun ModeStepContent(
     selected: SetupMode,
     onlineOnly: Boolean,
+    localOnly: Boolean,
     onChoose: (SetupMode) -> Unit,
 ) {
     Row(
@@ -460,6 +462,7 @@ private fun ModeStepContent(
             description = stringResource(R.string.setup_mode_smart_desc),
             badge = stringResource(R.string.setup_mode_smart_badge),
             selected = selected == SetupMode.SMART,
+            enabled = !localOnly,
             onClick = { onChoose(SetupMode.SMART) },
             modifier = Modifier.weight(1f),
         )

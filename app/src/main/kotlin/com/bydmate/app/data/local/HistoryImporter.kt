@@ -642,6 +642,8 @@ class HistoryImporter @Inject @Suppress("LongParameterList") constructor( // Hil
         }
     }
 
+    suspend fun hasTrips(): Boolean = tripRepository.getTripCount() > 0
+
     /**
      * Deduplicate existing v1.x live-tracked trips with energydata records.
      * Used during v1.x → v2.0 upgrade.

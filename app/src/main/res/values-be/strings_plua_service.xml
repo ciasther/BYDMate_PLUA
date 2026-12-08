@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_service_compat_title">Сумяшчальнасць</string>
+    <string name="plua_service_compat_model">Мадэль аўто: %1$s</string>
+    <string name="plua_service_compat_model_unknown">невядомая</string>
+    <string name="plua_service_compat_build">Зборка: %1$s</string>
+    <string name="plua_service_compat_unverified">Праца на гэтай мадэлі не пацверджана тэстам</string>
+    <string name="plua_service_update_backup_hint">Перад абнаўленнем зрабіце копію</string>
+    <string name="plua_service_update_backup_button">Зрабіць копію</string>
+</resources>

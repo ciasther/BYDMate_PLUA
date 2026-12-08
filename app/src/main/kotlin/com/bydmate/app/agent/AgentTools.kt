@@ -305,6 +305,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             maps -> "Яндекс Карты"
             pinned == RouteNavigatorUris.DGIS_PACKAGE -> "2ГИС"
             pinned == RouteNavigatorUris.WAZE_PACKAGE -> "Waze"
+            pinned == RouteNavigatorUris.GMAPS_PACKAGE -> "Google Maps"
             else -> "Навигатор"
         }
         val result = actionDispatcher.dispatch(

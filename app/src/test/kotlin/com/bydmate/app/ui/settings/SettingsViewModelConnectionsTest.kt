@@ -115,6 +115,7 @@ class SettingsViewModelConnectionsTest {
         override suspend fun getById(id: Long): TripEntity? = null
         override fun getByDateRange(from: Long, to: Long): Flow<List<TripEntity>> = flowOf(emptyList())
         override fun getRecent(limit: Int): Flow<List<TripEntity>> = flowOf(emptyList())
+        override suspend fun getLastClosed(): TripEntity? = null
         override suspend fun getCount(): Int = 0
         override suspend fun getByBydId(bydId: Long): TripEntity? = null
         override suspend fun getTripsWithoutCost(): List<TripEntity> = emptyList()
@@ -282,6 +283,9 @@ class SettingsViewModelConnectionsTest {
             voiceModelDownloads = voiceModelDownloads,
             continuousAsr = continuousAsr,
             ttsEngine = ttsEngine,
+            voiceLanguageSwitcher = com.bydmate.app.data.settings.VoiceLanguageSwitcher(
+                ctx, settingsRepo, voiceModelDownloads, ttsEngine, continuousAsr,
+            ),
             voiceSamples = mockk(relaxed = true),
             seatChannelStore = seatChannelStore,
             helperClient = helperClient,

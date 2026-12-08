@@ -42,7 +42,11 @@ fun LanguageRecognitionPanel(
 ) {
     val spec = AsrModelSpec.runnableForLanguage(language) { it.id in settings.asrReady }
     if (spec != null) {
-        val descRes = if (spec == AsrModelSpec.CANARY_ES) R.string.setup_asr_desc_es else R.string.setup_asr_desc
+        val description = when {
+            spec == AsrModelSpec.PARAKEET_V3_PL_UK -> stringResource(R.string.setup_asr_desc_parakeet)
+            spec == AsrModelSpec.CANARY_ES -> stringResource(R.string.setup_asr_desc_es)
+            else -> stringResource(R.string.setup_asr_desc)
+        }
         RecognitionPanel(
             ready = spec.id in settings.asrReady,
             downloadProgress = settings.asrDownloadProgress[spec.id] ?: -1,
@@ -50,7 +54,7 @@ fun LanguageRecognitionPanel(
             downloadFailed = spec.id in settings.asrDownloadFailed,
             spaceShortfall = settings.asrSpaceShortfall[spec.id],
             onRetry = { settingsVm.downloadAsrModel(spec) },
-            description = stringResource(descRes),
+            description = description,
             modifier = modifier,
         )
     } else {

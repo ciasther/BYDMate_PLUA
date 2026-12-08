@@ -50,7 +50,8 @@ fun UpdateDialog(
     currentVersion: String,
     state: UpdateState,
     onCheck: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onBackup: (() -> Unit)? = null,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -115,6 +116,16 @@ fun UpdateDialog(
                                     Text(stringResource(R.string.settings_update_whats_new_label), color = TextSecondary, fontSize = 13.sp)
                                     // Release notes body stays as-is (user-facing Russian plain text from GitHub)
                                     Text(state.notes, color = TextPrimary, fontSize = 13.sp)
+                                }
+                                if (onBackup != null) {
+                                    Text(stringResource(R.string.plua_service_update_backup_hint), color = TextSecondary, fontSize = 13.sp)
+                                    OutlinedButton(
+                                        onClick = onBackup,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(stringResource(R.string.plua_service_update_backup_button), color = TextPrimary)
+                                    }
                                 }
                                 Button(
                                     onClick = onCheck,
