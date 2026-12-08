@@ -11,7 +11,11 @@ internal class OffWifiRig {
     var wifiOn: () -> Boolean? = { true }
     var enable: () -> Boolean = { true }
     var acquire: () -> AutoCloseable? = { AutoCloseable { released++ } }
+    var wakeUp: () -> Unit = { }
+    var userActivity: () -> Unit = { }
     var enables = 0
+    var wakeUps = 0
+    var activities = 0
     var acquireCalls = 0
     var released = 0
 
@@ -24,10 +28,17 @@ internal class OffWifiRig {
             readVoltageMilli = { voltage() },
             readWifiOn = { wifiOn() },
             enableWifi = { enables++; enable() },
-            acquireWakeLock = { acquireCalls++; acquire() },
+            awake = OffAwakeHooks(
+                acquireWakeLock = { acquireCalls++; acquire() },
+                wakeUp = { wakeUps++; wakeUp() },
+                userActivity = { activities++; userActivity() },
+            ),
             schedule = { delayMs, task -> queue += Entry(now + delayMs, seq++, task) },
         ),
     )
+
+    fun armBoth(wifi: Boolean, usb: Boolean, limitMin: Int = 0, mv: Int = 11_800) =
+        ka.arm(OffWifiArm(wifi, usb, limitMin, mv))
 
     /** Feeds [readings] one per voltage read, then 12 V. */
     fun feed(vararg readings: Int?) {

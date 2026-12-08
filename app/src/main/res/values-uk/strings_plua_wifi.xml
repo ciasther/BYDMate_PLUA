@@ -15,4 +15,6 @@
     <string name="settings_off_wifi_stop_limit">ліміт часу</string>
     <string name="settings_off_wifi_stop_low_voltage">низька напруга 12 В</string>
     <string name="settings_off_wifi_stop_disarmed">вимкнено</string>
+    <string name="settings_off_usb_title">USB після вимкнення авто</string>
+    <string name="settings_off_usb_desc">Експериментально, не підтверджено в авто. Тримає комп\'ютер екрана прокинутим, щоб USB залишався під живленням. Екран може засвітитися. Розряджає 12 В; вимкнеться саме при низькій напрузі.</string>
 </resources>

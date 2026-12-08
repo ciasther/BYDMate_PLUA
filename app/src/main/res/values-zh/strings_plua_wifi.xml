@@ -15,4 +15,6 @@
     <string name="settings_off_wifi_stop_limit">时间限制</string>
     <string name="settings_off_wifi_stop_low_voltage">12 V 电压过低</string>
     <string name="settings_off_wifi_stop_disarmed">已关闭</string>
+    <string name="settings_off_usb_title">熄火后保持 USB 供电</string>
+    <string name="settings_off_usb_desc">实验性功能，尚未在车上验证。让屏幕计算机保持唤醒，USB 持续供电。屏幕可能亮起。会消耗 12 V 电池，电压过低时自动关闭。</string>
 </resources>

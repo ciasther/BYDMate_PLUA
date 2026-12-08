@@ -27,7 +27,11 @@ internal object OffWifiDaemon {
                 readVoltageMilli = ::readVoltageMilli,
                 readWifiOn = { readGlobalSettingUnchecked("wifi_on")?.let { it != 0 } },
                 enableWifi = { !shExecBounded(ENABLE_WIFI, timeoutMs = ENABLE_TIMEOUT_MS).contains("[timeout") },
-                acquireWakeLock = { acquireOffWakeLock(WAKE_TAG) },
+                awake = OffAwakeHooks(
+                    acquireWakeLock = { acquireOffWakeLock(WAKE_TAG) },
+                    wakeUp = ::offWakeUp,
+                    userActivity = ::offUserActivity,
+                ),
                 schedule = { delayMs, task -> executor.schedule(task, delayMs, TimeUnit.MILLISECONDS) },
             ),
         )

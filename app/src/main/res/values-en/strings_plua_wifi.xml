@@ -15,4 +15,6 @@
     <string name="settings_off_wifi_stop_limit">time limit</string>
     <string name="settings_off_wifi_stop_low_voltage">low 12 V voltage</string>
     <string name="settings_off_wifi_stop_disarmed">switched off</string>
+    <string name="settings_off_usb_title">USB after the car is turned off</string>
+    <string name="settings_off_usb_desc">Experimental, unconfirmed in the car. Keeps the screen computer awake so USB stays powered. The screen may light up. Drains the 12 V battery; turns itself off at low voltage.</string>
 </resources>

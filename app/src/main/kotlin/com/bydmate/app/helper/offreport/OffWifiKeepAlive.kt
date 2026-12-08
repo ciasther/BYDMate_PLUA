@@ -12,14 +12,17 @@ internal class OffWifiHooks(
     val readVoltageMilli: () -> Int?,
     val readWifiOn: () -> Boolean?,
     val enableWifi: () -> Boolean,
-    val acquireWakeLock: () -> AutoCloseable?,
+    val awake: OffAwakeHooks,
     val schedule: (delayMs: Long, task: Runnable) -> Unit,
 )
 
+/** What to keep alive after power-off: [wifi] and/or [usb]; both false = disarm. */
+internal class OffWifiArm(val wifi: Boolean, val usb: Boolean, val limitMinutes: Int, val minVoltageMilli: Int)
+
 /**
- * Daemon side of «Wi-Fi после выключения авто» (experimental, unconfirmed in the car): while armed,
- * a power-off starts one session that holds a partial wakelock and turns Wi-Fi back on every
- * [TICK_MS] when it is off. It ends on power-on, the limit (0 = none), two fresh 12 V readings under
+ * Daemon side of «Wi-Fi / USB после выключения авто» (experimental, unconfirmed in the car): while armed,
+ * a power-off starts one session that holds a partial wakelock, turns Wi-Fi back on every
+ * [TICK_MS] when it is off (wifi) and wakes the screen computer every [AWAKE_MS] (usb). It ends on power-on, the limit (0 = none), two fresh 12 V readings under
  * the threshold, or a disarm. Wi-Fi is never switched off by it. Thread-safe; ticks run on the
  * scheduler of [OffWifiHooks.schedule].
  */
@@ -28,6 +31,8 @@ internal class OffWifiKeepAlive(private val hooks: OffWifiHooks) {
     companion object {
         private const val TAG = "OffWifi"
         const val TICK_MS = 60_000L
+        const val AWAKE_MS = 10_000L
+        const val WAKE_UP_EVERY = 48
         const val FUSE_EXTRA_MS = 60_000L
         const val LOW_READS_TO_STOP = 2
         const val MIN_VOLTAGE_MILLI = 11_500
@@ -36,13 +41,14 @@ internal class OffWifiKeepAlive(private val hooks: OffWifiHooks) {
         val LIMITS_MIN = setOf(0, 30, 60, 120, 240, 480, 1440)
     }
 
-    private class Session(val id: Long, val startedAt: Long, val limitMs: Long, val minMv: Int, val wake: AutoCloseable?) {
+    private class Session(val id: Long, val startedAt: Long, val limitMs: Long, val minMv: Int, val wifi: Boolean, val usb: Boolean, val wake: AutoCloseable?) {
         var lowReads = 0
         var noVoltageLogged = false
     }
 
     private val lock = Any()
-    private var armed = false
+    private var wifiArmed = false
+    private var usbArmed = false
     private var limitMs = 0L
     private var minMv = MIN_VOLTAGE_MILLI
     private var session: Session? = null
@@ -51,22 +57,26 @@ internal class OffWifiKeepAlive(private val hooks: OffWifiHooks) {
     private var lastStop: OffWifiStop? = null
 
     /** False = refused: [limitMinutes] is not one of [LIMITS_MIN]. The threshold is clamped. */
-    fun arm(enabled: Boolean, limitMinutes: Int, minVoltageMilli: Int): Boolean {
-        if (!enabled) {
+    fun arm(request: OffWifiArm): Boolean {
+        if (!request.wifi && !request.usb) {
             disarm()
             return true
         }
-        if (limitMinutes !in LIMITS_MIN) return false
+        if (request.limitMinutes !in LIMITS_MIN) return false
         synchronized(lock) {
-            armed = true
-            limitMs = limitMinutes * MS_PER_MIN
-            minMv = minVoltageMilli.coerceIn(MIN_VOLTAGE_MILLI, MAX_VOLTAGE_MILLI)
+            wifiArmed = request.wifi
+            usbArmed = request.usb
+            limitMs = request.limitMinutes * MS_PER_MIN
+            minMv = request.minVoltageMilli.coerceIn(MIN_VOLTAGE_MILLI, MAX_VOLTAGE_MILLI)
         }
         return true
     }
 
     fun disarm() {
-        synchronized(lock) { armed = false }
+        synchronized(lock) {
+            wifiArmed = false
+            usbArmed = false
+        }
         finish(null, OffWifiStop.DISARMED)
     }
 
@@ -91,14 +101,22 @@ internal class OffWifiKeepAlive(private val hooks: OffWifiHooks) {
 
     private fun start() {
         val s = synchronized(lock) {
-            if (!armed || session != null) return
-            val wake = runCatching { hooks.acquireWakeLock() }.getOrNull()
+            if (!(wifiArmed || usbArmed) || session != null) return
+            val wake = runCatching { hooks.awake.acquireWakeLock() }.getOrNull()
             if (wake == null) Log.w(TAG, "offwifi: wakelock_unavailable")
-            Session(++nextId, hooks.clock(), limitMs, minMv, wake).also { session = it }
+            Session(++nextId, hooks.clock(), limitMs, minMv, wifiArmed, usbArmed, wake).also { session = it }
         }
-        Log.i(TAG, "offwifi: start limitMin=${s.limitMs / MS_PER_MIN} minMv=${s.minMv}")
+        Log.i(TAG, "offwifi: start limitMin=${s.limitMs / MS_PER_MIN} minMv=${s.minMv} wifi=${s.wifi} usb=${s.usb}")
         if (s.limitMs > 0) hooks.schedule(s.limitMs + FUSE_EXTRA_MS, Runnable { finish(s.id, OffWifiStop.LIMIT) })
+        if (s.usb) awakeTick(s.id, 0)
         tick(s.id)
+    }
+
+    private fun awakeTick(id: Long, n: Int) {
+        if (synchronized(lock) { session?.id != id }) return
+        runCatching { if (n % WAKE_UP_EVERY == 0) hooks.awake.wakeUp() else hooks.awake.userActivity() }
+            .onFailure { Log.w(TAG, "offwifi: awake failed: ${it.javaClass.simpleName}") }
+        hooks.schedule(AWAKE_MS, Runnable { awakeTick(id, n + 1) })
     }
 
     private fun tick(id: Long) {
@@ -107,7 +125,7 @@ internal class OffWifiKeepAlive(private val hooks: OffWifiHooks) {
             when {
                 s.limitMs > 0 && hooks.clock() - s.startedAt >= s.limitMs -> finish(id, OffWifiStop.LIMIT)
                 lowVoltage(s) -> finish(id, OffWifiStop.LOW_VOLTAGE)
-                hooks.readWifiOn() != true -> if (!hooks.enableWifi()) Log.w(TAG, "offwifi: enable failed")
+                s.wifi && hooks.readWifiOn() != true -> if (!hooks.enableWifi()) Log.w(TAG, "offwifi: enable failed")
             }
             Unit
         }.onFailure { Log.w(TAG, "offwifi: tick failed: ${it.javaClass.simpleName}") }

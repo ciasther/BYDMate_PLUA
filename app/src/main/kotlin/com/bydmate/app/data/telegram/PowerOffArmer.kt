@@ -30,8 +30,8 @@ import javax.inject.Singleton
  * daemon's pending reports (#413) within a tick of their delivery or of the hold's cap. Last, the
  * tick keeps the power-off wiper raise ([PowerOffWiperRule.wanted]) armed or disarmed in the daemon
  * the same way (re-armed every [REARM_MS], since the daemon spends an arm on each power-off; the
- * first tick always sends so an earlier process's arm is cleared). The Wi-Fi keep-alive settings
- * ([SettingsRepository.KEY_OFF_WIFI_ENABLED]) are kept armed in the daemon the same way.
+ * first tick always sends so an earlier process's arm is cleared). The Wi-Fi and USB keep-alive settings
+ * ([SettingsRepository.KEY_OFF_WIFI_ENABLED], [SettingsRepository.KEY_OFF_USB_ENABLED]) are kept armed in the daemon the same way.
  *
  * Log tag `TgReport`; ids, lengths and states only, never the token, the chat or the text.
  */
@@ -55,6 +55,7 @@ class PowerOffArmer @Inject constructor(
 
         /** Wi-Fi keep-alive stops when the 12 V battery reads under this twice in a row. */
         const val OFF_WIFI_MIN_VOLTAGE_MILLI = 11_800
+        private const val KEY_MODES = 4
     }
 
     /** Test seam. */
@@ -178,19 +179,21 @@ class PowerOffArmer @Inject constructor(
         }
     }
 
-    /** Wi-Fi keep-alive settings, kept armed like the wiper (limit -1 = switched off; first tick always sends). */
+    /** Wi-Fi / USB keep-alive settings, kept armed like the wiper (key -1 = both off; first tick always sends). */
     private suspend fun refreshWifi() {
-        val enabled = settings.getString(SettingsRepository.KEY_OFF_WIFI_ENABLED, "false") == "true"
+        val wifi = settings.getString(SettingsRepository.KEY_OFF_WIFI_ENABLED, "false") == "true"
+        val usb = settings.getString(SettingsRepository.KEY_OFF_USB_ENABLED, "false") == "true"
+        val enabled = wifi || usb
         val limit = settings.getString(SettingsRepository.KEY_OFF_WIFI_LIMIT_MIN, "0").toIntOrNull() ?: 0
-        val key = if (enabled) limit else -1
+        val key = if (enabled) limit * KEY_MODES + (if (wifi) 1 else 0) + (if (usb) 2 else 0) else -1
         val now = clock()
         if (key == wifiArmedLimit && (!enabled || now - lastWifiArmAt < REARM_MS)) return
-        if (helper.offWifiArm(enabled, limit, OFF_WIFI_MIN_VOLTAGE_MILLI)) {
+        if (helper.offWifiArm(wifi, usb, limit, OFF_WIFI_MIN_VOLTAGE_MILLI)) {
             val changed = wifiArmedLimit != key
             wifiArmedLimit = key
             lastWifiArmAt = now
             wifiFailLogged = false
-            if (changed) Log.i(TAG, "offwifi ${if (enabled) "arm limit=$limit" else "disarm"} rc=ok")
+            if (changed) Log.i(TAG, "offwifi ${if (enabled) "arm wifi=$wifi usb=$usb limit=$limit" else "disarm"} rc=ok")
         } else {
             wifiArmedLimit = null
             if (!wifiFailLogged) {
@@ -200,10 +203,11 @@ class PowerOffArmer @Inject constructor(
         }
     }
 
-    private fun wifiSettingsChanges(): Flow<Pair<String?, String?>> = combine(
+    private fun wifiSettingsChanges(): Flow<List<String?>> = combine(
         settings.observeString(SettingsRepository.KEY_OFF_WIFI_ENABLED),
+        settings.observeString(SettingsRepository.KEY_OFF_USB_ENABLED),
         settings.observeString(SettingsRepository.KEY_OFF_WIFI_LIMIT_MIN),
-    ) { enabled, limit -> enabled to limit }
+    ) { wifi, usb, limit -> listOf(wifi, usb, limit) }
         .distinctUntilChanged()
         .drop(1)
 

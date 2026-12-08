@@ -151,6 +151,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> =
         R.string.settings_adb_restore_title,
         R.string.settings_cloud_wifi_title,
         R.string.settings_off_wifi_title,
+        R.string.settings_off_usb_title,
         R.string.plua_region_title,
         R.string.settings_car_language_title,
         R.string.settings_timezone_lock_title,

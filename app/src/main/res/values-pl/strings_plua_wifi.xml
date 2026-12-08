@@ -15,4 +15,6 @@
     <string name="settings_off_wifi_stop_limit">limit czasu</string>
     <string name="settings_off_wifi_stop_low_voltage">niskie napięcie 12 V</string>
     <string name="settings_off_wifi_stop_disarmed">wyłączono</string>
+    <string name="settings_off_usb_title">USB po wyłączeniu auta</string>
+    <string name="settings_off_usb_desc">Funkcja eksperymentalna, niepotwierdzona w aucie. Trzyma komputer ekranu wybudzony, żeby USB miało zasilanie. Ekran może się zaświecić. Rozładowuje akumulator 12 V; wyłączy się sama przy niskim napięciu.</string>
 </resources>

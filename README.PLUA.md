@@ -206,14 +206,18 @@ DiPlay `com.shihab.diplay`, fabryczny CarPlay `com.byd.carplay.ui` oraz własne 
   fraza i podpowiedź), Nie udało się (czerwony, ostrzeżenie, powód), Odpowiedź (turkusowy, treść). Kolory nie są unikalne: zielony
   to Słucham i Zrobione, żółty Nie usłyszałem i Nie rozumiem, niebieski Rozpoznaję i Wykonuję. Stany końcowe wracają do „Słucham”
   po 2,5 s + 45 ms na znak (maks. 12 s). Teksty: `values-pl/strings_plua_overlay.xml`.
-- Wi-Fi po wyłączeniu auta (Ustawienia → karta „Wi-Fi po wyłączeniu auta”, w sekcji serwisowej pod „Wi-Fi w chmurze”;
-  `ui/settings/OffWifiKeepAliveCard.kt`). Domyślnie wyłączone. Po włączeniu: limit czasu 30 min, 1, 2, 4, 8, 24 godz. albo
-  „Bez limitu” (domyślnie bez limitu). Po wyłączeniu auta helper trzyma blokadę wybudzenia i co 60 s włącza Wi-Fi, jeśli jest
-  wyłączone (`helper/offreport/OffWifiKeepAlive.kt`, `OffWifiDaemon.kt`); Wi-Fi nigdy nie wyłącza. Sesja kończy się: auto włączone,
-  limit czasu, dwa kolejne odczyty 12 V poniżej 11,8 V (`PowerOffArmer.OFF_WIFI_MIN_VOLTAGE_MILLI`) albo wyłączenie funkcji.
+- Wi-Fi i USB po wyłączeniu auta (Ustawienia → karta w sekcji serwisowej pod „Wi-Fi w chmurze”;
+  `ui/settings/OffWifiKeepAliveCard.kt`). Dwa niezależne przełączniki, domyślnie wyłączone: „Wi-Fi po wyłączeniu auta”
+  i „USB po wyłączeniu auta”. Wspólny limit czasu: 30 min, 1, 2, 4, 8, 24 godz. albo „Bez limitu” (domyślnie bez limitu).
+  Po wyłączeniu auta helper startuje jedną sesję z blokadą wybudzenia (`helper/offreport/OffWifiKeepAlive.kt`, `OffWifiDaemon.kt`).
+  - Wi-Fi: co 60 s włącza Wi-Fi, jeśli jest wyłączone; nigdy go nie wyłącza.
+  - USB: brak komendy sterującej portem USB. Helper trzyma komputer ekranu wybudzony (`OffAwake.kt`): wybudzenie przy starcie sesji,
+    sygnał aktywności co 10 s, ponowne wybudzenie co 48. sygnał (ok. 8 min). Zasilanie USB ma iść za wybudzeniem.
+  - Koniec sesji: auto włączone, limit czasu, dwa kolejne odczyty 12 V poniżej 11,8 V (`PowerOffArmer.OFF_WIFI_MIN_VOLTAGE_MILLI`)
+    albo rozbrojenie (wyłączenie obu przełączników).
   Karta pokazuje stan, napięcie 12 V i powód ostatniego zatrzymania.
-  Ograniczenia: EKSPERYMENTALNE, NIEPOTWIERDZONE w aucie; po restarcie helpera w trakcie postoju sesja nie wraca (następna zaczyna się
-  przy kolejnym wyłączeniu auta); zasilania portów USB aplikacja nie steruje (brak znanej komendy).
+  Ograniczenia: EKSPERYMENTALNE, NIEPOTWIERDZONE w aucie; na nowszych DiLink USB może mimo to gasnąć; ekran może się zaświecić
+  na postoju; po restarcie helpera w trakcie postoju sesja nie wraca (następna zaczyna się przy kolejnym wyłączeniu auta).
 - Podróże i ładowania: własny zakres dat; filtr ładowań po miejscu (ładowania bez współrzędnych nie pasują do żadnego miejsca);
   przycisk CSV zapisuje do „Pobrane” plik `bydmate_<rodzaj>_<data>.csv` (zajęta nazwa → `_2`, `_3`…).
   Format (`data/export/CsvExport.kt`): UTF-8 z BOM, separator `;`, końce linii CRLF, czas ISO z offsetem, liczby z kropką.
@@ -283,7 +287,9 @@ Po zielonych testach każdego pusha (`main`, `offline-pl-uk`) CI publikuje podpi
 11. Pytania o podróż: „podsumuj ostatnią podróż” / „підсумуй останню поїздку”; porównaj z listą podróży.
 12. Hybryda: karta „Przepływ energii” — porównaj tryb, kierunek mocy baterii i pracę silnika z ekranem pojazdu.
 13. Nowe zapisy: masaż fotela, temperatura pasażera, jasność ambientu 1-3 — NIEPOTWIERDZONE w aucie; sprawdzaj na postoju.
-14. Wi-Fi po wyłączeniu auta: włącz kartę, wyłącz auto, sprawdź czy Wi-Fi wraca w ciągu ok. 60 s i czy sesja kończy się po limicie.
+14. Wi-Fi i USB po wyłączeniu auta: włącz „Wi-Fi po wyłączeniu auta”, wyłącz auto, sprawdź czy Wi-Fi wraca w ciągu ok. 60 s
+    i czy sesja kończy się po limicie. Osobno włącz „USB po wyłączeniu auta”, wyłącz auto, sprawdź czy port USB ma zasilanie
+    (np. ładuje telefon) po kilku minutach, także po ok. 8 min, i czy ekran się nie zaświeca.
 
 Wszystko powyżej jest niepotwierdzone na fizycznym DiLink.
 Testy JVM nie potwierdzają działania bibliotek JNI, mikrofonu ani dostępu do danych

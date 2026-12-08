@@ -15,4 +15,6 @@
     <string name="settings_off_wifi_stop_limit">ліміт часу</string>
     <string name="settings_off_wifi_stop_low_voltage">нізкае напружанне 12 В</string>
     <string name="settings_off_wifi_stop_disarmed">адключана</string>
+    <string name="settings_off_usb_title">USB пасля выключэння аўто</string>
+    <string name="settings_off_usb_desc">Эксперыментальна, не пацверджана ў аўто. Трымае камп\'ютар экрана абуджаным, каб USB заставаўся пад сілкаваннем. Экран можа загарэцца. Разраджае 12 В; выключыцца само пры нізкім напружанні.</string>
 </resources>

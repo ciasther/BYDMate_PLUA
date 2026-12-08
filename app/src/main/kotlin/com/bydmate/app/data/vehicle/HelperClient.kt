@@ -728,10 +728,10 @@ interface HelperClient {
     suspend fun offWiperArm(armed: Boolean): Boolean = false
 
     /**
-     * Arms or disarms the Wi-Fi keep-alive after the power-off (TX_OFF_WIFI_ARM). False when the
+     * Arms or disarms the Wi-Fi / USB keep-alive after the power-off (TX_OFF_WIFI_ARM). False when the
      * daemon is unreachable, too old to know the verb, or refuses [limitMinutes].
      */
-    suspend fun offWifiArm(enabled: Boolean, limitMinutes: Int, minVoltageMilli: Int): Boolean = false
+    suspend fun offWifiArm(wifi: Boolean, usb: Boolean, limitMinutes: Int, minVoltageMilli: Int): Boolean = false
 
     /** State of the Wi-Fi keep-alive (TX_OFF_WIFI_STATUS); null when there is no answer. */
     suspend fun offWifiStatus(): OffWifiStatus? = null
@@ -1553,13 +1553,14 @@ open class HelperClientImpl @Inject constructor() : HelperClient {
         ) { reply -> reply.dataAvail() >= 4 && reply.readInt() == 0 } ?: false
     }
 
-    override suspend fun offWifiArm(enabled: Boolean, limitMinutes: Int, minVoltageMilli: Int): Boolean =
+    override suspend fun offWifiArm(wifi: Boolean, usb: Boolean, limitMinutes: Int, minVoltageMilli: Int): Boolean =
         transactParsed(
             HelperBinderProtocol.TX_OFF_WIFI_ARM,
             { p ->
-                p.writeInt(if (enabled) 1 else 0)
+                p.writeInt(if (wifi) 1 else 0)
                 p.writeInt(limitMinutes)
                 p.writeInt(minVoltageMilli)
+                p.writeInt(if (usb) 1 else 0)
             },
         ) { reply -> reply.dataAvail() >= 4 && reply.readInt() == 0 } ?: false
 

@@ -13,7 +13,7 @@ class OffWifiKeepAliveStopTest {
     private val minute = OffWifiRig.MIN_MS
 
     private fun session(limitMin: Int = 0, minMv: Int = 11_800) {
-        check(ka.arm(true, limitMin, minMv))
+        check(ka.arm(OffWifiArm(true, false, limitMin, minMv)))
         rig.wifiOn = { false }
         rig.off()
     }
@@ -35,7 +35,7 @@ class OffWifiKeepAliveStopTest {
     @Test fun `every limit stops exactly at its minute`() {
         listOf(30, 60, 120, 240, 480, 1440).forEach { limit ->
             val r = OffWifiRig()
-            check(r.ka.arm(true, limit, 11_800))
+            check(r.ka.arm(OffWifiArm(true, false, limit, 11_800)))
             r.wifiOn = { false }
             r.off()
             r.advance(limit * 60_000L - 1)
@@ -125,7 +125,7 @@ class OffWifiKeepAliveStopTest {
         assertTrue(ka.status().active)
 
         val r = OffWifiRig()
-        check(r.ka.arm(true, 0, 11_800))
+        check(r.ka.arm(OffWifiArm(true, false, 0, 11_800)))
         r.feed(11_799, 11_799)
         r.off()
         r.advance(OffWifiKeepAlive.TICK_MS)
@@ -151,28 +151,28 @@ class OffWifiKeepAliveStopTest {
 
     @Test fun `a threshold under the band is clamped up to 11500 and one over it down to 12600`() {
         val low = OffWifiRig()
-        check(low.ka.arm(true, 0, 5_000))
+        check(low.ka.arm(OffWifiArm(true, false, 0, 5_000)))
         low.feed(11_499, 11_499)
         low.off()
         low.advance(OffWifiKeepAlive.TICK_MS)
         assertFalse(low.ka.status().active)
 
         val ok = OffWifiRig()
-        check(ok.ka.arm(true, 0, 5_000))
+        check(ok.ka.arm(OffWifiArm(true, false, 0, 5_000)))
         ok.feed(11_500, 11_500, 11_500)
         ok.off()
         ok.advanceMin(2)
         assertTrue(ok.ka.status().active)
 
         val high = OffWifiRig()
-        check(high.ka.arm(true, 0, Int.MAX_VALUE))
+        check(high.ka.arm(OffWifiArm(true, false, 0, Int.MAX_VALUE)))
         high.feed(12_599, 12_599)
         high.off()
         high.advance(OffWifiKeepAlive.TICK_MS)
         assertFalse(high.ka.status().active)
 
         val edge = OffWifiRig()
-        check(edge.ka.arm(true, 0, Int.MAX_VALUE))
+        check(edge.ka.arm(OffWifiArm(true, false, 0, Int.MAX_VALUE)))
         edge.feed(12_600, 12_600, 12_600)
         edge.off()
         edge.advanceMin(2)

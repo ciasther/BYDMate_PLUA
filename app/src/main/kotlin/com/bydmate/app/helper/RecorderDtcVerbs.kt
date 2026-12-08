@@ -10,6 +10,7 @@ import com.bydmate.app.helper.dtc.writeDtcScanStatus
 import com.bydmate.app.helper.dtc.writeFirmwareStatus
 import com.bydmate.app.helper.dtc.writeTpmsStatus
 import com.bydmate.app.helper.offreport.OffReport
+import com.bydmate.app.helper.offreport.OffWifiArm
 import com.bydmate.app.helper.offreport.OffWifiDaemon
 import com.bydmate.app.helper.offreport.OffWiper
 import com.bydmate.app.helper.offreport.writeOffWifiStatus
@@ -123,9 +124,12 @@ internal fun handleOffWifiTransact(code: Int, data: Parcel, reply: Parcel?): Boo
             reply?.writeInt(0)
             reply?.let { writeOffWifiStatus(it, keepAlive.status()) }
         } else {
-            val enabled = data.readInt() != 0
-            val accepted = keepAlive.arm(enabled, data.readInt(), data.readInt())
-            if (accepted && enabled) OffReport.listen()
+            val wifi = data.readInt() != 0
+            val limit = data.readInt()
+            val minMv = data.readInt()
+            val usb = data.dataAvail() >= 4 && data.readInt() != 0
+            val accepted = keepAlive.arm(OffWifiArm(wifi, usb, limit, minMv))
+            if (accepted && (wifi || usb)) OffReport.listen()
             reply?.writeInt(if (accepted) 0 else -1)
         }
     }.onFailure { e ->

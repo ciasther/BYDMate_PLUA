@@ -15,4 +15,6 @@
     <string name="settings_off_wifi_stop_limit">límite de tiempo</string>
     <string name="settings_off_wifi_stop_low_voltage">tensión baja de 12 V</string>
     <string name="settings_off_wifi_stop_disarmed">desactivado</string>
+    <string name="settings_off_usb_title">USB tras apagar el coche</string>
+    <string name="settings_off_usb_desc">Experimental, sin confirmar en el coche. Mantiene despierto el ordenador de la pantalla para que el USB siga con corriente. La pantalla puede encenderse. Descarga la batería de 12 V; se apaga sola con tensión baja.</string>
 </resources>

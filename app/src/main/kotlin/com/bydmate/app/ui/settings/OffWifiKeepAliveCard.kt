@@ -48,6 +48,10 @@ class OffWifiKeepAliveViewModel @Inject constructor(
         .map { it == "true" }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), false)
 
+    val usbEnabled: StateFlow<Boolean> = settings.observeString(SettingsRepository.KEY_OFF_USB_ENABLED)
+        .map { it == "true" }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), false)
+
     val limitMin: StateFlow<Int> = settings.observeString(SettingsRepository.KEY_OFF_WIFI_LIMIT_MIN)
         .map { it?.toIntOrNull() ?: 0 }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), 0)
@@ -59,6 +63,10 @@ class OffWifiKeepAliveViewModel @Inject constructor(
         viewModelScope.launch { settings.setString(SettingsRepository.KEY_OFF_WIFI_ENABLED, on.toString()) }
     }
 
+    fun setUsbEnabled(on: Boolean) {
+        viewModelScope.launch { settings.setString(SettingsRepository.KEY_OFF_USB_ENABLED, on.toString()) }
+    }
+
     fun setLimit(minutes: Int) {
         viewModelScope.launch { settings.setString(SettingsRepository.KEY_OFF_WIFI_LIMIT_MIN, minutes.toString()) }
     }
@@ -68,14 +76,16 @@ class OffWifiKeepAliveViewModel @Inject constructor(
     }
 }
 
-/** Experimental, unconfirmed in the car: the daemon keeps Wi-Fi on after the power-off (see OffWifiKeepAlive). */
+/** Experimental, unconfirmed in the car: the daemon keeps Wi-Fi on and/or the screen computer awake after the power-off (see OffWifiKeepAlive). */
 @Composable
 internal fun OffWifiKeepAliveCard(viewModel: OffWifiKeepAliveViewModel = hiltViewModel()) {
     val enabled by viewModel.enabled.collectAsStateWithLifecycle()
+    val usbEnabled by viewModel.usbEnabled.collectAsStateWithLifecycle()
+    val anyEnabled = enabled || usbEnabled
     val limit by viewModel.limitMin.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
-    LaunchedEffect(enabled) {
-        while (enabled) {
+    LaunchedEffect(anyEnabled) {
+        while (anyEnabled) {
             viewModel.refreshStatus()
             delay(STATUS_REFRESH_MS)
         }
@@ -93,7 +103,14 @@ internal fun OffWifiKeepAliveCard(viewModel: OffWifiKeepAliveViewModel = hiltVie
                 checked = enabled,
                 onCheckedChange = viewModel::setEnabled,
             )
-            if (enabled) {
+            SettingToggleRow(
+                title = stringResource(R.string.settings_off_usb_title),
+                traceId = "off_usb_keepalive",
+                description = stringResource(R.string.settings_off_usb_desc),
+                checked = usbEnabled,
+                onCheckedChange = viewModel::setUsbEnabled,
+            )
+            if (anyEnabled) {
                 SettingChipRow(
                     title = stringResource(R.string.settings_off_wifi_limit_title),
                     options = OFF_WIFI_LIMITS.map { limitLabel(it) },

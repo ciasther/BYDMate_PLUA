@@ -29,11 +29,13 @@ class OffWifiKeepAliveViewModelTest {
     private val helper = mockk<HelperClient>(relaxed = true)
     private val enabled = MutableStateFlow<String?>(null)
     private val limit = MutableStateFlow<String?>(null)
+    private val usb = MutableStateFlow<String?>(null)
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         every { settings.observeString(SettingsRepository.KEY_OFF_WIFI_ENABLED) } returns enabled
         every { settings.observeString(SettingsRepository.KEY_OFF_WIFI_LIMIT_MIN) } returns limit
+        every { settings.observeString(SettingsRepository.KEY_OFF_USB_ENABLED) } returns usb
     }
 
     @After fun tearDown() {
@@ -48,6 +50,27 @@ class OffWifiKeepAliveViewModelTest {
         vm.setLimit(480)
         coVerify { settings.setString(SettingsRepository.KEY_OFF_WIFI_ENABLED, "true") }
         coVerify { settings.setString(SettingsRepository.KEY_OFF_WIFI_LIMIT_MIN, "480") }
+    }
+
+    @Test fun `the usb switch is stored under its own key and leaves the wifi key alone`() = runTest {
+        val vm = vm()
+        vm.setUsbEnabled(true)
+        vm.setUsbEnabled(false)
+        coVerify(exactly = 1) { settings.setString(SettingsRepository.KEY_OFF_USB_ENABLED, "true") }
+        coVerify(exactly = 1) { settings.setString(SettingsRepository.KEY_OFF_USB_ENABLED, "false") }
+        coVerify(exactly = 0) { settings.setString(SettingsRepository.KEY_OFF_WIFI_ENABLED, any()) }
+    }
+
+    @Test fun `the usb switch reads missing or garbled as off and true as on`() = runTest {
+        val vm = vm()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.usbEnabled.collect { } }
+        assertEquals(false, vm.usbEnabled.value)
+        usb.value = "yes"
+        assertEquals(false, vm.usbEnabled.value)
+        usb.value = "true"
+        assertEquals(true, vm.usbEnabled.value)
+        usb.value = null
+        assertEquals(false, vm.usbEnabled.value)
     }
 
     @Test fun `a missing or garbled setting reads as off and no limit`() = runTest {

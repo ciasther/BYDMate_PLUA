@@ -750,7 +750,8 @@ object HelperBinderProtocol {
      * is on again, the limit ends, or the 12 V reading stays under the threshold. The only command
      * it runs is the fixed `svc wifi enable`.
      *
-     * Request: [int enabled (1/0), int limitMinutes (0 = none, else 30/60/120/240/480/1440), int minVoltageMilli (clamped 11500..12600)]
+     * Request: [int enabled (1/0), int limitMinutes (0 = none, else 30/60/120/240/480/1440), int minVoltageMilli (clamped 11500..12600), int usb (1/0; absent = 0)]
+     * Both enabled and usb 0 = disarm. usb keeps the screen computer awake (PowerManager.wakeUp / userActivity).
      * Reply:   [int status (0 = ok, -1 = refused or failed)]
      * An old daemon without this handler makes transact return false → the client returns false.
      */

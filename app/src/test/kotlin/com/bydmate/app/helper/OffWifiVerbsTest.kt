@@ -1,8 +1,10 @@
 package com.bydmate.app.helper
 
 import android.os.Parcel
+import com.bydmate.app.helper.offreport.OffReport
 import com.bydmate.app.helper.offreport.readOffWifiStatus
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,12 +22,25 @@ class OffWifiVerbsTest {
 
     private fun parcel() = Parcel.obtain().also { parcels += it }
 
+    private val realSchedule = OffReport.schedule
+
+    @Before fun setUp() {
+        OffReport.schedule = { _, _ -> }
+    }
+
     @After fun tearDown() {
+        arm(0, 0, 0)
+        OffReport.schedule = realSchedule
+        OffReport.resetForTest()
         parcels.forEach { it.recycle() }
     }
 
-    private fun arm(enabled: Int, limit: Int, mv: Int): Parcel {
-        val data = parcel().apply { writeInt(enabled); writeInt(limit); writeInt(mv); setDataPosition(0) }
+    private fun arm(enabled: Int, limit: Int, mv: Int, usb: Int? = null): Parcel {
+        val data = parcel().apply {
+            writeInt(enabled); writeInt(limit); writeInt(mv)
+            usb?.let { writeInt(it) }
+            setDataPosition(0)
+        }
         val reply = parcel()
         assertTrue(handleOffWifiTransact(HelperBinderProtocol.TX_OFF_WIFI_ARM, data, reply))
         reply.setDataPosition(0)
@@ -59,5 +74,22 @@ class OffWifiVerbsTest {
         reply.setDataPosition(0)
         assertEquals(0, reply.readInt())
         assertTrue(readOffWifiStatus(reply) != null)
+    }
+
+    @Test fun `a fourth int is the usb flag, so usb alone makes the limit count`() {
+        assertEquals(-1, arm(0, 31, 11_800, usb = 1).readInt())
+        assertEquals(-1, arm(0, 31, 11_800, usb = 2).readInt())
+        assertEquals(0, arm(0, 31, 11_800, usb = 0).readInt())
+    }
+
+    @Test fun `an old client with three ints means usb off and still arms wifi`() {
+        assertEquals(0, arm(0, 31, 11_800).readInt())
+        assertEquals(-1, arm(1, 31, 11_800).readInt())
+        assertEquals(0, arm(1, 60, 11_800).readInt())
+    }
+
+    @Test fun `usb alone with a valid limit is accepted`() {
+        assertEquals(0, arm(0, 60, 11_800, usb = 1).readInt())
+        assertEquals(0, arm(1, 60, 11_800, usb = 1).readInt())
     }
 }

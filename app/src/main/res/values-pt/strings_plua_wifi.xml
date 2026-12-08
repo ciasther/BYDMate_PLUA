@@ -15,4 +15,6 @@
     <string name="settings_off_wifi_stop_limit">limite de tempo</string>
     <string name="settings_off_wifi_stop_low_voltage">tensão baixa de 12 V</string>
     <string name="settings_off_wifi_stop_disarmed">desativado</string>
+    <string name="settings_off_usb_title">USB após desligar o carro</string>
+    <string name="settings_off_usb_desc">Experimental, não confirmado no carro. Mantém o computador do ecrã acordado para o USB continuar alimentado. O ecrã pode acender. Descarrega a bateria de 12 V; desliga sozinho com tensão baixa.</string>
 </resources>

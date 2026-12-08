@@ -11,7 +11,7 @@ class OffWifiKeepAliveSessionTest {
     private val rig = OffWifiRig()
     private val ka get() = rig.ka
 
-    private fun armed(limitMin: Int = 0) = rig.also { check(ka.arm(true, limitMin, 11_800)) }
+    private fun armed(limitMin: Int = 0) = rig.also { check(ka.arm(OffWifiArm(true, false, limitMin, 11_800))) }
 
     @Test fun `never armed, a power-off does nothing`() {
         rig.wifiOn = { false }
@@ -24,7 +24,7 @@ class OffWifiKeepAliveSessionTest {
 
     @Test fun `armed then disarmed before the power-off does nothing`() {
         armed()
-        ka.arm(false, 0, 11_800)
+        ka.arm(OffWifiArm(false, false, 0, 11_800))
         rig.wifiOn = { false }
         rig.off()
         rig.advanceMin(10)
@@ -179,7 +179,7 @@ class OffWifiKeepAliveSessionTest {
     @Test fun `arm switched off in a session is a disarm`() {
         armed().wifiOn = { false }
         rig.off()
-        assertTrue(ka.arm(false, 31, 0))
+        assertTrue(ka.arm(OffWifiArm(false, false, 31, 0)))
         assertFalse(ka.status().active)
         assertEquals("disarmed", ka.status().lastStop)
         assertEquals(1, rig.released)
@@ -188,7 +188,7 @@ class OffWifiKeepAliveSessionTest {
     @Test fun `re-arming with another limit in a session leaves that session on its old limit`() {
         armed(30)
         rig.off()
-        assertTrue(ka.arm(true, 60, 11_800))
+        assertTrue(ka.arm(OffWifiArm(true, false, 60, 11_800)))
         assertEquals(30, ka.status().remainingMin)
         rig.advanceMin(31)
         assertFalse(ka.status().active)

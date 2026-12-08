@@ -12,16 +12,16 @@ class OffWifiKeepAliveFaultTest {
     private val ka get() = rig.ka
 
     @Test fun `limits outside the list are refused and leave the armed state alone`() {
-        assertTrue(ka.arm(true, 30, 11_800))
+        assertTrue(ka.arm(OffWifiArm(true, false, 30, 11_800)))
         listOf(-1, 1, 29, 31, 1441, Int.MAX_VALUE, Int.MIN_VALUE).forEach {
-            assertFalse("limit $it", ka.arm(true, it, 11_800))
+            assertFalse("limit $it", ka.arm(OffWifiArm(true, false, it, 11_800)))
         }
         rig.off()
         assertEquals(30, ka.status().remainingMin)
     }
 
     @Test fun `a refused arm on a fresh instance stays disarmed`() {
-        assertFalse(ka.arm(true, 31, 11_800))
+        assertFalse(ka.arm(OffWifiArm(true, false, 31, 11_800)))
         rig.wifiOn = { false }
         rig.off()
         assertEquals(0, rig.enables)
@@ -29,13 +29,13 @@ class OffWifiKeepAliveFaultTest {
     }
 
     @Test fun `every listed limit is accepted`() {
-        OffWifiKeepAlive.LIMITS_MIN.forEach { assertTrue("limit $it", ka.arm(true, it, 11_800)) }
+        OffWifiKeepAlive.LIMITS_MIN.forEach { assertTrue("limit $it", ka.arm(OffWifiArm(true, false, it, 11_800))) }
         assertEquals(setOf(0, 30, 60, 120, 240, 480, 1440), OffWifiKeepAlive.LIMITS_MIN)
     }
 
     @Test fun `no wakelock available, the session still runs`() {
         rig.acquire = { null }
-        ka.arm(true, 0, 11_800)
+        ka.arm(OffWifiArm(true, false, 0, 11_800))
         rig.wifiOn = { false }
         rig.off()
         rig.advanceMin(2)
@@ -47,7 +47,7 @@ class OffWifiKeepAliveFaultTest {
 
     @Test fun `a wakelock that throws on acquire does not stop the session`() {
         rig.acquire = { error("no power service") }
-        ka.arm(true, 0, 11_800)
+        ka.arm(OffWifiArm(true, false, 0, 11_800))
         rig.wifiOn = { false }
         rig.off()
         rig.advanceMin(1)
@@ -57,7 +57,7 @@ class OffWifiKeepAliveFaultTest {
 
     @Test fun `a wakelock that throws on close leaves a consistent state and a usable keep-alive`() {
         rig.acquire = { AutoCloseable { rig.released++; error("close failed") } }
-        ka.arm(true, 0, 11_800)
+        ka.arm(OffWifiArm(true, false, 0, 11_800))
         rig.off()
         rig.on()
         assertFalse(ka.status().active)
@@ -69,7 +69,7 @@ class OffWifiKeepAliveFaultTest {
     }
 
     @Test fun `enableWifi that throws or answers false does not end the session, the next tick tries again`() {
-        ka.arm(true, 0, 11_800)
+        ka.arm(OffWifiArm(true, false, 0, 11_800))
         rig.wifiOn = { false }
         rig.enable = { error("svc died") }
         rig.off()
@@ -85,7 +85,7 @@ class OffWifiKeepAliveFaultTest {
     }
 
     @Test fun `a Wi-Fi state read that throws keeps the ticks coming`() {
-        ka.arm(true, 0, 11_800)
+        ka.arm(OffWifiArm(true, false, 0, 11_800))
         var reads = 0
         rig.wifiOn = { reads++; error("settings died") }
         rig.off()
@@ -99,7 +99,7 @@ class OffWifiKeepAliveFaultTest {
     }
 
     @Test fun `status counts the minutes down, rounding up, and never under zero`() {
-        ka.arm(true, 30, 11_800)
+        ka.arm(OffWifiArm(true, false, 30, 11_800))
         rig.off()
         assertEquals(30, ka.status().remainingMin)
         rig.advanceMin(1)
@@ -111,7 +111,7 @@ class OffWifiKeepAliveFaultTest {
     }
 
     @Test fun `status without a limit shows minus one and keeps the last voltage and stop after the end`() {
-        ka.arm(true, 0, 11_800)
+        ka.arm(OffWifiArm(true, false, 0, 11_800))
         rig.feed(12_345)
         rig.off()
         assertEquals(OffWifiStatus(true, -1, 12_345, ""), ka.status())

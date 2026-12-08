@@ -134,6 +134,8 @@ open class SettingsRepository @Inject constructor(
         /** Wi-Fi keep-alive after the power-off (experimental): "true" = on, and its limit in minutes (0 = none). */
         const val KEY_OFF_WIFI_ENABLED = "off_wifi_enabled"
         const val KEY_OFF_WIFI_LIMIT_MIN = "off_wifi_limit_min"
+        /** USB after the power-off (experimental): "true" = on; shares the Wi-Fi limit. */
+        const val KEY_OFF_USB_ENABLED = "off_usb_enabled"
         /** One-shot flag: the odometer was added to a power-off choice saved before it existed. */
         const val KEY_TG_REPORT_ODOMETER_ADDED = "tg_report_odometer_added"
         /** Telegram reports waiting for the network: a JSON array, see TelegramReporter. */
