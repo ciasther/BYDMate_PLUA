@@ -73,7 +73,7 @@ class LocalVoiceFuzzyTest {
 
     // --- a broken protected verb: never run, at most asked about the right phrase ---
 
-    @Test fun `a typo in the verb or direction of a third round opposite pair never runs the opposite`() {
+    @Test fun `a typo in the verb of a third round window phrase never runs the opposite`() {
         val pl = VoiceLanguage.PL
         val uk = VoiceLanguage.UK
         val allClose = ParseResult.Command("车窗关闭")
@@ -88,6 +88,11 @@ class LocalVoiceFuzzyTest {
         for (t in listOf("otworzysz okn", "otworzysz okni", "otwrzysz okno", "otworzys okno")) assertOwnOrNothing(pl, t, winOpen)
         for (t in listOf("закриєш вікн", "закриеш вікно", "закрієш вікно")) assertOwnOrNothing(uk, t, winClose)
         for (t in listOf("відкриєш вікн", "відкриеш вікно", "відкрієш вікно")) assertOwnOrNothing(uk, t, winOpen)
+    }
+
+    @Test fun `a typo in the direction of a third round volume or spoiler phrase never runs the opposite`() {
+        val pl = VoiceLanguage.PL
+        val uk = VoiceLanguage.UK
         val up = ParseResult.Volume("+1")
         val down = ParseResult.Volume("-1")
         for (t in listOf("głośność w gore", "głośność w gór", "głośnosc w górę", "głośność w gure")) assertOwnOrNothing(pl, t, up)
