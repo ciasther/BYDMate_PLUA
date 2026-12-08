@@ -193,7 +193,7 @@ class VoiceLangPackTest {
             "zmutuj zmutować odmutuj mute unmute leć wal wróćmy zmykamy uciekamy zawijamy zwijamy " +
             "maksymalnie maksymalny minimalny najmniejszy najsłabszy największy oścież " +
             "oszczędny oszczędzania dynamiczny zimowy zwyczajny domyślny codzienny standardowego " +
-            "zwykłego normalnego grać"
+            "zwykłego normalnego grać ochłodź schowaj wysuń kontynuuj"
         val uk = "ввімкнеш включиш вимкнеш виключиш відкриєш відчиниш закриєш зачиниш замкнеш заблокуєш " +
             "піднімеш опустиш прочиниш привідкриєш позакривай позачиняй повідкривай повідчиняй " +
             "захлопни хлопни висунь впусти перекрий направ спрямуй дуй подуй виведи показуй сховай " +
@@ -202,7 +202,7 @@ class VoiceLangPackTest {
             "вертаймося вертатися повертатися валимо звалюємо тікаємо поїхати навстіж " +
             "максимальний мінімальний найменший найсильніший найслабший динамічний економний ощадний " +
             "зимовий стандартний стандарт режиму економії заощадження звичайного нормального " +
-            "щоденний замовчуванням зима громче погромче тихше потихше грати"
+            "щоденний замовчуванням зима громче погромче тихше потихше грати увімкнеш вернись повернись"
         for ((pack, words) in listOf(VoiceLangPack.PL to pl, VoiceLangPack.UK to uk)) {
             val missing = words.split(' ').filter { pack.tokens(it).single() !in pack.protectedWords }
             assertEquals("${pack.name} third round words missing from protectedWords", emptyList<String>(), missing)
@@ -216,7 +216,7 @@ class VoiceLangPackTest {
         for (f in listOf("ta", "tej", "tych", "więc", "zatem", "właśnie", "posłuchaj", "błagam", "plis", "łaskawie", "asystencie", "kolego", "migiem", "prędko", "spróbuj", "umiesz")) {
             assertEquals(f, plBase, pl.words("zamknij $f okno"))
         }
-        for (seq in listOf("w tej chwili", "jak najszybciej", "raz dwa", "mam prośbę", "czy dasz radę", "przy okazji", "bo słońce razi", "bo jest zimno", "bo marznę", "bo upał")) {
+        for (seq in listOf("w tej chwili", "jak najszybciej", "mam prośbę", "czy dasz radę", "przy okazji", "bo słońce razi", "bo jest zimno", "bo marznę", "bo upał")) {
             assertEquals(seq, plBase, pl.words("zamknij okno $seq"))
         }
         val ukBase = uk.words("закрий вікно")

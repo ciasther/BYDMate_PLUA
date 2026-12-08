@@ -173,7 +173,7 @@ private val PL_PROTECTED: Set<String> = (
         "zmutuj zmutować odmutuj mute unmute leć wal wróćmy zmykamy uciekamy zawijamy zwijamy " +
         "maksymalnie maksymalny minimalny najmniejszy najsłabszy największy oścież " +
         "oszczędny oszczędzania dynamiczny zimowy zwyczajny domyślny codzienny standardowego " +
-        "zwykłego normalnego grać"
+        "zwykłego normalnego grać ochłodź schowaj wysuń kontynuuj"
     ).split(' ').map(VoiceText::fold).toSet()
 private val UK_PROTECTED: Set<String> = (
     "не увімкни вимкни відкрий закрий розблокуй заблокуй збільш зменш підніми опусти " +
@@ -202,7 +202,7 @@ private val UK_PROTECTED: Set<String> = (
         "вертаймося вертатися повертатися валимо звалюємо тікаємо поїхати навстіж " +
         "максимальний мінімальний найменший найсильніший найслабший динамічний економний ощадний " +
         "зимовий стандартний стандарт режиму економії заощадження звичайного нормального " +
-        "щоденний замовчуванням зима громче погромче тихше потихше грати"
+        "щоденний замовчуванням зима громче погромче тихше потихше грати увімкнеш вернись повернись"
     ).split(' ').map(VoiceText::fold).toSet()
 
 private val EN_DEGREE = Regex("°[cC]?")
@@ -265,7 +265,7 @@ private val PL_FILLER_SEQUENCES: List<List<String>> = listOf(
     listOf("proszę", "cię"), listOf("bądź", "tak", "miły"), listOf("bądź", "tak", "dobry"),
     listOf("jeśli", "możesz"), listOf("jak", "możesz"),
     listOf("powiedz", "mi"), listOf("czy", "możesz"), listOf("czy", "mógłbyś"),
-    listOf("w", "tej", "chwili"), listOf("jak", "najszybciej"), listOf("na", "szybko"), listOf("raz", "dwa"),
+    listOf("w", "tej", "chwili"), listOf("jak", "najszybciej"), listOf("na", "szybko"),
     listOf("jeśli", "można"), listOf("jeśli", "łaska"), listOf("byłbym", "wdzięczny"), listOf("byłabym", "wdzięczna"),
     listOf("będę", "wdzięczny"), listOf("będę", "wdzięczna"), listOf("mam", "taką", "prośbę"), listOf("mam", "prośbę"),
     listOf("mam", "pytanie"), listOf("czy", "dasz", "radę"), listOf("czy", "da", "radę"), listOf("dasz", "radę"),

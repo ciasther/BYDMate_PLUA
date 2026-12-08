@@ -840,7 +840,7 @@ label 方向盘加热: kierownica|kierownicy|kierownicę
 label 关闭方向盘加热: kierownica|kierownicy|kierownicę
 solo (ciepło mi w (tyłek|pupę|plecy)|gorąco mi w (tyłek|plecy)|parzy fotel|fotel parzy|parzy mnie fotel|gorący fotel|za gorący fotel|fotel za gorący|za ciepły fotel|fotel grzeje za mocno) => 主驾座椅加热关闭
 solo (parzy kierownica|kierownica parzy|gorąca kierownica|za gorąca kierownica|kierownica za gorąca|kierownica za ciepła) => 关闭方向盘加热
-solo (spocone plecy|pocą mi się plecy|plecy mi się pocą|mokre plecy|mam mokre plecy|przyklejam się do fotela) => 主驾座椅通风1档
+solo (spocone plecy|mokre plecy|mam mokre plecy|przyklejam się do fotela) => 主驾座椅通风1档
 solo (lodowata kierownica|kierownica lodowata|kierownica jest zimna|ale zimna kierownica|zimne ręce|mam zimne ręce|zmarzły mi palce|marzną mi palce|zgrabiały mi ręce|skostniały mi ręce) => 方向盘加热
 solo (lodowaty fotel|fotel jest zimny|ale zimny fotel|zimno w dupę|zimno mi w dupę|marznie mi tyłek|marznie mi dupa|zimny tyłek) => 主驾座椅加热1档
 solo (zaparowane lusterka|lusterka zaparowały|zaparowały lusterka|lusterka parują|zamarznięte lusterka|lusterka zamarzły|zamarzły lusterka|oszronione lusterka|lód na lusterkach|szron na lusterkach|zaśnieżone lusterka) => 后视镜加热
@@ -932,8 +932,8 @@ solo (światło|lampka|światełko|ciemno jak w grobie|ciemno jak w dupie|ciemni
 solo (za jasno|za jasno tu|ale jasno|razi mnie światło|razi światło|światło razi|światło mnie razi|razi lampka) => 关闭车内灯
 (światło|lampkę|lampka) (włącz|zapal|zaświeć) => 打开车内灯
 (światło|lampkę|lampka) (wyłącz|zgaś) => 关闭车内灯
-(zrób|daj|włącz) (nastrój|klimacik|nastrojowe oświetlenie|kolorowe światła|kolorowe światło|kolorowe podświetlenie|ledziki) => 氛围灯打开
-<off> (nastrój|nastrojowe oświetlenie|kolorowe światła|kolorowe światło|kolorowe podświetlenie|ledziki) => 氛围灯关闭
+(zrób|daj|włącz) (klimacik|nastrojowe oświetlenie|kolorowe światła|kolorowe światło|kolorowe podświetlenie|ledziki) => 氛围灯打开
+<off> (nastrojowe oświetlenie|kolorowe światła|kolorowe światło|kolorowe podświetlenie|ledziki) => 氛围灯关闭
 <on> (huda|wyświetlanie na szybie|prędkość na szybie) => 打开抬头显示
 <off> (huda|wyświetlanie na szybie|prędkość na szybie) => 关闭抬头显示
 (pokaż|wyświetl|wyświetlaj) (prędkość na szybie|hud|huda) => 打开抬头显示
