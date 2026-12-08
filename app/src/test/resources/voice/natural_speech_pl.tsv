@@ -492,3 +492,159 @@ REJECT	zimno a potem włącz klimę	UNRECOGNIZED
 REJECT	ile jeszcze baterii a potem zamknij okno	UNRECOGNIZED
 REJECT	cisza a potem zamknij okno	UNRECOGNIZED
 REJECT	klima 40 stopni	UNRECOGNIZED
+MUST	otworzysz okno	主驾打开100
+MUST	zamkniesz okna	车窗关闭
+MUST	uchylisz okno	主驾通风
+MUST	opuść okna na full	车窗全开
+MUST	pozamykaj okna	车窗关闭
+MUST	pootwieraj okna	车窗全开
+MUST	otwórz oba przednie	前排车窗全开
+MUST	zasuń szyberdach	天窗打开0
+MUST	zamkniesz mi szyberdach	天窗打开0
+MUST	słońce razi	遮阳帘关闭
+MUST	razi mnie słońce	遮阳帘关闭
+MUST	włącz mi grzanie fotela	主驾座椅加热1档
+MUST	wyłącz mi podgrzewanie fotela	主驾座椅加热关闭
+MUST	włączysz grzanie fotela	主驾座椅加热1档
+MUST	grzanie fotela włącz	主驾座椅加热1档
+MUST	włącz podgrzewanie	CHOICE:主驾座椅加热1档|方向盘加热
+MUST	włącz grzanie fotela na dwójkę	主驾座椅加热2档
+MUST	parzy fotel	主驾座椅加热关闭
+MUST	parzy kierownica	关闭方向盘加热
+MUST	zimne ręce	方向盘加热
+MUST	lusterka zaparowały	后视镜加热
+MUST	włącz klimę na 22 stopnie	自动空调+设置温度22
+MUST	odpal klimę na 21	自动空调+设置温度21
+MUST	włączysz klimę	自动空调
+MUST	wyłączysz klimę	关闭空调
+MUST	przełącz klimę na auto	自动空调+空调自动
+MUST	zrób cieplej o stopień	TEMP:+1
+MUST	zrób chłodniej o 1 stopień	TEMP:-1
+MUST	jeszcze cieplej	TEMP:+1
+MUST	chcę cieplej	TEMP:+1
+MUST	trochę za zimno	TEMP:+1
+MUST	zrobiło się gorąco	TEMP:-1
+MUST	ale tu zimno	TEMP:+1
+MUST	upał	TEMP:-1
+MUST	zaduch	TEMP:-1
+MUST	dmuchaj na nogi	吹脚
+MUST	grzej nogi	吹脚
+MUST	włącz ogrzewanie szyby	吹前挡
+MUST	wyłącz odmrażanie	关闭吹前挡
+MUST	przestań odparowywać szybę	关闭吹前挡
+MUST	szyba mi paruje	吹前挡
+MUST	rozmroź szybę	吹前挡
+MUST	śmierdzi spalinami	内循环
+MUST	wpuść świeże powietrze	外循环
+MUST	odetnij powietrze z zewnątrz	内循环
+MUST	maksymalny nawiew	风量7
+MUST	włącz minimalny nawiew	风量1
+MUST	dmuchaj na maksa	风量7
+MUST	głośniej trochę	VOL:+1
+MUST	ciszej trochę	VOL:-1
+MUST	jeszcze głośniej	VOL:+1
+MUST	chcę ciszej	VOL:-1
+MUST	muzyka za cicho	VOL:+1
+MUST	uszy bolą	VOL:-1
+MUST	głośność w górę	VOL:+1
+MUST	głośność w dół	VOL:-1
+MUST	podbij głośność	VOL:+1
+MUST	zbij głośność	VOL:-1
+MUST	ustaw głośność na pół	VOL:50
+MUST	zmutuj	VOL:mute
+MUST	odmutuj	VOL:unmute
+MUST	dość muzyki	MEDIA:pause
+MUST	przestań grać	MEDIA:pause
+MUST	przerzuć	MEDIA:next
+MUST	omiń piosenkę	MEDIA:next
+MUST	tamta piosenka	MEDIA:prev
+MUST	graj muzyko	MEDIA:play
+MUST	puść mi muzykę	MUSIC
+MUST	ale nudno	MUSIC
+MUST	chcę do domu	NAVIGATE:home
+MUST	zmykamy do pracy	NAVIGATE:work
+MUST	pokaż mapkę	OPEN_NAVIGATOR
+MUST	zgubiłem się	OPEN_NAVIGATOR
+MUST	którędy jechać	OPEN_NAVIGATOR
+MUST	zamknij drzwi na zamek	车门上锁
+MUST	zaklucz auto	车门上锁
+MUST	zamknij mi auto	车门上锁
+MUST	zablokujesz auto	车门上锁
+MUST	otwórz mi bagażnik	开后备箱
+MUST	zamknij mi bagażnik	关后备箱
+MUST	otworzysz bagażnik	开后备箱
+MUST	podnieś klapę	开后备箱
+MUST	zatrzaśnij bagażnik	关后备箱
+MUST	ciemnica	打开车内灯
+MUST	za jasno	关闭车内灯
+MUST	światło włącz	打开车内灯
+MUST	lampkę zgaś	关闭车内灯
+MUST	zrób nastrój	氛围灯打开
+MUST	wyłącz ledziki	氛围灯关闭
+MUST	włącz huda	打开抬头显示
+MUST	wyświetl hud	打开抬头显示
+MUST	schowaj huda	关闭抬头显示
+MUST	schłodź piwo	冰箱制冷
+MUST	podgrzej kawę	冰箱制热
+MUST	podgrzej baterię	打开电池预热
+MUST	przestań grzać baterię	关闭电池预热
+MUST	podnieś lotkę	打开尾翼
+MUST	opuść lotkę	关闭尾翼
+MUST	włącz tryb oszczędny	ECO模式
+MUST	przełącz na tryb dynamiczny	运动模式
+MUST	tryb zimowy	雪地模式
+MUST	włącz tryb zwyczajny	普通模式
+MUST	wyłącz tryb sport	普通模式
+MUST	wróć do trybu normalnego	普通模式
+MUST	bateria	ASK:soc
+MUST	ile prądu	ASK:soc
+MUST	czy opony są ok	ASK:tire_pressure
+MUST	opony	ASK:tire_pressure
+MUST	licznik	ASK:mileage
+MUST	ładowanie	ASK:charging
+MUST	czy domknięte	ASK:all_closed
+MUST	paliwo	ASK:fuel_percent
+MUST	ile jeszcze zrobię	ASK:range
+MUST	ile mamy stopni	ASK:outside_temp
+MUST	podsumowanie	ASK:last_trip_summary
+MUST	więc włącz klimę	自动空调
+MUST	włącz klimę błagam	自动空调
+MUST	asystencie włącz klimę	自动空调
+MUST	włącz klimę migiem	自动空调
+MUST	mam prośbę włącz klimę	自动空调
+MUST	czy dasz radę włączyć klimę	自动空调
+MUST	bo słońce razi zamknij okno	主驾打开0
+MUST	bo wieje mi zamknij okno	主驾打开0
+MUST	bo jest zimno włącz klimę	自动空调
+MUST	wielkie dzięki zamknij okno	主驾打开0
+MUST	włącz klimę przy okazji	自动空调
+MUST	zamknij okno a potem jeszcze włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno i jeszcze włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno a później włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno po czym włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno i też włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno jak również włącz klimę	主驾打开0+自动空调
+MUST	zamknij okno następnie włącz klimę	主驾打开0+自动空调
+MUST	otwórz okna kierowcy i pasażera	前排车窗全开
+MUST	zamknij okna i szyberdach	车窗关闭+天窗打开0
+MUST	włącz ogrzewanie	自动空调
+REJECT	nie razi słońce	UNRECOGNIZED
+REJECT	nie jest za jasno	UNRECOGNIZED
+REJECT	nie razi mnie słońce	UNRECOGNIZED
+REJECT	nie włączaj podgrzewania	UNRECOGNIZED
+REJECT	nie otwierasz okna	UNRECOGNIZED
+REJECT	włącz oszczędny	UNRECOGNIZED
+REJECT	wyłącz sport	UNRECOGNIZED
+REJECT	włącz zimowy	UNRECOGNIZED
+REJECT	włącz dynamiczny	UNRECOGNIZED
+REJECT	otwórz drzwi na klucz	UNRECOGNIZED
+REJECT	włącz klimę na 40 stopni	UNRECOGNIZED
+REJECT	włącz grzanie fotela na czwórkę	UNRECOGNIZED
+REJECT	głośność na maksa	UNRECOGNIZED
+REJECT	jaka pogoda	UNRECOGNIZED
+REJECT	więc właśnie	UNRECOGNIZED
+REJECT	mam prośbę	UNRECOGNIZED
+REJECT	później	UNRECOGNIZED
+REJECT	i jeszcze	UNRECOGNIZED
+REJECT	i potem jeszcze	UNRECOGNIZED
+REJECT	włącz klimę a potem jeszcze	UNRECOGNIZED

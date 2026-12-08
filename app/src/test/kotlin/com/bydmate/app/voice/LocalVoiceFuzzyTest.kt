@@ -73,6 +73,44 @@ class LocalVoiceFuzzyTest {
 
     // --- a broken protected verb: never run, at most asked about the right phrase ---
 
+    @Test fun `a typo in the verb or direction of a third round opposite pair never runs the opposite`() {
+        val pl = VoiceLanguage.PL
+        val uk = VoiceLanguage.UK
+        val allClose = ParseResult.Command("车窗关闭")
+        val allOpen = ParseResult.Command("车窗全开")
+        for (t in listOf("pozamykaj okn", "pozamykaj okna", "pozamyka okna", "pozmykaj okna", "pozamykaj okma")) assertOwnOrNothing(pl, t, allClose)
+        for (t in listOf("pootwieraj okn", "pootwieraj okna", "pootwiera okna", "pootwierj okna", "pootwieraj okma")) assertOwnOrNothing(pl, t, allOpen)
+        for (t in listOf("позакривай вікн", "позакривай вікна", "позакрива вікна", "позкривай вікна")) assertOwnOrNothing(uk, t, allClose)
+        for (t in listOf("повідкривай вікн", "повідкривай вікна", "повідкрива вікна", "повдкривай вікна")) assertOwnOrNothing(uk, t, allOpen)
+        val winClose = ParseResult.Command("主驾打开0")
+        val winOpen = ParseResult.Command("主驾打开100")
+        for (t in listOf("zamkniesz okn", "zamknies okno", "zamkniesz okni", "zamkiesz okno")) assertOwnOrNothing(pl, t, winClose)
+        for (t in listOf("otworzysz okn", "otworzysz okni", "otwrzysz okno", "otworzys okno")) assertOwnOrNothing(pl, t, winOpen)
+        for (t in listOf("закриєш вікн", "закриеш вікно", "закрієш вікно")) assertOwnOrNothing(uk, t, winClose)
+        for (t in listOf("відкриєш вікн", "відкриеш вікно", "відкрієш вікно")) assertOwnOrNothing(uk, t, winOpen)
+        val up = ParseResult.Volume("+1")
+        val down = ParseResult.Volume("-1")
+        for (t in listOf("głośność w gore", "głośność w gór", "głośnosc w górę", "głośność w gure")) assertOwnOrNothing(pl, t, up)
+        for (t in listOf("głośność w dul", "głośność w dó", "głośnosc w dół", "głośność w dołu")) assertOwnOrNothing(pl, t, down)
+        for (t in listOf("гучність вгор", "гучність вгіру", "гучнсть вгору")) assertOwnOrNothing(uk, t, up)
+        for (t in listOf("гучність вни", "гучність внис", "гучнсть вниз")) assertOwnOrNothing(uk, t, down)
+        val wingUp = ParseResult.Command("打开尾翼")
+        val wingDown = ParseResult.Command("关闭尾翼")
+        for (t in listOf("spoiler w gore", "spoiler w gór", "spoiler w gure")) assertOwnOrNothing(pl, t, wingUp)
+        for (t in listOf("spoiler w dul", "spoiler w dó", "spoiler w dołu")) assertOwnOrNothing(pl, t, wingDown)
+        for (t in listOf("спойлер вгір", "спойлер вгуру")) assertOwnOrNothing(uk, t, wingUp)
+        for (t in listOf("спойлер вни", "спойлер внис")) assertOwnOrNothing(uk, t, wingDown)
+    }
+
+    @Test fun `a typo in a new drive mode phrase never switches the mode`() {
+        for (t in listOf("włącz tryb oszczędni", "włącz tryb dynamiczni", "włącz trib zimowy", "włącz tryb zwyczajni")) {
+            assertTrue(t, fuzzy(t, VoiceLanguage.PL) !is ParseResult.Command)
+        }
+        for (t in listOf("увімкни ощадний режм", "увімкни динамічний режи", "увімкни зимовий реим")) {
+            assertTrue(t, fuzzy(t, VoiceLanguage.UK) !is ParseResult.Command)
+        }
+    }
+
     private fun commandsOf(r: ParseResult?): List<String> = (r as? ParseResult.Command)?.commands.orEmpty()
 
     @Test fun `a broken verb is asked about and never run`() {

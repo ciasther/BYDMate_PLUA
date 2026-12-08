@@ -185,6 +185,61 @@ class VoiceLangPackTest {
         assertTrue(uk.words("ей агов вже").isEmpty())
     }
 
+    @Test fun pl_and_uk_third_round_verbs_and_modifiers_are_protected_from_fuzzy_changes() {
+        val pl = "otworzysz opuścisz zamkniesz podniesiesz uchylisz pozamykaj pozamykać pootwieraj pootwierać " +
+            "pouchylaj pouchylać włączysz uruchomisz wyłączysz odpalisz zablokujesz zaklucz zakluczyć " +
+            "zatrzaśnij unieś wyświetl wyświetlaj ukryj dmuchaj wiej skieruj wpuść odetnij rozgrzej " +
+            "przygotuj przygotować rozmroź rozmrozić odparowywać odmrażać zbij podbij przerzuć omiń " +
+            "zmutuj zmutować odmutuj mute unmute leć wal wróćmy zmykamy uciekamy zawijamy zwijamy " +
+            "maksymalnie maksymalny minimalny najmniejszy najsłabszy największy oścież " +
+            "oszczędny oszczędzania dynamiczny zimowy zwyczajny domyślny codzienny standardowego " +
+            "zwykłego normalnego grać"
+        val uk = "ввімкнеш включиш вимкнеш виключиш відкриєш відчиниш закриєш зачиниш замкнеш заблокуєш " +
+            "піднімеш опустиш прочиниш привідкриєш позакривай позачиняй повідкривай повідчиняй " +
+            "захлопни хлопни висунь впусти перекрий направ спрямуй дуй подуй виведи показуй сховай " +
+            "прогрій розігрій підготуй підготувати розморожувати підсиль скрути перекинь перескоч " +
+            "оминь жени валяй мют замють розмють анмют mute unmute мушу вернімося повернімося " +
+            "вертаймося вертатися повертатися валимо звалюємо тікаємо поїхати навстіж " +
+            "максимальний мінімальний найменший найсильніший найслабший динамічний економний ощадний " +
+            "зимовий стандартний стандарт режиму економії заощадження звичайного нормального " +
+            "щоденний замовчуванням зима громче погромче тихше потихше грати"
+        for ((pack, words) in listOf(VoiceLangPack.PL to pl, VoiceLangPack.UK to uk)) {
+            val missing = words.split(' ').filter { pack.tokens(it).single() !in pack.protectedWords }
+            assertEquals("${pack.name} third round words missing from protectedWords", emptyList<String>(), missing)
+        }
+    }
+
+    @Test fun pl_and_uk_third_round_fillers_and_joiners_drop_whole_and_nothing_else() {
+        val pl = VoiceLangPack.PL
+        val uk = VoiceLangPack.UK
+        val plBase = pl.words("zamknij okno")
+        for (f in listOf("ta", "tej", "tych", "więc", "zatem", "właśnie", "posłuchaj", "błagam", "plis", "łaskawie", "asystencie", "kolego", "migiem", "prędko", "spróbuj", "umiesz")) {
+            assertEquals(f, plBase, pl.words("zamknij $f okno"))
+        }
+        for (seq in listOf("w tej chwili", "jak najszybciej", "raz dwa", "mam prośbę", "czy dasz radę", "przy okazji", "bo słońce razi", "bo jest zimno", "bo marznę", "bo upał")) {
+            assertEquals(seq, plBase, pl.words("zamknij okno $seq"))
+        }
+        val ukBase = uk.words("закрий вікно")
+        for (f in listOf("ця", "отже", "значить", "якраз", "послухай", "благаю", "асистенте", "хутко", "мерщій", "спробуй", "вмієш", "зможеш", "взагалі", "ж", "же")) {
+            assertEquals(f, ukBase, uk.words("закрий $f вікно"))
+        }
+        for (seq in listOf("якщо твоя ласка", "буду вдячний", "маю прохання", "чи зможеш", "до речі", "якомога швидше", "бо сонце сліпить", "бо тут холодно", "бо мерзну")) {
+            assertEquals(seq, ukBase, uk.words("закрий вікно $seq"))
+        }
+    }
+
+    @Test fun pl_and_uk_third_round_fillers_never_swallow_the_words_commands_need() {
+        val pl = VoiceLangPack.PL
+        val uk = VoiceLangPack.UK
+        assertTrue(pl.words("bo mi zimno więc właśnie").isEmpty())
+        assertTrue(uk.words("бо сонце отже якраз").isEmpty())
+        assertEquals(2, pl.words("zimno mi").size)
+        assertEquals(2, pl.words("jest zimno").size)
+        assertEquals(2, uk.words("тут холодно").size)
+        assertEquals(2, pl.words("słońce razi").size)
+        assertEquals(3, pl.words("czy opony są").size)
+    }
+
     @Test fun pl_and_uk_verbs_and_directions_of_natural_speech_are_protected_from_fuzzy_changes() {
         val pl = "przymknij przymknąć wywietrz zapodaj przestań skończ grzać podgrzewać zmień zmienić przełącz przełączyć " +
             "podkręć skręć przykręć obniż obniżyć mocniej słabiej bardziej dogrzej osusz usuń zdejmij zabezpiecz poświeć " +
