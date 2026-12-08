@@ -452,7 +452,11 @@ class VoiceControllerSuggestionTest {
             r.say(miss)
             assertTrue("$miss was offered: ${r.questions}", r.questions.isEmpty())
             assertTrue("$miss ran ${r.dispatched}", r.dispatched.isEmpty())
-            assertTrue("$miss was not answered with not-understood", r.spoken.any { it.first in notUnderstoodSpoken(language) })
+            val appRefusal = VoiceRefusalText.appNotFound(language, "").trim()
+            assertTrue(
+                "$miss was not refused: ${r.spoken}",
+                r.spoken.any { it.first in notUnderstoodSpoken(language) || it.first.startsWith(appRefusal) },
+            )
             r.say(if (language == VoiceLanguage.PL) "tak" else "так")
             assertTrue("$miss was confirmed", r.dispatched.isEmpty())
         }

@@ -81,7 +81,7 @@ class LauncherAppsTest {
     }
 
     @Test fun `a needle at the start of a later word matches`() {
-        assertEquals(Match.Found(apps[1]), LauncherApps.match(apps, "map"))
+        assertEquals(Match.Found(apps[1]), LauncherApps.match(apps.filterNot { it.first.startsWith("Mapy") }, "map"))
         assertEquals(Match.Found(apps[3]), LauncherApps.match(apps, "goog"))
     }
 

@@ -55,6 +55,7 @@ class VoiceControllerSafetyTest {
         val ctx = mockk<Context>(relaxed = true)
         every { ctx.createConfigurationContext(any()) } returns ctx
         every { ctx.getString(R.string.gate_speed_unknown) } returns speedUnknownMsg
+        every { ctx.getString(R.string.voice_error_model_missing) } returns modelMissingMsg
         return ctx
     }
 

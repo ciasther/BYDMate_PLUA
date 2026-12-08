@@ -55,6 +55,7 @@ internal class OffWifiKeepAlive(private val hooks: OffWifiHooks) {
     private var nextId = 0L
     private var lastMv = 0
     private var lastStop: OffWifiStop? = null
+    private var powerGen = 0L
 
     /** False = refused: [limitMinutes] is not one of [LIMITS_MIN]. The threshold is clamped. */
     fun arm(request: OffWifiArm): Boolean {
@@ -83,8 +84,10 @@ internal class OffWifiKeepAlive(private val hooks: OffWifiHooks) {
     /** Vendor listener thread, every power-fid event: must not block. [fired] = the power-off. */
     fun onPower(value: Int, fired: Boolean) {
         if (fired) {
-            hooks.schedule(0L, Runnable { start() })
+            val gen = synchronized(lock) { ++powerGen }
+            hooks.schedule(0L, Runnable { start(gen) })
         } else if (value > 0) {
+            synchronized(lock) { powerGen++ }
             hooks.schedule(0L, Runnable { finish(null, OffWifiStop.POWER_ON) })
         }
     }
@@ -99,9 +102,9 @@ internal class OffWifiKeepAlive(private val hooks: OffWifiHooks) {
         OffWifiStatus(s != null, remaining, lastMv, lastStop?.name?.lowercase().orEmpty())
     }
 
-    private fun start() {
+    private fun start(gen: Long) {
         val s = synchronized(lock) {
-            if (!(wifiArmed || usbArmed) || session != null) return
+            if (gen != powerGen || !(wifiArmed || usbArmed) || session != null) return
             val wake = runCatching { hooks.awake.acquireWakeLock() }.getOrNull()
             if (wake == null) Log.w(TAG, "offwifi: wakelock_unavailable")
             Session(++nextId, hooks.clock(), limitMs, minMv, wifiArmed, usbArmed, wake).also { session = it }

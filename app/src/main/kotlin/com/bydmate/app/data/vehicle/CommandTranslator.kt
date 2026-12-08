@@ -282,11 +282,11 @@ object CommandTranslator {
         // 16..33 window (allowlist range-gates it anyway; clamping is friendlier).
         // 16 is Leopard 3's minimum; 33 is the Seagull maximum (2026-10-06).
         TEMP_REGEX.matchEntire(stripped)?.let { m ->
-            val celsius = m.groupValues[1].toInt().coerceIn(TEMP_MIN, TEMP_MAX)
+            val celsius = m.groupValues[1].toIntOrNull()?.coerceIn(TEMP_MIN, TEMP_MAX) ?: return emptyList()
             return listOf(Resolved("ac_temp_main", celsius))
         }
         DEPUTY_TEMP_REGEX.matchEntire(stripped)?.let { m ->
-            val celsius = m.groupValues[1].toInt().coerceIn(TEMP_MIN, TEMP_MAX)
+            val celsius = m.groupValues[1].toIntOrNull()?.coerceIn(TEMP_MIN, TEMP_MAX) ?: return emptyList()
             return listOf(Resolved("ac_temp_deputy", celsius))
         }
         // Dynamic fridge setpoints: 冰箱制冷<N>度 / 冰箱制热<N>度 for ANY N — the agent

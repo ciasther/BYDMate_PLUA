@@ -150,6 +150,7 @@ class VoiceControllerLocalRefusalTest {
     @Test fun `a command the car refuses ends Blocked after Working, not Done`() {
         val r = started()
         r.dispatchResult = com.bydmate.app.data.automation.DispatchResult(false, "okno zablokowane")
+        r.dispatchGate = { awaitTrue { r.statuses.any { it.first is VoiceUiState.Working } } }
         r.say("zamknij wszystkie okna")
 
         awaitTrue { r.statuses.any { it.first is VoiceUiState.Blocked } }

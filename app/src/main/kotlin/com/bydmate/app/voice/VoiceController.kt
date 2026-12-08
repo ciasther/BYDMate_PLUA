@@ -707,7 +707,8 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         cancelScheduledClear()
         Log.i(TAG, "Continuous session utterance: decodeMs=$decodeMs")
         // A leading agent name means the driver is addressing the agent, so that is not self-echo.
-        if (transcript == command && dropAsEcho(transcript, decodeMs, capturedAtMs, identity.language)) return
+        val heardNothing = transcript.isBlank() && identity.language.localOnly
+        if (!heardNothing && transcript == command && dropAsEcho(transcript, decodeMs, capturedAtMs, identity.language)) return
         // The driver goes on talking: a pending close stays off. After the echo check, or our own
         // voice heard back would cancel it; the play_music close is left as it always was.
         pendingClose?.takeIf { it.job.isActive && it.reason != REASON_PLAY_MUSIC }?.let {

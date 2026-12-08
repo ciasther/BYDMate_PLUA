@@ -28,8 +28,12 @@ class VoiceHistory @Inject constructor(
             val s = trips.getPeriodSummary(from, now)
             VehicleQuestionHistory.tripAnswer(question, TripTotals(s.totalKm, s.totalKwh, s.totalCost, s.tripCount), currency, language)
         } else {
-            val last = charges.getByDateRange(0L, now).first().firstOrNull { it.status == "COMPLETED" }
-                ?.let { ChargeFacts(it.startTs, it.kwhCharged, it.cost) }
+            val last = if (question == VehicleQuestion.CHARGE_COST_MONTH) {
+                null
+            } else {
+                charges.getByDateRange(0L, now).first().firstOrNull { it.status == "COMPLETED" }
+                    ?.let { ChargeFacts(it.startTs, it.kwhCharged, it.cost) }
+            }
             val month = if (question == VehicleQuestion.CHARGE_COST_MONTH) charges.getPeriodSummary(from, now).totalCost else 0.0
             VehicleQuestionHistory.chargeAnswer(
                 question, last, month, currency,

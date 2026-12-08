@@ -200,6 +200,7 @@ class WriteAllowlist(private val map: Map<String, WriteEntry>) {
             (1023 to 1276190739) to setOf(1, 2, 3),
             (1023 to 1276190752) to setOf(1, 2, 3, 4, 5, 6),
             (1023 to 1276190756) to setOf(1, 2, 3, 4, 5, 6),
+            (1023 to 1069547536) to setOf(1, 2, 3, 4, 5),
         )
 
         /** False when [entry] sits on a [RESTRICTED_VALUES] fid with a value outside its set. */
