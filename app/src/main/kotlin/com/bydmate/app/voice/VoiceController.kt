@@ -709,12 +709,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         // A leading agent name means the driver is addressing the agent, so that is not self-echo.
         val selfEcho = transcript == command && !heardNothing(transcript, identity)
         if (selfEcho && dropAsEcho(transcript, decodeMs, capturedAtMs, identity.language)) return
-        // The driver goes on talking: a pending close stays off. After the echo check, or our own
-        // voice heard back would cancel it; the play_music close is left as it always was.
-        pendingClose?.takeIf { it.job.isActive && it.reason != REASON_PLAY_MUSIC }?.let {
-            it.job.cancel()
-            Log.i(TAG, "${it.reason} auto-close cancelled by a new phrase")
-        }
+        keepSessionOpen()
         val early = pendingQuestion?.let { !heardAfterQuestion(it, capturedAtMs) } == true
         val pending = if (early) null else takeQuestion(identity.language)
         if (pending != null && keepNumberQuestion(pending, command)) return
@@ -724,6 +719,15 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     }
 
     private fun heardNothing(transcript: String, identity: AgentIdentity) = transcript.isBlank() && identity.language.localOnly
+
+    /** The driver goes on talking: a pending close stays off. After the echo check, or our own
+     *  voice heard back would cancel it; the play_music close is left as it always was. */
+    private fun keepSessionOpen() {
+        pendingClose?.takeIf { it.job.isActive && it.reason != REASON_PLAY_MUSIC }?.let {
+            it.job.cancel()
+            Log.i(TAG, "${it.reason} auto-close cancelled by a new phrase")
+        }
+    }
 
     /** A live choice question that [command], recorded after it was spoken, answers with exactly one option:
      *  its labels are words of the question, so the echo filter must not take the answer for echo. */

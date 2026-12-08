@@ -83,14 +83,8 @@ class MainActivity : AppCompatActivity() {
             // on Android 12), then bump `lang` state. The new LocalConfiguration value
             // triggers recomposition of every stringResource consumer in the tree.
             // LocalContext is left untouched so Hilt's `instanceof Activity` check passes.
-            val prefs = remember {
-                applicationContext.getSharedPreferences(
-                    LocalePreferences.FILE, Context.MODE_PRIVATE
-                )
-            }
-            var lang by remember {
-                mutableStateOf(prefs.getString(LocalePreferences.KEY_LANG, null) ?: DEFAULT_LANG)
-            }
+            val prefs = remember { applicationContext.getSharedPreferences(LocalePreferences.FILE, Context.MODE_PRIVATE) }
+            var lang by remember { mutableStateOf(prefs.getString(LocalePreferences.KEY_LANG, null) ?: DEFAULT_LANG) }
             var fontScale by remember { mutableStateOf(LocalePreferences.readFontScale(prefs)) }
             DisposableEffect(prefs) {
                 val listener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
@@ -110,9 +104,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             val localizedConfig = remember(lang) {
-                Configuration(resources.configuration).apply {
-                    setLocale(Locale.forLanguageTag(lang))
-                }
+                Configuration(resources.configuration).apply { setLocale(Locale.forLanguageTag(lang)) }
             }
 
             BYDMateTheme(fontScale = fontScale) {
