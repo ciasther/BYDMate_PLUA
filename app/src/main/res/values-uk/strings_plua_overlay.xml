@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ovl_listening">Слухаю</string>
+    <string name="ovl_listening_hint">Скажіть команду</string>
+    <string name="ovl_no_speech">Не почув</string>
+    <string name="ovl_no_speech_hint">Повторіть команду</string>
+    <string name="ovl_recognizing">Розпізнаю</string>
+    <string name="ovl_working">Виконую</string>
+    <string name="ovl_done">Готово</string>
+    <string name="ovl_not_understood">Не зрозумів</string>
+    <string name="ovl_failed">Не вдалося</string>
+    <string name="ovl_answer">Відповідь</string>
+</resources>

@@ -102,4 +102,28 @@ class VoiceTextTest {
             assertEquals("Differs on utterance: \"$u\"", legacy, folded)
         }
     }
+
+    @Test
+    fun `searchKey folds Polish diacritics and l with stroke`() {
+        assertEquals("zolc lowca", VoiceText.searchKey("Żółć, ŁOWCA!"))
+    }
+
+    @Test
+    fun `searchKey folds Ukrainian only by case and punctuation, never joins look-alike letters`() {
+        assertEquals("їжак", VoiceText.searchKey("Їжак"))
+        assertTrue(VoiceText.searchKey("й") != VoiceText.searchKey("и"))
+        assertTrue(VoiceText.searchKey("ї") != VoiceText.searchKey("і"))
+        assertTrue(VoiceText.searchKey("ё") != VoiceText.searchKey("е"))
+    }
+
+    @Test
+    fun `searchKey on mixed Latin and Cyrillic strips only the Latin marks`() {
+        assertEquals("cafe йод", VoiceText.searchKey("Café-Йод"))
+    }
+
+    @Test
+    fun `searchKey of empty or punctuation-only text is empty`() {
+        assertEquals("", VoiceText.searchKey(""))
+        assertEquals("", VoiceText.searchKey("  ?!., "))
+    }
 }

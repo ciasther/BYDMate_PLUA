@@ -29,6 +29,19 @@ object VoiceText {
         return mapped.replace(NON_WORD_RUN, " ").trim()
     }
 
+    /** Search key: lowercase, diacritics out of Latin letters only (Cyrillic "й", "ї", "ё" stay), "ł" as "l", punctuation out. */
+    fun searchKey(text: String): String {
+        val decomposed = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
+        val stripped = buildString(decomposed.length) {
+            for (c in decomposed) {
+                val isLatinMark = Character.getType(c) == Character.NON_SPACING_MARK.toInt() &&
+                    isNotEmpty() && Character.UnicodeScript.of(last().code) == Character.UnicodeScript.LATIN
+                if (!isLatinMark) append(c)
+            }
+        }
+        return Normalizer.normalize(stripped, Normalizer.Form.NFC).replace('ł', 'l').replace(NON_WORD_RUN, " ").trim()
+    }
+
     /** True when [text] (ignoring trailing whitespace) ends with an ASCII or Arabic question mark. */
     fun isQuestion(text: String): Boolean {
         val trimmed = text.trimEnd()

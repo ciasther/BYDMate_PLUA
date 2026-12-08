@@ -13,6 +13,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The rule journal entries that are not a run of the actions: a confirmation cancelled or left
@@ -39,10 +40,27 @@ internal class RuleJournal(
         insert(rule, snapshot, at, "timeout", R.string.auto_log_confirm_timeout)
     }
 
+    /**
+     * A front the rule could not act on: [reason] is `cooldown`, `park`, `once_trip` or `running`.
+     * One row per rule and reason per [SKIP_ENTRY_INTERVAL_MS]; the engine calls it only on a
+     * false to true change. Counters of the rule are not touched.
+     */
+    suspend fun gated(rule: RuleEntity, reason: String, snapshot: String, at: Long) {
+        val key = "${rule.id}:$reason"
+        val now = nowMs()
+        val last = lastSkipEntry[key]
+        if (last != null && now - last < SKIP_ENTRY_INTERVAL_MS) return
+        lastSkipEntry.values.removeAll { now - it >= SKIP_ENTRY_INTERVAL_MS }
+        lastSkipEntry[key] = now
+        insert(rule, snapshot, at, "$SKIPPED_PREFIX$reason", null)
+    }
+
     suspend fun parkRequired(rule: RuleEntity, snapshot: String, gear: Int?) {
         logSkip(rule, "park only", ", gear=$gear")
         insert(rule, snapshot, System.currentTimeMillis(), "skipped", R.string.auto_log_park_required)
     }
+
+    private val lastSkipEntry = ConcurrentHashMap<String, Long>()
 
     private fun logSkip(rule: RuleEntity, reason: String, detail: String = "") {
         if (skipLog.shouldLog("${rule.id}:$reason", nowMs())) {
@@ -56,11 +74,12 @@ internal class RuleJournal(
         insert(rule, snapshot, now, "expired", R.string.auto_log_one_shot_expired)
     }
 
-    private suspend fun insert(rule: RuleEntity, snapshot: String, at: Long, result: String, reason: Int) {
+    private suspend fun insert(rule: RuleEntity, snapshot: String, at: Long, result: String, reason: Int?) {
         // The actions as they were at this moment: a later edit of the rule must not rewrite the entry.
         val actions = JSONArray()
         ActionDef.listFromJson(rule.actions).forEach { actions.put(recordedAction(it)) }
-        val entry = JSONObject().put("result", result).put("reason", appStrings.get(reason)).put("actions", actions)
+        val entry = JSONObject().put("result", result).put("actions", actions)
+        if (reason != null) entry.put("reason", appStrings.get(reason))
         ruleLogDao.insert(
             RuleLogEntity(
                 ruleId = rule.id,
@@ -113,6 +132,8 @@ internal class RuleJournal(
         const val MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
         const val MAX_ROWS = 2000
         const val DUMP_ENTRIES = 50
+        const val SKIP_ENTRY_INTERVAL_MS = 30L * 60 * 1000
+        const val SKIPPED_PREFIX = "skipped:"
 
         /** [text] with every URI-like run replaced by `<uri>`: older builds put the exception
          *  message, the whole intent with its token, number or coordinates, in the reason. */

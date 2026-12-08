@@ -175,7 +175,7 @@ class VoiceControllerChoiceTest {
 
         assertTrue(r.dispatched.isEmpty())
         assertTrue("no second question: ${r.said}", r.which.isEmpty())
-        assertEquals(VoiceLanguage.PL.notUnderstood, r.said.last())
+        assertTrue(r.said.last(), r.said.last() in notUnderstoodSpoken(VoiceLanguage.PL))
     }
 
     @Test fun `the same near choice with no question before it asks which`() {

@@ -17,7 +17,16 @@ import org.json.JSONObject
 internal class VoiceOnlineActions(private val context: Context) {
 
     sealed interface Plan {
-        class Run(val action: ActionDef, val label: String, val closeSession: Boolean = false) : Plan
+        /** [failureText]: said instead of the dispatcher's reason when the action fails. */
+        class Run(
+            val action: ActionDef,
+            val label: String,
+            val closeSession: Boolean = false,
+            val failureText: String? = null,
+        ) : Plan
+
+        /** No launcher app, or several, match the spoken [name]. */
+        class NotFound(val name: String, val label: String) : Plan
 
         /** [app] is not installed ([VoiceLangPack.appNotInstalled]). */
         class Missing(val app: String, val label: String) : Plan
@@ -28,6 +37,8 @@ internal class VoiceOnlineActions(private val context: Context) {
 
     private val prefs get() = context.getSharedPreferences(RouteNavigatorUris.PREFS_NAME, Context.MODE_PRIVATE)
 
+    private val apps by lazy { VoiceAppActions(context) }
+
     private fun installed(pkg: String): Boolean = context.packageManager.getLaunchIntentForPackage(pkg) != null
 
     fun plan(result: ParseResult, language: VoiceLanguage): Plan? = when (result) {
@@ -36,6 +47,9 @@ internal class VoiceOnlineActions(private val context: Context) {
         is ParseResult.PlayMusic -> music(result.query, result.app, language)
         is ParseResult.NavigateSearch -> navigate(result.query, result.go, language)
         is ParseResult.YouTube -> youtube(result.query)
+        is ParseResult.AppLaunch -> apps.launch(result.name)
+        is ParseResult.AppInstall -> apps.install(result.query, language)
+        is ParseResult.AppAction -> Plan.Run(result.action, "app_action=${result.action.kind}")
         else -> null
     }
 

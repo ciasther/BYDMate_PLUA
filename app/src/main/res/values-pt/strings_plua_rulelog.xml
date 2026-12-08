@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_ui_skip_cooldown">Pausa após a última execução (espera)</string>
+    <string name="auto_ui_skip_park">Regra só em estacionamento e a marcha não é P</string>
+    <string name="auto_ui_skip_once_trip">Já executou nesta viagem</string>
+    <string name="auto_ui_skip_running">A execução anterior ainda está em curso</string>
+</resources>

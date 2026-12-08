@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.database.sqlite.SQLiteException
 import android.content.Intent
-import android.os.Environment
 import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
@@ -15,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import com.bydmate.app.BuildConfig
 import com.bydmate.app.R
 import com.bydmate.app.util.AppStrings
+import com.bydmate.app.util.Downloads
 import com.bydmate.app.util.appLocalizedContext
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.PowerStateRuleMigration
@@ -209,7 +209,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
     // recorded share sheet (FileProvider caches its roots per process, so a real one leaks
     // between Robolectric tests).
     internal var downloadsDir: () -> File = {
-        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        Downloads.dir()
     }
     internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
     internal var liveSnapshot: () -> DiParsData? = { TrackingService.lastData.value }

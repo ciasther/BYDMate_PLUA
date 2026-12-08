@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_help_title">Што я магу сказаць</string>
+    <string name="voice_help_back">Назад</string>
+    <string name="voice_help_search_hint">Пошук</string>
+    <string name="voice_help_empty">Нічога не знойдзена</string>
+    <string name="voice_help_entry_title">Што я магу сказаць</string>
+    <string name="voice_help_entry_description">Прыклады каманд для польскага і ўкраінскага асістэнта</string>
+    <string name="voice_learn_button">Навучыць</string>
+    <string name="voice_learn_title">Навучыць асістэнта</string>
+    <string name="voice_learn_heard">Пачута: %1$s</string>
+    <string name="voice_learn_target_label">Што павінна адбыцца</string>
+    <string name="voice_learn_save">Захаваць</string>
+    <string name="voice_learn_cancel">Скасаваць</string>
+    <string name="voice_learn_saved">Захавана</string>
+    <string name="voice_alias_list_title_closed">Мае фразы (%1$d) ▸</string>
+    <string name="voice_alias_list_title_open">Мае фразы (%1$d) ▾</string>
+    <string name="voice_alias_list_empty">Няма захаваных фраз</string>
+    <string name="voice_alias_remove">Выдаліць</string>
+    <string name="voice_alias_error_language">Гэтая мова не падтрымлівае навучанне</string>
+    <string name="voice_alias_error_heard_empty">Няма чаго захоўваць: фраза пустая</string>
+    <string name="voice_alias_error_heard_too_long">Фраза занадта доўгая</string>
+    <string name="voice_alias_error_heard_command">Гэта ўжо каманда асістэнта</string>
+    <string name="voice_alias_error_heard_automation">Гэта ўжо фраза аўтаматызацыі</string>
+    <string name="voice_alias_error_heard_negated">Фраза пачынаецца з адмаўлення</string>
+    <string name="voice_alias_error_heard_answer">Гэта адказ так ці не, а не каманда</string>
+    <string name="voice_alias_error_target_unknown">Асістэнт не ведае такой каманды</string>
+    <string name="voice_alias_error_duplicate">Такая фраза ўжо захавана</string>
+    <string name="voice_alias_error_limit">Дасягнуты ліміт захаваных фраз</string>
+</resources>

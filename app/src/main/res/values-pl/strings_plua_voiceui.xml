@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_help_title">Co mogę powiedzieć</string>
+    <string name="voice_help_back">Wstecz</string>
+    <string name="voice_help_search_hint">Szukaj</string>
+    <string name="voice_help_empty">Brak wyników</string>
+    <string name="voice_help_entry_title">Co mogę powiedzieć</string>
+    <string name="voice_help_entry_description">Przykładowe komendy asystenta polskiego i ukraińskiego</string>
+    <string name="voice_learn_button">Naucz</string>
+    <string name="voice_learn_title">Naucz asystenta</string>
+    <string name="voice_learn_heard">Usłyszano: %1$s</string>
+    <string name="voice_learn_target_label">Co miało się stać</string>
+    <string name="voice_learn_save">Zapisz</string>
+    <string name="voice_learn_cancel">Anuluj</string>
+    <string name="voice_learn_saved">Zapisano</string>
+    <string name="voice_alias_list_title_closed">Moje zwroty (%1$d) ▸</string>
+    <string name="voice_alias_list_title_open">Moje zwroty (%1$d) ▾</string>
+    <string name="voice_alias_list_empty">Brak zapisanych zwrotów</string>
+    <string name="voice_alias_remove">Usuń</string>
+    <string name="voice_alias_error_language">Ten język nie obsługuje nauki</string>
+    <string name="voice_alias_error_heard_empty">Nie ma czego zapisać: zwrot jest pusty</string>
+    <string name="voice_alias_error_heard_too_long">Zwrot jest za długi</string>
+    <string name="voice_alias_error_heard_command">To już jest komenda asystenta</string>
+    <string name="voice_alias_error_heard_automation">To już jest zwrot automatyzacji</string>
+    <string name="voice_alias_error_heard_negated">Zwrot zaczyna się od przeczenia</string>
+    <string name="voice_alias_error_heard_answer">To odpowiedź tak lub nie, nie komenda</string>
+    <string name="voice_alias_error_target_unknown">Asystent nie zna takiej komendy</string>
+    <string name="voice_alias_error_duplicate">Taki zwrot jest już zapisany</string>
+    <string name="voice_alias_error_limit">Osiągnięto limit zapisanych zwrotów</string>
+</resources>

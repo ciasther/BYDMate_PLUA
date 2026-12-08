@@ -99,7 +99,9 @@ enum class Screen(val route: String, val labelRes: Int, val icon: ImageVector) {
 @Composable
 fun AppNavigation(
     settingsRepository: SettingsRepository,
-    updateChecker: UpdateChecker
+    updateChecker: UpdateChecker,
+    externalRoute: String? = null,
+    onExternalRouteHandled: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -112,6 +114,12 @@ fun AppNavigation(
     }
 
     if (startDestination == null) return // Loading
+
+    LaunchedEffect(externalRoute, startDestination) {
+        val route = externalRoute ?: return@LaunchedEffect
+        if (startDestination == "dashboard") navController.navigate(route) { launchSingleTop = true }
+        onExternalRouteHandled()
+    }
 
     // Автоматическая проверка обновлений при запуске приложения.
     // UpdateChecker сам throttle-ит запросы (10 мин между реальными походами в GitHub).
@@ -315,6 +323,7 @@ fun AppNavigation(
                 SettingsScreen(
                     onNavigateToAgentChat = { navController.navigate("agent_chat") },
                     onNavigateToVoiceJournal = { navController.navigate("voice_journal") },
+                    onNavigateToVoiceHelp = { navController.navigate(ExternalRoute.VOICE_HELP) },
                     onNavigateToTariffPeriods = { navController.navigate("tariff_periods") },
                     onOpenAssistantSetup = {
                         navController.navigate(ROUTE_ASSISTANT_SETUP) { launchSingleTop = true }
@@ -345,6 +354,9 @@ fun AppNavigation(
             }
             composable("agent_chat") {
                 com.bydmate.app.ui.debug.AgentChatScreen(onBack = { navController.popBackStack() })
+            }
+            composable(ExternalRoute.VOICE_HELP) {
+                com.bydmate.app.ui.voicehelp.VoiceHelpScreen(onBack = { navController.popBackStack() })
             }
             composable("voice_journal") {
                 com.bydmate.app.ui.debug.VoiceJournalScreen(onBack = { navController.popBackStack() })

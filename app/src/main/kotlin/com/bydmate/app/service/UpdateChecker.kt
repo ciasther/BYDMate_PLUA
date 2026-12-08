@@ -10,6 +10,7 @@ import android.os.Environment
 import androidx.core.content.FileProvider
 import com.bydmate.app.R
 import com.bydmate.app.util.AppStrings
+import com.bydmate.app.util.Downloads
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -125,7 +126,7 @@ class UpdateChecker @Inject constructor(
 
         // Delete old file if exists
         val destFile = File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            Downloads.dir(),
             "BYDMate-${update.version}.apk"
         )
         if (destFile.exists()) destFile.delete()
@@ -201,7 +202,7 @@ class UpdateChecker @Inject constructor(
 
     private fun installApk(context: Context, version: String) {
         val file = File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            Downloads.dir(),
             "BYDMate-$version.apk"
         )
         if (!file.exists()) return

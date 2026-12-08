@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_ui_skip_cooldown">上次运行后的冷却时间</string>
+    <string name="auto_ui_skip_park">规则仅限驻车，当前挡位不是 P</string>
+    <string name="auto_ui_skip_once_trip">本次行程中已运行过</string>
+    <string name="auto_ui_skip_running">上一次运行仍在进行</string>
+</resources>

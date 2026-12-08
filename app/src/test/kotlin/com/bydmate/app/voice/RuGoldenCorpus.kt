@@ -46,6 +46,11 @@ object RuGoldenCorpus {
         is ParseResult.NavigateSearch -> "SEARCH:" + result.query
         is ParseResult.PlayMusic -> "PLAY:" + result.query + (result.app?.let { "@$it" } ?: "")
         is ParseResult.YouTube -> "YOUTUBE:" + result.query
+        is ParseResult.AppLaunch -> "APP_LAUNCH:" + result.name
+        is ParseResult.AppInstall -> "APP_INSTALL:" + result.query
+        is ParseResult.Unsupported -> "UNSUPPORTED:" + result.id
+        is ParseResult.AppAction -> "ACTION:" + result.action.kind + (result.action.payload?.let { ":$it" } ?: "")
+        ParseResult.Help -> "HELP"
         else -> error("not an online result: $result")
     }
 

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_help_title">Что я могу сказать</string>
+    <string name="voice_help_back">Назад</string>
+    <string name="voice_help_search_hint">Поиск</string>
+    <string name="voice_help_empty">Ничего не найдено</string>
+    <string name="voice_help_entry_title">Что я могу сказать</string>
+    <string name="voice_help_entry_description">Примеры команд для польского и украинского ассистента</string>
+    <string name="voice_learn_button">Научить</string>
+    <string name="voice_learn_title">Научить ассистента</string>
+    <string name="voice_learn_heard">Услышано: %1$s</string>
+    <string name="voice_learn_target_label">Что должно произойти</string>
+    <string name="voice_learn_save">Сохранить</string>
+    <string name="voice_learn_cancel">Отмена</string>
+    <string name="voice_learn_saved">Сохранено</string>
+    <string name="voice_alias_list_title_closed">Мои фразы (%1$d) ▸</string>
+    <string name="voice_alias_list_title_open">Мои фразы (%1$d) ▾</string>
+    <string name="voice_alias_list_empty">Нет сохранённых фраз</string>
+    <string name="voice_alias_remove">Удалить</string>
+    <string name="voice_alias_error_language">Этот язык не поддерживает обучение</string>
+    <string name="voice_alias_error_heard_empty">Нечего сохранять: фраза пустая</string>
+    <string name="voice_alias_error_heard_too_long">Фраза слишком длинная</string>
+    <string name="voice_alias_error_heard_command">Это уже команда ассистента</string>
+    <string name="voice_alias_error_heard_automation">Это уже фраза автоматизации</string>
+    <string name="voice_alias_error_heard_negated">Фраза начинается с отрицания</string>
+    <string name="voice_alias_error_heard_answer">Это ответ да или нет, а не команда</string>
+    <string name="voice_alias_error_target_unknown">Ассистент не знает такой команды</string>
+    <string name="voice_alias_error_duplicate">Такая фраза уже сохранена</string>
+    <string name="voice_alias_error_limit">Достигнут лимит сохранённых фраз</string>
+</resources>

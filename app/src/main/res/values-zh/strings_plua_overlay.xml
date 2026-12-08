@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ovl_listening">聆听中</string>
+    <string name="ovl_listening_hint">请说出指令</string>
+    <string name="ovl_no_speech">没听清</string>
+    <string name="ovl_no_speech_hint">请重复指令</string>
+    <string name="ovl_recognizing">识别中</string>
+    <string name="ovl_working">执行中</string>
+    <string name="ovl_done">已完成</string>
+    <string name="ovl_not_understood">没听懂</string>
+    <string name="ovl_failed">失败</string>
+    <string name="ovl_answer">回答</string>
+</resources>

@@ -283,14 +283,14 @@ class VoiceControllerSessionTest {
         fakeAsr.events.tryEmit(ContinuousAsrEvent.Utterance("закрой окна"))
         awaitTrue { dispatchStarted.get() }
         // The real GigaAM engine emits SpeechStart before every Utterance; while busy it must
-        // not clobber the Thinking state either. droppedWhileBusyForTest() is the deterministic
+        // not clobber the Working state either. droppedWhileBusyForTest() is the deterministic
         // signal that the sequential collect has consumed both events (no journal/earcon/state
         // side effects exist to await on a busy drop).
         fakeAsr.events.tryEmit(ContinuousAsrEvent.SpeechStart)
         fakeAsr.events.tryEmit(ContinuousAsrEvent.Utterance("закрой окна"))
         awaitTrue { controller.droppedWhileBusyForTest() == 1 }
 
-        assertEquals(VoiceUiState.Thinking, controller.state.value)
+        assertEquals(VoiceUiState.Working("закрой окна"), controller.state.value)
         assertTrue(journal.entries.value.isEmpty())
         verify(exactly = 0) { earcon.ok() }
         verify(exactly = 0) { earcon.fail() }
@@ -1078,7 +1078,7 @@ class VoiceControllerSessionTest {
 
     // (b) GigaAM model not ready (not downloaded, or deleted) while no session is active -- PTT
     // reports the degraded "model not ready" outcome without starting a session: state goes to
-    // NotUnderstood, the journal records an ERROR entry, and the overlay/spoken announce is the
+    // Blocked, the journal records an ERROR entry, and the overlay/spoken announce is the
     // voice_error_model_missing resource string (#87).
     @Test fun `ptt with continuous engine not ready reports model-not-ready without starting a session`() {
         val fakeAsr = FakeContinuousAsr(ready = false) // simulates the model not being downloaded/deleted
@@ -1090,7 +1090,7 @@ class VoiceControllerSessionTest {
 
         controller.onPttPressed()
 
-        assertEquals(VoiceUiState.NotUnderstood(""), controller.state.value)
+        assertEquals(VoiceUiState.Blocked(modelMissingMsg), controller.state.value)
         assertEquals(1, journal.entries.value.size)
         assertEquals(VoiceJournalEntry.Outcome.ERROR, journal.entries.value.first().outcome)
         assertFalse(controller.listening.value)
@@ -2027,7 +2027,7 @@ class VoiceControllerSessionTest {
         fakeAsr.ready = false // model becomes not ready (or user switched to a non-RU language)
         controller.onPttPressed() // else-branch: model-not-ready path
 
-        assertEquals(VoiceUiState.NotUnderstood(""), controller.state.value)
+        assertEquals(VoiceUiState.Blocked(modelMissingMsg), controller.state.value)
         assertEquals(1, journal.entries.value.size)
         assertEquals(VoiceJournalEntry.Outcome.ERROR, journal.entries.value.first().outcome)
         awaitTrue { answers.contains(modelMissingMsg) }
@@ -2257,7 +2257,7 @@ class VoiceControllerSessionTest {
 
         controller.onPttPressed()
 
-        assertEquals(VoiceUiState.NotUnderstood(""), controller.state.value)
+        assertEquals(VoiceUiState.Blocked(cloudSttMissingMsg), controller.state.value)
         assertEquals(1, journal.entries.value.size)
         assertEquals(VoiceJournalEntry.Outcome.ERROR, journal.entries.value.first().outcome)
         assertFalse(controller.listening.value)

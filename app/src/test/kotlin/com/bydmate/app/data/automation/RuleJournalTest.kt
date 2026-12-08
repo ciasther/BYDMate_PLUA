@@ -215,4 +215,94 @@ class RuleJournalTest {
         assertTrue(dump, dump.contains("steps=[call:ok]"))
         assertTrue(dump, dump.contains("steps=[cancelled:fail("))
     }
+
+    private var clock = 10_000_000L
+    private fun gatedJournal() = RuleJournal(dao, AppStrings(ctx), nowMs = { clock })
+    private suspend fun results(): List<String> =
+        dao.getAll().first().map { JSONArray(it.actionsResult).getJSONObject(0).getString("result") }
+
+    @Test fun `a gated skip is a failed entry with a stable code and no reason text`() = runTest {
+        gatedJournal().gated(rule, "cooldown", """{"button_press":"1"}""", 5_000L)
+
+        val e = only()
+        assertFalse(e.success)
+        assertEquals(5_000L, e.triggeredAt)
+        val o = JSONArray(e.actionsResult).getJSONObject(0)
+        assertEquals("skipped:cooldown", o.getString("result"))
+        assertFalse(o.has("reason"))
+    }
+
+    @Test fun `a repeated skip of the same rule and reason inside 30 minutes writes once`() = runTest {
+        val j = gatedJournal()
+        j.gated(rule, "cooldown", "{}", 1L)
+        clock += RuleJournal.SKIP_ENTRY_INTERVAL_MS - 1
+        j.gated(rule, "cooldown", "{}", 2L)
+        assertEquals(1, dao.getAll().first().size)
+    }
+
+    @Test fun `the same skip is written again once the window has passed`() = runTest {
+        val j = gatedJournal()
+        j.gated(rule, "cooldown", "{}", 1L)
+        clock += RuleJournal.SKIP_ENTRY_INTERVAL_MS
+        j.gated(rule, "cooldown", "{}", 2L)
+        assertEquals(2, dao.getAll().first().size)
+    }
+
+    @Test fun `a suppressed repeat does not extend the window`() = runTest {
+        val j = gatedJournal()
+        j.gated(rule, "cooldown", "{}", 1L)
+        clock += RuleJournal.SKIP_ENTRY_INTERVAL_MS - 1
+        j.gated(rule, "cooldown", "{}", 2L)
+        clock += 1
+        j.gated(rule, "cooldown", "{}", 3L)
+        assertEquals(2, dao.getAll().first().size)
+    }
+
+    @Test fun `another reason or another rule is limited independently`() = runTest {
+        val j = gatedJournal()
+        j.gated(rule, "cooldown", "{}", 1L)
+        j.gated(rule, "park", "{}", 2L)
+        j.gated(rule, "once_trip", "{}", 3L)
+        j.gated(rule, "running", "{}", 4L)
+        j.gated(rule.copy(id = 8), "cooldown", "{}", 5L)
+        assertEquals(
+            setOf("skipped:cooldown", "skipped:park", "skipped:once_trip", "skipped:running"),
+            results().toSet(),
+        )
+        assertEquals(5, dao.getAll().first().size)
+    }
+
+    @Test fun `a rule id that prefixes another does not share a window`() = runTest {
+        val j = gatedJournal()
+        j.gated(rule.copy(id = 1), "cooldown", "{}", 1L)
+        j.gated(rule.copy(id = 11), "cooldown", "{}", 2L)
+        assertEquals(2, dao.getAll().first().size)
+    }
+
+    @Test fun `a gated skip keeps the rule actions as they were`() = runTest {
+        gatedJournal().gated(rule.copy(actions = ActionDef.listToJson(listOf(pause))), "park", "{}", 1L)
+        val actions = JSONArray(only().actionsResult).getJSONObject(0).getJSONArray("actions")
+        assertEquals("delay", actions.getJSONObject(0).getString("kind"))
+    }
+
+    @Test fun `after stale entries are cleared another reason of the rule is still limited correctly`() = runTest {
+        val j = gatedJournal()
+        val minute = 60_000L
+        j.gated(rule, "cooldown", "{}", 1L)
+        clock += 10 * minute
+        j.gated(rule, "park", "{}", 2L)
+        clock += RuleJournal.SKIP_ENTRY_INTERVAL_MS - 10 * minute + minute
+
+        j.gated(rule, "running", "{}", 3L)
+        j.gated(rule, "park", "{}", 4L)
+        j.gated(rule, "running", "{}", 5L)
+        j.gated(rule, "cooldown", "{}", 6L)
+
+        assertEquals(
+            listOf("skipped:cooldown", "skipped:park", "skipped:running", "skipped:cooldown"),
+            dao.getAll().first().sortedBy { it.triggeredAt }.map {
+                JSONArray(it.actionsResult).getJSONObject(0).getString("result")
+            },
+        )
+    }
 }

@@ -82,6 +82,9 @@ internal class VoiceContext(private val clock: () -> Long) {
             NumberSlot.FAN to phrases("встанови,постав,вистав", "швидкість вентилятора,швидкість обдуву,вентилятор"),
         )
 
+        /** True when [words] are one of the phrases that repeat the last step ("jeszcze"). */
+        fun isRepeatPhrase(words: List<String>, pack: VoiceLangPack): Boolean = words.joinToString(" ") in repeatPhrases(pack)
+
         /** The number [words] ask to set without saying it ("ustaw temperaturę"), or null. */
         fun missingNumber(words: List<String>, pack: VoiceLangPack): NumberSlot? {
             val slots = when (pack) {

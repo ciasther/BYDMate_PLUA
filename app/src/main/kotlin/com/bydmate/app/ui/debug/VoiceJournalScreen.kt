@@ -14,10 +14,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,29 +31,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.R
-import com.bydmate.app.voice.VoiceJournal
 import com.bydmate.app.voice.VoiceJournalEntry
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.StateFlow
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import javax.inject.Inject
 
 private val JournalOkGreen = Color(0xFF2E7D32)
 private val JournalBrokenRed = Color(0xFFC62828)
 private val JournalMutedGray = Color(0xFF9E9E9E)
-
-@HiltViewModel
-class VoiceJournalViewModel @Inject constructor(
-    private val journal: VoiceJournal,
-) : ViewModel() {
-    val entries: StateFlow<List<VoiceJournalEntry>> = journal.entries
-    fun clear() = journal.clear()
-}
 
 /** Debug-only screen (RU hardcoded, like AgentChatScreen): the last MAX voice sessions from
  *  VoiceJournal (kept across restarts) — what ASR heard, how it routed, the command or the
@@ -61,11 +51,24 @@ fun VoiceJournalScreen(
     onBack: () -> Unit,
     viewModel: VoiceJournalViewModel = hiltViewModel(),
 ) {
-    val entries by viewModel.entries.collectAsStateWithLifecycle()
+    val rows by viewModel.rows.collectAsStateWithLifecycle()
+    val aliases by viewModel.aliases.collectAsStateWithLifecycle()
+    val learn by viewModel.learn.collectAsStateWithLifecycle()
+    val saved by viewModel.saved.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val savedMessage = stringResource(R.string.voice_learn_saved)
+    LaunchedEffect(saved) {
+        if (saved) {
+            snackbar.showSnackbar(savedMessage)
+            viewModel.consumeSaved()
+        }
+    }
+    learn?.let { VoiceLearnDialog(it, viewModel::setTarget, viewModel::save, viewModel::dismissLearn) }
     // The journal now spans restarts, so the date matters too.
     val timeFormat = remember { SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault()) }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text("Журнал голоса") },
@@ -83,15 +86,17 @@ fun VoiceJournalScreen(
         },
     ) { padding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
-            items(entries) { entry ->
-                VoiceJournalRow(entry, timeFormat)
+            item { VoiceAliasList(aliases, viewModel::removeAlias) }
+            items(rows) { row ->
+                VoiceJournalRow(row, timeFormat, onLearn = { viewModel.startLearn(row.entry) })
             }
         }
     }
 }
 
 @Composable
-private fun VoiceJournalRow(entry: VoiceJournalEntry, timeFormat: SimpleDateFormat) {
+private fun VoiceJournalRow(row: JournalRow, timeFormat: SimpleDateFormat, onLearn: () -> Unit) {
+    val entry = row.entry
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -122,6 +127,7 @@ private fun VoiceJournalRow(entry: VoiceJournalEntry, timeFormat: SimpleDateForm
                 Text(stringResource(R.string.voice_journal_timing, asr, dispatch), fontSize = 12.sp, color = JournalMutedGray)
             }
         }
+        if (row.canLearn) TextButton(onClick = onLearn) { Text(stringResource(R.string.voice_learn_button)) }
         Text(
             text = if (entry.outcome == VoiceJournalEntry.Outcome.OK) "✓" else "✗",
             color = if (entry.outcome == VoiceJournalEntry.Outcome.OK) JournalOkGreen else JournalBrokenRed,

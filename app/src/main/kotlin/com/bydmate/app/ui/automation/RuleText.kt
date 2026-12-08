@@ -9,6 +9,7 @@ import com.bydmate.app.data.automation.ActionValidationError
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.OneShotTrigger
 import com.bydmate.app.data.automation.PowerOffWiperRule
+import com.bydmate.app.data.automation.RuleJournal
 import com.bydmate.app.data.automation.RuleDraftValidator
 import com.bydmate.app.data.automation.ScheduleSpec
 import com.bydmate.app.data.automation.TriggerNumber
@@ -309,7 +310,16 @@ private fun entryResult(log: RuleLogEntity): String? = try {
 private fun entryKind(log: RuleLogEntity): RuleStatusKind = when (entryResult(log)) {
     "cancelled", "timeout" -> RuleStatusKind.CANCELLED
     "skipped", "expired" -> RuleStatusKind.SKIPPED
-    else -> if (log.success) RuleStatusKind.OK else RuleStatusKind.ERROR
+    else -> if (entryResult(log)?.startsWith(RuleJournal.SKIPPED_PREFIX) == true) RuleStatusKind.SKIPPED
+        else if (log.success) RuleStatusKind.OK else RuleStatusKind.ERROR
+}
+
+private fun skipReasonRes(result: String): Int? = when (result.removePrefix(RuleJournal.SKIPPED_PREFIX)) {
+    "cooldown" -> R.string.auto_ui_skip_cooldown
+    "park" -> R.string.auto_ui_skip_park
+    "once_trip" -> R.string.auto_ui_skip_once_trip
+    "running" -> R.string.auto_ui_skip_running
+    else -> null
 }
 
 /**
@@ -406,7 +416,7 @@ internal fun journalLine(
     val result = entryResult(log)
     if (result != null) {
         val entry = steps.optJSONObject(0)
-        val reason = entry?.optString("reason")?.ifEmpty { null }
+        val reason = skipReasonRes(result)?.let { lc.getString(it) } ?: entry?.optString("reason")?.ifEmpty { null }
         val (kind, status) = when (result) {
             "cancelled", "timeout" -> RuleStatusKind.CANCELLED to R.string.auto_ui_journal_cancelled
             "expired" -> RuleStatusKind.SKIPPED to R.string.auto_ui_journal_expired

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_period_custom">Діапазон</string>
+    <string name="history_range_ok">ОК</string>
+    <string name="history_range_cancel">Скасувати</string>
+    <string name="history_export_csv">CSV</string>
+    <string name="history_export_saved">Збережено в «Завантаження»: %1$s</string>
+    <string name="history_export_failed">Не вдалося зберегти CSV</string>
+</resources>

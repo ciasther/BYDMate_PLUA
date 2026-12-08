@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_ui_skip_cooldown">Przerwa po ostatnim uruchomieniu (cooldown)</string>
+    <string name="auto_ui_skip_park">Reguła tylko na postoju, a bieg nie jest P</string>
+    <string name="auto_ui_skip_once_trip">Już zadziałała w tej podróży</string>
+    <string name="auto_ui_skip_running">Poprzednie uruchomienie nadal trwa</string>
+</resources>

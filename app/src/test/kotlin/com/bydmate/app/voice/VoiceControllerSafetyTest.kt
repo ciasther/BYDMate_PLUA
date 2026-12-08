@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
@@ -402,11 +403,17 @@ class VoiceControllerSafetyTest {
         // ends. continuousAsr.isReady() == false drives that branch without starting a session.
         val dispatcher = mockk<ActionDispatcher>(relaxed = true)
         val fakeAsr = FakeContinuousAsr(ready = false)
-        val controller = makeController(true, null, dispatcher, continuousAsr = fakeAsr)
+        val journal = VoiceJournal()
+        val controller = makeController(true, null, dispatcher, journal = journal, continuousAsr = fakeAsr)
         controller.idleResetDelayMs = 50L
 
         controller.onPttPressed()
-        assertEquals(VoiceUiState.NotUnderstood(""), controller.state.value)
+        val blocked = controller.state.value
+        assertTrue(blocked.toString(), blocked is VoiceUiState.Blocked)
+        val entry = journal.entries.value.single()
+        assertEquals(VoiceRefusal.MODEL_MISSING, entry.refusal)
+        assertTrue((blocked as VoiceUiState.Blocked).reason.isNotBlank())
+        assertEquals(entry.reason, blocked.reason)
 
         // ~50ms later the scheduled reset fires.
         awaitTrue { controller.state.value == VoiceUiState.Idle }

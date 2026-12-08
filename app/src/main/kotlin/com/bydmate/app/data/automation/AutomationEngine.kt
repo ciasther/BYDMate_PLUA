@@ -459,6 +459,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
                 val runs = runningRuns[rule.id]
                 if (runs != null) {
                     logSkip(rule, "running", "$runs run in progress")
+                    journal.gated(rule, "running", buildSnapshot(triggers, data), now)
                     AutoTrace.edge(rule.id, EdgeOutcome.SKIP_RUNNING, SRC_POLL)
                     continue
                 }
@@ -467,6 +468,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
                 val lastFired = rule.lastTriggeredAt ?: 0L
                 if (now - lastFired < rule.cooldownSeconds * 1000L) {
                     logSkip(rule, "cooldown", "${rule.cooldownSeconds}s, last ${(now - lastFired) / 1000}s ago")
+                    journal.gated(rule, "cooldown", buildSnapshot(triggers, data), now)
                     AutoTrace.edge(rule.id, EdgeOutcome.SKIP_COOLDOWN, SRC_POLL)
                     continue
                 }
@@ -474,6 +476,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
                 // Park-only rule
                 if (rule.requirePark && data.gear != 1) {
                     logSkip(rule, "park only", "gear=${data.gear}")
+                    journal.gated(rule, "park", buildSnapshot(triggers, data), now)
                     AutoTrace.edge(rule.id, EdgeOutcome.SKIP_PARK, SRC_POLL)
                     continue
                 }
@@ -482,6 +485,7 @@ class AutomationEngine @Inject @Suppress("LongParameterList") constructor( // Hi
                 if (rule.fireOncePerTrip && tripStartedAt != null &&
                     lastFiredTripByRule[rule.id] == tripStartedAt) {
                     logSkip(rule, "once per trip", "trip=$tripStartedAt")
+                    journal.gated(rule, "once_trip", buildSnapshot(triggers, data), now)
                     AutoTrace.edge(rule.id, EdgeOutcome.SKIP_ONCE, SRC_POLL)
                     continue
                 }

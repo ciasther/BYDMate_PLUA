@@ -44,6 +44,7 @@ internal class LocalVoiceRig(
     @Volatile var phoneSession: PhoneSession? = null,
     @Volatile var snapshot: DiParsData? = diParsData(speed = 0, acTemp = 22),
     val ctx: Context = mockk<Context>(relaxed = true),
+    val echoFilter: SelfEchoFilter = SelfEchoFilter(),
 ) {
     private class FakeAsr : ContinuousAsr {
         val events = MutableSharedFlow<ContinuousAsrEvent>(extraBufferCapacity = 16)
@@ -54,6 +55,15 @@ internal class LocalVoiceRig(
             events.collect { send(it) }
         }
     }
+
+    /** What the mocked dispatcher answers to every action. */
+    @Volatile var dispatchResult: DispatchResult = DispatchResult(true)
+
+    /** Runs inside every dispatch, before it answers: a test holds the action here to look at the state meanwhile. */
+    @Volatile var dispatchGate: () -> Unit = {}
+
+    /** Every state the overlay card was handed, with its hint, in order. */
+    val statuses: MutableList<Pair<VoiceUiState, String?>> = CopyOnWriteArrayList()
 
     @Volatile var lastTrip: TripEntity? = null
     @Volatile var lastTripFailure: Throwable? = null
@@ -107,7 +117,8 @@ internal class LocalVoiceRig(
         val dispatcher = mockk<ActionDispatcher>(relaxed = true)
         coEvery { dispatcher.dispatch(any<ActionDef>(), any()) } answers {
             actions += firstArg<ActionDef>()
-            DispatchResult(true)
+            dispatchGate()
+            dispatchResult
         }
         controller = VoiceController(
             audioCapture, dispatcher, earcon, gate,
@@ -117,8 +128,10 @@ internal class LocalVoiceRig(
             ruStressMarker = RuStressMarker { null },
             selectedTtsVoice = { TtsVoiceCatalog.byId("dmitri") },
             appStrings = appStringsOver(ctx),
+            echoFilter = echoFilter,
         )
         controller.clock = { now.get() }
+        controller.statusHook = { state, hint -> statuses += state to hint }
         controller.showListeningOverlay = { }
         controller.hideListeningOverlay = { }
         controller.updateListeningOverlay = { overlayUpdates.incrementAndGet() }

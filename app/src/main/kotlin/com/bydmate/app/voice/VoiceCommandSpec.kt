@@ -150,7 +150,7 @@ val FUZZY_SAFE_COMMANDS: Set<String> = buildSet {
             "天窗打开0", "遮阳帘关闭", "车门上锁",
             "自动空调", "关闭空调", "空调自动", "打开空调通风", "内循环", "外循环", "吹前挡",
             "吹面", "吹面吹脚", "吹脚", "吹脚除霜", "除霜", "方向盘加热", "关闭方向盘加热",
-            "打开车内灯", "关闭车内灯", "氛围灯打开", "氛围灯关闭",
+            "打开车内灯", "关闭车内灯", "氛围灯打开", "氛围灯关闭", "氛围灯亮度1档", "氛围灯亮度2档", "氛围灯亮度3档",
         ),
     )
     for (level in 1..7) add("风量$level")
@@ -165,5 +165,5 @@ val FUZZY_SAFE_COMMANDS: Set<String> = buildSet {
  *  every drive mode. Anything else may be asked about; the "yes" still passes the speed gates. */
 val NEVER_SUGGESTED_COMMANDS: Set<String> = setOf(
     "车门解锁", "开后备箱", "关后备箱", "前备箱打开", "前备箱关闭", "关闭日行灯", "打开尾翼", "关闭尾翼",
-    "ECO模式", "普通模式", "运动模式", "雪地模式", "沙地模式", "泥地模式", "山地模式", "智能模式",
+    "ECO模式", "普通模式", "运动模式", "雪地模式", "沙地模式", "泥地模式", "山地模式", "智能模式", "岩石模式",
 )

@@ -232,6 +232,36 @@ class RuleTextTest {
         assertEquals("Не выполнено, правило выключено", expired.status)
     }
 
+    @Test fun `a gated skip shows the translated reason as a skip not an error`() {
+        val expected = mapOf(
+            "cooldown" to "Пауза после прошлого запуска (охлаждение)",
+            "park" to "Правило только на парковке, а передача не P",
+            "once_trip" to "Уже сработало в этой поездке",
+            "running" to "Предыдущий запуск ещё идёт",
+        )
+        for ((code, text) in expected) {
+            val line = journalLine(entry(now, false, "skipped:$code"), ctx, now, zone)
+            assertEquals(code, RuleStatusKind.SKIPPED, line.kind)
+            assertEquals(code, text, line.why)
+            assertEquals(code, "Не выполнено", line.status)
+        }
+    }
+
+    @Test fun `an unknown skip code never leaks as a raw code or as an error`() {
+        val line = journalLine(entry(now, false, "skipped:from_the_future"), ctx, now, zone)
+        assertEquals(RuleStatusKind.SKIPPED, line.kind)
+        assertNull(line.why)
+        assertEquals(
+            RuleStatusKind.SKIPPED,
+            ruleStatus(rule(), entry(now, false, "skipped:from_the_future"), ctx, now, zone).kind,
+        )
+    }
+
+    @Test fun `the status line of a gated skip is a skip`() {
+        val status = ruleStatus(rule(), entry(now, false, "skipped:cooldown"), ctx, now, zone)
+        assertEquals(RuleStatusKind.SKIPPED, status.kind)
+    }
+
     private fun run(vararg steps: JSONObject, success: Boolean = true) = RuleLogEntity(
         ruleId = 1, ruleName = "R", triggeredAt = now, triggersSnapshot = "{}", success = success,
         actionsResult = JSONArray().apply { steps.forEach { put(it) } }.toString(),

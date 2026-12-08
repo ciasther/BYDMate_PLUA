@@ -448,6 +448,10 @@ private fun outputs(dictionary: VoiceDictionary): Set<String> {
             ParseResult.Music -> out.add("music")
             is ParseResult.Media -> out.add("media:${r.key}")
             is ParseResult.NavigateSearch, is ParseResult.PlayMusic, is ParseResult.YouTube -> out.add("tail:${r::class.simpleName}")
+            is ParseResult.AppLaunch, is ParseResult.AppInstall -> out.add("app:${r::class.simpleName}")
+            is ParseResult.Unsupported -> out.add("unsupported:${r.id}")
+            is ParseResult.AppAction -> out.add("action:${r.action.kind}:${r.action.payload}")
+            ParseResult.Help -> out.add("help")
             is ParseResult.Choice -> out.add("choice:" + r.options.joinToString("|") { it.commands.joinToString("+") })
             ParseResult.Unrecognized -> out.add("unrecognized")
         }

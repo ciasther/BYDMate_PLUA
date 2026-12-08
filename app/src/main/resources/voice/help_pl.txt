@@ -1,0 +1,103 @@
+# Okna
+otwórz okno
+zamknij wszystkie okna
+uchyl okno
+otwórz okno na 50 procent
+# Szyberdach i roleta
+otwórz szyberdach
+otwórz szyberdach na pół
+zasłoń dach
+# Fotele
+podgrzej mi fotel
+wyłącz ogrzewanie fotela
+włącz ogrzewanie fotela kierowcy na 3
+wentyluj prawy fotel
+# Kierownica i lusterka
+nagrzej kierownicę
+wyłącz ogrzewanie kierownicy
+podgrzej lusterka
+# Klimatyzacja
+włącz klimatyzację
+wyłącz klimę
+ustaw temperaturę na 22 stopnie
+ustaw wentylator na 3
+zimno mi
+gorąco mi
+odparuj szybę
+# Światła
+włącz światła awaryjne
+włącz ambient
+wyłącz górne światło
+włącz światła
+# Lodówka i bateria
+włącz lodówkę
+włącz podgrzewanie baterii
+# Bagażnik i zamki
+otwórz bagażnik
+otwórz przedni bagażnik
+zamknij auto na klucz
+# Tryby jazdy
+tryb jazdy sportowy
+# Głośność i multimedia
+ustaw głośność na 25
+cisza
+następny utwór
+pauza
+puść wcześniejszą
+# Nawigacja
+nawiguj do domu
+jedź do roboty
+włącz nawigację
+nawiguj do Krakowa
+zabierz mnie do Gdyni
+# Muzyka i YouTube
+włącz muzykę
+puść muzykę Kult
+zagraj abba na spotify
+puść Kult na YouTube
+znajdź na YouTube kuchnia
+# Aplikacje
+uruchom Spotify
+odpal aplikację Waze
+zainstaluj aplikację Spotify
+znajdź w sklepie Spotify
+# Pytania o auto
+ile procent baterii
+jaki jest zasięg auta
+jaka jest temperatura na zewnątrz
+jakie jest ciśnienie w oponach
+czy wszystko zamknięte
+# Podróże i ładowania
+ile przejechałem dzisiaj
+ile przejechałem w tym tygodniu
+ile kosztowały przejazdy w tym miesiącu
+ile kosztowało ostatnie ładowanie
+kiedy ostatnio ładowałem
+ile wydałem na ładowanie w tym miesiącu
+podsumuj ostatnią podróż
+# Wycieraczki i tryb skalny
+włącz tryb serwisowy wycieraczek
+wyłącz tryb serwisowy wycieraczek
+tryb skalny
+# Lodówka i jasność ambientu
+ustaw lodówkę na 4 stopnie
+podgrzej lodówkę do 40 stopni
+ustaw jasność ambientu na 3
+# Masaż i temperatura pasażera
+włącz masaż kierowcy
+włącz masaż pasażera na 2
+włącz masaż kierowcy w trybie fali
+wyłącz masaż kierowcy
+ustaw temperaturę pasażera na 22
+# Funkcje aplikacji
+włącz tryb wartownika
+wyłącz tryb wartownika
+wyłącz ekran
+włącz hotspot
+pokaż mapę na zegarach
+przejdź do ekranu głównego
+podziel ekran
+wyłącz podział ekranu
+# Pomoc
+co mogę powiedzieć
+lista komend

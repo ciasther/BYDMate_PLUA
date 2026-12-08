@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_help_title">我能说什么</string>
+    <string name="voice_help_back">返回</string>
+    <string name="voice_help_search_hint">搜索</string>
+    <string name="voice_help_empty">未找到结果</string>
+    <string name="voice_help_entry_title">我能说什么</string>
+    <string name="voice_help_entry_description">波兰语和乌克兰语助手的示例指令</string>
+    <string name="voice_learn_button">教学</string>
+    <string name="voice_learn_title">教助手</string>
+    <string name="voice_learn_heard">听到：%1$s</string>
+    <string name="voice_learn_target_label">应该发生什么</string>
+    <string name="voice_learn_save">保存</string>
+    <string name="voice_learn_cancel">取消</string>
+    <string name="voice_learn_saved">已保存</string>
+    <string name="voice_alias_list_title_closed">我的短语（%1$d）▸</string>
+    <string name="voice_alias_list_title_open">我的短语（%1$d）▾</string>
+    <string name="voice_alias_list_empty">没有已保存的短语</string>
+    <string name="voice_alias_remove">删除</string>
+    <string name="voice_alias_error_language">此语言不支持教学</string>
+    <string name="voice_alias_error_heard_empty">没有可保存的内容：短语为空</string>
+    <string name="voice_alias_error_heard_too_long">短语太长</string>
+    <string name="voice_alias_error_heard_command">这已经是助手指令</string>
+    <string name="voice_alias_error_heard_automation">这已经是自动化短语</string>
+    <string name="voice_alias_error_heard_negated">短语以否定词开头</string>
+    <string name="voice_alias_error_heard_answer">这是“是”或“否”的回答，不是指令</string>
+    <string name="voice_alias_error_target_unknown">助手不认识此指令</string>
+    <string name="voice_alias_error_duplicate">该短语已保存</string>
+    <string name="voice_alias_error_limit">已达到已保存短语的上限</string>
+</resources>

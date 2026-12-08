@@ -2,6 +2,10 @@ package com.bydmate.app.ui.trips
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bydmate.app.data.export.CsvExport
+import com.bydmate.app.data.export.CsvExportMessage
+import com.bydmate.app.data.export.CsvFiles
+import com.bydmate.app.data.export.HistoryCsv
 import com.bydmate.app.data.local.dao.TripPointDao
 import com.bydmate.app.data.local.entity.TripEntity
 import com.bydmate.app.data.local.entity.TripPointEntity
@@ -11,20 +15,26 @@ import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.data.repository.TripRepository
 import com.bydmate.app.R
 import com.bydmate.app.util.CalendarPeriods
+import com.bydmate.app.util.Downloads
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
-enum class TripPeriod { TODAY, WEEK, MONTH, YEAR, ALL }
+enum class TripPeriod { TODAY, WEEK, MONTH, YEAR, ALL, CUSTOM }
 enum class TripFilter { ALL, TRIPS_ONLY, STOPS_ONLY }
 
 enum class ChartMetric { PER_100, KWH, COST }
@@ -86,6 +96,9 @@ data class TripsUiState(
     val totalCost: Double = 0.0,
     val mapTileSource: String = SettingsRepository.DEFAULT_MAP_TILE_SOURCE,
     val vehicleKind: VehicleKind = VehicleKind.UNKNOWN,
+    val customFrom: Long? = null,
+    val customTo: Long? = null,
+    val exportMessage: CsvExportMessage? = null,
 )
 
 @HiltViewModel
@@ -99,6 +112,9 @@ class TripsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(TripsUiState())
     val uiState: StateFlow<TripsUiState> = _uiState.asStateFlow()
     private var loadJob: Job? = null
+
+    internal var downloadsDir: () -> File = { Downloads.dir() }
+    internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
     init {
         viewModelScope.launch {
@@ -115,6 +131,29 @@ class TripsViewModel @Inject constructor(
     fun setPeriod(period: TripPeriod) {
         _uiState.update { it.copy(period = period) }
         loadTrips()
+    }
+
+    fun setCustomRange(startUtcMs: Long, endUtcMs: Long) {
+        val (from, to) = customRangeMillis(startUtcMs, endUtcMs)
+        _uiState.update { it.copy(period = TripPeriod.CUSTOM, customFrom = from, customTo = to) }
+        loadTrips()
+    }
+
+    fun exportCsv() {
+        val trips = _uiState.value.trips
+        if (trips.isEmpty()) return
+        viewModelScope.launch {
+            val file = withContext(ioDispatcher) {
+                runCatching {
+                    CsvFiles.write(downloadsDir(), "trips", LocalDate.now(), CsvExport.toBytes(HistoryCsv.trips(trips)))
+                }.getOrNull()
+            }
+            _uiState.update { it.copy(exportMessage = CsvExportMessage(file?.name)) }
+        }
+    }
+
+    fun consumeExportMessage() {
+        _uiState.update { it.copy(exportMessage = null) }
     }
 
     fun setFilter(filter: TripFilter) {
@@ -193,7 +232,7 @@ class TripsViewModel @Inject constructor(
     private fun loadTrips() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val (from, to) = dateRangeFor(_uiState.value.period)
+            val (from, to) = dateRangeFor(_uiState.value)
 
             tripRepository.getTripsByDateRange(from, to).collect { allTrips ->
                 val currentFilter = _uiState.value.filter
@@ -269,7 +308,7 @@ class TripsViewModel @Inject constructor(
                     groups[key] = Group(label, trip.startTs.toString(), mutableListOf(trip))
                 }
             }
-            TripPeriod.WEEK, TripPeriod.MONTH -> {
+            TripPeriod.WEEK, TripPeriod.MONTH, TripPeriod.CUSTOM -> {
                 for (trip in trips) {
                     val d = Date(trip.startTs)
                     val key = dayKeyFmt.format(d)
@@ -359,10 +398,10 @@ class TripsViewModel @Inject constructor(
         }
     }
 
-    private fun dateRangeFor(period: TripPeriod): Pair<Long, Long> {
+    private fun dateRangeFor(state: TripsUiState): Pair<Long, Long> {
         val now = System.currentTimeMillis()
         val cal = Calendar.getInstance()
-        return when (period) {
+        return when (state.period) {
             TripPeriod.TODAY -> {
                 cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0)
                 cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
@@ -372,6 +411,7 @@ class TripsViewModel @Inject constructor(
             TripPeriod.MONTH -> CalendarPeriods.startOfMonth(now) to now
             TripPeriod.YEAR -> CalendarPeriods.startOfYear(now) to now
             TripPeriod.ALL -> 0L to now
+            TripPeriod.CUSTOM -> (state.customFrom ?: 0L) to (state.customTo ?: now)
         }
     }
 }
@@ -387,6 +427,6 @@ fun emptyTripsStringRes(period: TripPeriod, hasTripsBeforeFilter: Boolean): Int 
     return when (period) {
         TripPeriod.TODAY -> R.string.trips_empty_today
         TripPeriod.WEEK -> R.string.trips_empty_week
-        TripPeriod.MONTH, TripPeriod.YEAR, TripPeriod.ALL -> R.string.trips_empty
+        TripPeriod.MONTH, TripPeriod.YEAR, TripPeriod.ALL, TripPeriod.CUSTOM -> R.string.trips_empty
     }
 }

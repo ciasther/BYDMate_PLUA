@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_period_custom">Zakres</string>
+    <string name="history_range_ok">OK</string>
+    <string name="history_range_cancel">Anuluj</string>
+    <string name="history_export_csv">CSV</string>
+    <string name="history_export_saved">Zapisano w Pobranych: %1$s</string>
+    <string name="history_export_failed">Nie udało się zapisać CSV</string>
+</resources>

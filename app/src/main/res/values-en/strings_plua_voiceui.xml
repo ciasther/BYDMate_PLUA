@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_help_title">What can I say</string>
+    <string name="voice_help_back">Back</string>
+    <string name="voice_help_search_hint">Search</string>
+    <string name="voice_help_empty">Nothing found</string>
+    <string name="voice_help_entry_title">What can I say</string>
+    <string name="voice_help_entry_description">Example commands of the Polish and Ukrainian assistant</string>
+    <string name="voice_learn_button">Teach</string>
+    <string name="voice_learn_title">Teach the assistant</string>
+    <string name="voice_learn_heard">Heard: %1$s</string>
+    <string name="voice_learn_target_label">What should happen</string>
+    <string name="voice_learn_save">Save</string>
+    <string name="voice_learn_cancel">Cancel</string>
+    <string name="voice_learn_saved">Saved</string>
+    <string name="voice_alias_list_title_closed">My phrases (%1$d) ▸</string>
+    <string name="voice_alias_list_title_open">My phrases (%1$d) ▾</string>
+    <string name="voice_alias_list_empty">No saved phrases</string>
+    <string name="voice_alias_remove">Delete</string>
+    <string name="voice_alias_error_language">This language does not support teaching</string>
+    <string name="voice_alias_error_heard_empty">Nothing to save: the phrase is empty</string>
+    <string name="voice_alias_error_heard_too_long">The phrase is too long</string>
+    <string name="voice_alias_error_heard_command">This is already an assistant command</string>
+    <string name="voice_alias_error_heard_automation">This is already an automation phrase</string>
+    <string name="voice_alias_error_heard_negated">The phrase starts with a negation</string>
+    <string name="voice_alias_error_heard_answer">This is a yes or no answer, not a command</string>
+    <string name="voice_alias_error_target_unknown">The assistant does not know this command</string>
+    <string name="voice_alias_error_duplicate">This phrase is already saved</string>
+    <string name="voice_alias_error_limit">The limit of saved phrases is reached</string>
+</resources>

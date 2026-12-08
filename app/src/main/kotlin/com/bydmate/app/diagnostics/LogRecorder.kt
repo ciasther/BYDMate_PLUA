@@ -1,8 +1,8 @@
 package com.bydmate.app.diagnostics
 
 import android.content.Context
-import android.os.Environment
 import android.os.SystemClock
+import com.bydmate.app.util.Downloads
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -126,7 +126,7 @@ class LogRecorder internal constructor(
         val fileName = "bydmate_logs_$timestamp.txt"
 
         val saveDir = listOf(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            Downloads.dir(),
             File("/storage/emulated/0/Download"),
             appContext.getExternalFilesDir(null)
         ).firstOrNull { dir ->

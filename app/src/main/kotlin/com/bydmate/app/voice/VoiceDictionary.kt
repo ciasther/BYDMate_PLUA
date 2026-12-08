@@ -1,5 +1,7 @@
 package com.bydmate.app.voice
 
+import com.bydmate.app.data.automation.AppActions
+
 /**
  * The built-in Russian command dictionary (Java resource [RESOURCE]): a closed list of phrase
  * templates, expanded at load into every phrase they accept. A phrase runs offline only when it
@@ -130,6 +132,19 @@ internal sealed interface CommandExpr {
         override fun resolve(values: Map<String, String>) = ParseResult.Navigate(fill(shortcut, values).single(), go)
     }
 
+    class Unsupported(private val id: String) : CommandExpr {
+        override fun resolve(values: Map<String, String>) = ParseResult.Unsupported(id)
+    }
+
+    class Action(id: String) : CommandExpr {
+        private val result = ParseResult.AppAction(requireNotNull(AppActions.voice(id)))
+        override fun resolve(values: Map<String, String>) = result
+    }
+
+    object Help : CommandExpr {
+        override fun resolve(values: Map<String, String>) = ParseResult.Help
+    }
+
     object OpenNavigator : CommandExpr {
         override fun resolve(values: Map<String, String>) = ParseResult.OpenNavigator
     }
@@ -174,6 +189,15 @@ internal sealed interface CommandExpr {
             text == "TEMP -1" -> Temp(-1)
             text == "MUSIC" -> Music
             text == "OPEN_NAVIGATOR" -> OpenNavigator
+            text == "HELP" -> Help
+            text.startsWith("ACTION ") -> text.removePrefix("ACTION ").trim().let { id ->
+                require(AppActions.voice(id) != null) { "unknown action \"$id\" in \"$text\"" }
+                Action(id)
+            }
+            text.startsWith("UNSUPPORTED ") -> text.removePrefix("UNSUPPORTED ").trim().let { id ->
+                require(VoiceUnsupported.isKnown(id)) { "unknown unsupported feature \"$id\" in \"$text\"" }
+                Unsupported(id)
+            }
             text.startsWith("MEDIA ") -> text.removePrefix("MEDIA ").trim().let { key ->
                 require(key in MEDIA_KEYS) { "unknown media key \"$key\" in \"$text\"" }
                 Media(key)

@@ -262,6 +262,8 @@ class LocalVoiceFuzzyTest {
         assertEquals(emptySet<String>(), FUZZY_SAFE_COMMANDS intersect OPENING_COMMANDS)
         assertEquals(emptySet<String>(), FUZZY_SAFE_COMMANDS intersect RISKY_COMMANDS)
         assertTrue(FUZZY_SAFE_COMMANDS.containsAll(listOf("打开车内灯", "关闭车内灯", "氛围灯打开", "氛围灯关闭")))
+        assertTrue(FUZZY_SAFE_COMMANDS.containsAll((1..3).map { "氛围灯亮度${it}档" }))
+        assertTrue("岩石模式" !in FUZZY_SAFE_COMMANDS)
         assertTrue("打开日行灯" !in FUZZY_SAFE_COMMANDS && "关闭日行灯" !in FUZZY_SAFE_COMMANDS)
     }
 
@@ -269,7 +271,7 @@ class LocalVoiceFuzzyTest {
         assertEquals(
             setOf(
                 "车门解锁", "开后备箱", "关后备箱", "前备箱打开", "前备箱关闭", "关闭日行灯", "打开尾翼", "关闭尾翼",
-                "ECO模式", "普通模式", "运动模式", "雪地模式", "沙地模式", "泥地模式", "山地模式", "智能模式",
+                "ECO模式", "普通模式", "运动模式", "雪地模式", "沙地模式", "泥地模式", "山地模式", "智能模式", "岩石模式",
             ),
             NEVER_SUGGESTED_COMMANDS,
         )

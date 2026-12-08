@@ -6,6 +6,7 @@ import com.bydmate.app.data.local.dao.RuleDao
 import com.bydmate.app.data.local.dao.RuleLogDao
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.RuleEntity
+import com.bydmate.app.data.local.entity.RuleLogEntity
 import com.bydmate.app.data.local.entity.TriggerDef
 import com.bydmate.app.data.remote.diParsData
 import com.bydmate.app.data.repository.PlaceRepository
@@ -390,4 +391,86 @@ class AutomationEngineEdgeTest {
             edgeLines(),
         )
     }
+
+    private fun skipResults(entries: List<RuleLogEntity>) =
+        entries.map { org.json.JSONArray(it.actionsResult).getJSONObject(0).getString("result") }
+
+    private fun journalSetup(rules: () -> List<RuleEntity>): Triple<AutomationEngine, RuleDao, MutableList<RuleLogEntity>> {
+        val entries = mutableListOf<RuleLogEntity>()
+        val dao = mockk<RuleLogDao>(relaxed = true)
+        coEvery { dao.insert(capture(entries)) } returns 1L
+        val (engine, ruleDao) = setup(ruleLogDao = dao, rulesProvider = rules)
+        return Triple(engine, ruleDao, entries)
+    }
+
+    @Test fun `a front blocked by cooldown writes one skip entry and leaves the counters alone`() = runBlocking {
+        var r = rule(1, listOf(paramTrigger("ExtTemp", ">", "23")), cooldown = 600)
+        val (engine, ruleDao, entries) = journalSetup { listOf(r) }
+
+        engine.evaluate(diParsData(exteriorTemp = 10), null)
+        r = r.copy(lastTriggeredAt = System.currentTimeMillis())
+        engine.evaluate(diParsData(exteriorTemp = 25), null)
+
+        assertEquals(listOf("skipped:cooldown"), skipResults(entries))
+        assertEquals(false, entries.single().success)
+        coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+    }
+
+    @Test fun `a condition that stays true writes no further skip entries`() = runBlocking {
+        var r = rule(1, listOf(paramTrigger("ExtTemp", ">", "23")), cooldown = 600)
+        val (engine, _, entries) = journalSetup { listOf(r) }
+        engine.evaluate(diParsData(exteriorTemp = 10), null)
+        r = r.copy(lastTriggeredAt = System.currentTimeMillis())
+
+        repeat(5) { engine.evaluate(diParsData(exteriorTemp = 25), null) }
+
+        assertEquals(1, entries.size)
+    }
+
+    @Test fun `a seed on first sight and a false condition write no skip entry`() = runBlocking {
+        val r = rule(1, listOf(paramTrigger("ExtTemp", ">", "23")), cooldown = 600,
+            lastTriggeredAt = System.currentTimeMillis())
+        val (engine, _, entries) = journalSetup { listOf(r) }
+
+        engine.evaluate(diParsData(exteriorTemp = 25), null)
+        engine.evaluate(diParsData(exteriorTemp = 10), null)
+        engine.evaluate(diParsData(exteriorTemp = 11), null)
+
+        assertEquals(emptyList<RuleLogEntity>(), entries)
+    }
+
+    @Test fun `repeated blocked fronts within the window write a single entry`() = runBlocking {
+        var r = rule(1, listOf(paramTrigger("ExtTemp", ">", "23")), cooldown = 600)
+        val (engine, _, entries) = journalSetup { listOf(r) }
+        engine.evaluate(diParsData(exteriorTemp = 10), null)
+        r = r.copy(lastTriggeredAt = System.currentTimeMillis())
+
+        repeat(3) {
+            engine.evaluate(diParsData(exteriorTemp = 25), null)
+            engine.evaluate(diParsData(exteriorTemp = 10), null)
+        }
+
+        assertEquals(1, entries.size)
+    }
+
+    @Test fun `a park-only front while driving writes a park skip entry`() = runBlocking {
+        val r = rule(1, listOf(paramTrigger("ExtTemp", ">", "23")), requirePark = true)
+        val (engine, ruleDao, entries) = journalSetup { listOf(r) }
+
+        engine.evaluate(diParsData(gear = 4, exteriorTemp = 10), null)
+        engine.evaluate(diParsData(gear = 4, exteriorTemp = 25), null)
+
+        assertEquals(listOf("skipped:park"), skipResults(entries))
+        coVerify(exactly = 0) { ruleDao.updateLastTriggered(any(), any()) }
+    }
+
+    @Test fun `a front that fires writes no skip entry`() = runBlocking {
+        val r = rule(1, listOf(paramTrigger("ExtTemp", ">", "23")))
+        val (engine, _, entries) = journalSetup { listOf(r) }
+
+        engine.evaluate(diParsData(exteriorTemp = 10), null)
+        engine.evaluate(diParsData(exteriorTemp = 25), null)
+        assertEquals(false, entries.any { it.actionsResult.contains("skipped:") })
+    }
 }
+

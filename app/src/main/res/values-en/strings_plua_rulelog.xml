@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_ui_skip_cooldown">Pause after the last run (cooldown)</string>
+    <string name="auto_ui_skip_park">Park-only rule, and the gear is not P</string>
+    <string name="auto_ui_skip_once_trip">Already ran during this trip</string>
+    <string name="auto_ui_skip_running">The previous run is still going</string>
+</resources>

@@ -3,7 +3,6 @@ package com.bydmate.app.data.backup
 import android.content.Context
 import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
-import android.os.Environment
 import android.util.Log
 import com.bydmate.app.R
 import com.bydmate.app.camera.BlindSpotPreferences
@@ -18,6 +17,7 @@ import com.bydmate.app.hud.HudController
 import com.bydmate.app.service.A11yRecoveryGate
 import com.bydmate.app.split.SplitPreferencesImpl
 import com.bydmate.app.util.AppStrings
+import com.bydmate.app.util.Downloads
 import com.bydmate.app.voice.AudioCapture
 import com.bydmate.app.voice.AutoVoiceDuck
 import org.json.JSONArray
@@ -441,7 +441,7 @@ class BackupManager(
 
         // 6. Write zip to Downloads
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val downloadsDir = Downloads.dir()
         if (!downloadsDir.exists()) downloadsDir.mkdirs()
         val zipFile = freeBackupFile(downloadsDir, timestamp)
 
@@ -510,7 +510,7 @@ class BackupManager(
 
     /** Export zips in the public Download folder, newest first. */
     fun listBackups(): List<File> =
-        listBackupFiles(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS))
+        listBackupFiles(Downloads.dir())
 
     /** Parts [file] carries, read from its manifest alone; the restore dialog offers only these. */
     fun archiveParts(file: File): Set<BackupPart> {

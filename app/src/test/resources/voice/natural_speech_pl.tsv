@@ -648,3 +648,95 @@ REJECT	później	UNRECOGNIZED
 REJECT	i jeszcze	UNRECOGNIZED
 REJECT	i potem jeszcze	UNRECOGNIZED
 REJECT	włącz klimę a potem jeszcze	UNRECOGNIZED
+# ---- plua-qol: app launch/install, navigation verbs, music apps, unsupported, help, history, W1-W4, app actions ----
+MUST	uruchom Spotify	APP_LAUNCH:spotify
+MUST	uruchom aplikację YouTube	APP_LAUNCH:youtube
+MUST	odpal jutub	APP_LAUNCH:jutub
+MUST	otwórz aplikację Waze	APP_LAUNCH:waze
+MUST	włącz aplikację Spotify	APP_LAUNCH:spotify
+MUST	startuj spotifaj	APP_LAUNCH:spotifaj
+MUST	zainstaluj Telegram	APP_INSTALL:telegram
+MUST	zainstaluj aplikację Tidal	APP_INSTALL:tidal
+MUST	pobierz aplikację Waze	APP_INSTALL:waze
+MUST	znajdź w sklepie nawigację offline	APP_INSTALL:nawigację offline
+MUST	szukaj w sklepie mapy	APP_INSTALL:mapy
+MUST	dawaj do Krakowa	SEARCH:krakowa
+MUST	dawaj do domu	NAVIGATE:home
+MUST	lecimy do pracy	NAVIGATE:work
+MUST	ruszamy do Gdyni	SEARCH:gdyni
+MUST	kierunek Warszawa	SEARCH:warszawa
+MUST	puść Kult na YouTube	YOUTUBE:kult
+MUST	zagraj Kult na youtubie	YOUTUBE:kult
+MUST	włącz piosenkę Lady Gaga	PLAY:lady gaga
+MUST	zagraj Kult na Spotify	PLAY:kult@spotify
+MUST	puść Kult na YouTube Music	PLAY:kult@ytmusic
+MUST	włącz długie światła	UNSUPPORTED:high_beam
+MUST	wyłącz światła drogowe	UNSUPPORTED:high_beam
+MUST	zapal światła drogowe	UNSUPPORTED:high_beam
+MUST	włącz światła mijania	UNSUPPORTED:low_beam
+MUST	włącz światła przeciwmgielne	UNSUPPORTED:fog_light
+MUST	zmień kolor ambientu	UNSUPPORTED:ambient_color
+MUST	ustaw kolor ambientu na czerwony	UNSUPPORTED:ambient_color
+MUST	włącz klimatyzację dwustrefową	UNSUPPORTED:dual_zone
+MUST	włącz automatyczne światła dzienne	UNSUPPORTED:drl_auto
+MUST	co mogę powiedzieć	HELP
+MUST	pomoc	HELP
+MUST	lista komend	HELP
+MUST	ile dziś przejechałem	ASK:distance_today
+MUST	ile kilometrów przejechałem w tym tygodniu	ASK:distance_week
+MUST	ile przejechałem w tym miesiącu	ASK:distance_month
+MUST	ile kosztowały przejazdy w tym miesiącu	ASK:trip_cost_month
+MUST	ile kosztowało ostatnie ładowanie	ASK:last_charge_cost
+MUST	ile kilowatogodzin weszło w ostatnim ładowaniu	ASK:last_charge_kwh
+MUST	kiedy ostatnio ładowałem	ASK:last_charge_when
+MUST	ile wydałem na ładowanie w tym miesiącu	ASK:charge_cost_month
+MUST	włącz tryb serwisowy wycieraczek	雨刮维修模式
+MUST	wyłącz tryb serwisowy wycieraczek	退出雨刮维修模式
+MUST	podnieś wycieraczki	雨刮维修模式
+MUST	tryb skalny	岩石模式
+MUST	włącz tryb skalny	岩石模式
+MUST	ustaw lodówkę na 4 stopnie	冰箱制冷4度
+MUST	ustaw lodówkę na minus 3 stopnie	冰箱制冷-3度
+MUST	ustaw lodówkę na 40 stopni	冰箱制热40度
+MUST	ustaw jasność ambientu na 2	氛围灯亮度2档
+MUST	zmień jasność ambientu na 1	氛围灯亮度1档
+MUST	ustaw jasność ambientu na 4	氛围灯打开
+MUST	włącz masaż kierowcy	主驾按摩1档
+MUST	włącz masaż pasażera na poziom 3	副驾按摩3档
+MUST	włącz masaż kierowcy w trybie fali	主驾按摩波浪
+MUST	wyłącz masaż pasażera	副驾按摩关闭
+MUST	ustaw temperaturę pasażera na 22	设置副驾温度22
+MUST	temperatura pasażera 24 stopnie	设置副驾温度24
+MUST	włącz tryb wartownika	ACTION:sentry:1
+MUST	wyłącz tryb wartownika	ACTION:sentry:0
+MUST	włącz ekran	ACTION:screen:1
+MUST	wyłącz ekran	ACTION:screen:0
+MUST	włącz hotspot	ACTION:hotspot:1
+MUST	wyłącz hotspot	ACTION:hotspot:0
+MUST	pokaż mapę na zegarach	ACTION:cluster_projection:1
+MUST	usuń mapę z zegarów	ACTION:cluster_projection:0
+MUST	wróć do ekranu głównego	ACTION:go_home
+MUST	przycisk wstecz	ACTION:go_back
+MUST	podziel ekran	ACTION:split_screen_toggle
+MUST	zamknij podział ekranu	ACTION:split_screen_close
+REJECT	dawaj na 22	UNRECOGNIZED
+REJECT	uruchom	UNRECOGNIZED
+REJECT	zainstaluj	UNRECOGNIZED
+REJECT	uruchom aplikację	UNRECOGNIZED
+REJECT	zainstaluj klimatyzację	UNRECOGNIZED
+REJECT	uruchom kapusta marchew ziemniak burak seler por cebula czosnek fasola groch kalafior szpinak sałata	UNRECOGNIZED
+REJECT	ile przejechałem w tym roku	UNRECOGNIZED
+REJECT	włącz masaż kierowcy na poziom 4	UNRECOGNIZED
+REJECT	ustaw masaż pasażera na 0	UNRECOGNIZED
+REJECT	ustaw jasność ambientu na 5	UNRECOGNIZED
+REJECT	ustaw jasność ambientu na 0	UNRECOGNIZED
+REJECT	ustaw temperaturę pasażera na 15	UNRECOGNIZED
+REJECT	ustaw temperaturę pasażera na 34	UNRECOGNIZED
+REJECT	ustaw lodówkę na minus 7 stopni	UNRECOGNIZED
+REJECT	ustaw lodówkę na 51 stopni	UNRECOGNIZED
+REJECT	ustaw lodówkę na 20 stopni	UNRECOGNIZED
+REJECT	nie wyłączaj ekranu	UNRECOGNIZED
+REJECT	nie włączaj masażu kierowcy	UNRECOGNIZED
+REJECT	nie włączaj trybu wartownika	UNRECOGNIZED
+REJECT	nie wyłączaj hotspotu	UNRECOGNIZED
+REJECT	nie włączaj długich świateł	UNRECOGNIZED

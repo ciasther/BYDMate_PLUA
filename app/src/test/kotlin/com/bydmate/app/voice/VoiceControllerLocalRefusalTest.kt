@@ -7,6 +7,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * PL/UK in [VoiceController]: a phrase that is not understood never reaches the cloud agent, filler-only
@@ -97,5 +100,60 @@ class VoiceControllerLocalRefusalTest {
         r.say("jeszcze")
 
         assertEquals(listOf("设置温度21", "设置温度21"), r.dispatched)
+    }
+
+    private fun LocalVoiceRig.shown(): List<VoiceUiState> = statuses.map { it.first }.filter { it != VoiceUiState.Idle }
+
+    @Test fun `a recognised command reaches the status hook as Working, held while it runs, then Done`() {
+        val r = started()
+        val release = CountDownLatch(1)
+        r.dispatchGate = { release.await(5, TimeUnit.SECONDS) }
+        val speaker = thread { r.say("zamknij wszystkie okna") }
+        try {
+            awaitTrue { r.statuses.any { it.first is VoiceUiState.Working } }
+            assertTrue(r.shown().toString(), r.shown().none { it is VoiceUiState.Done })
+        } finally {
+            release.countDown()
+        }
+        speaker.join(10_000)
+        awaitTrue { r.statuses.any { it.first is VoiceUiState.Done } }
+
+        val seen = r.shown().filter { it is VoiceUiState.Working || it is VoiceUiState.Done }
+        assertEquals(seen.toString(), listOf(VoiceUiState.Working("zamknij wszystkie okna"), VoiceUiState.Done("zamknij wszystkie okna")), seen)
+        assertTrue(r.statuses.filter { it.first is VoiceUiState.Working || it.first is VoiceUiState.Done }.all { it.second == null })
+    }
+
+    @Test fun `an empty utterance gives a NotUnderstood with no transcript and no agent call`() {
+        val r = started()
+        r.say("")
+
+        awaitTrue { r.statuses.any { it.first is VoiceUiState.NotUnderstood } }
+        assertEquals(VoiceUiState.NotUnderstood(""), r.shown().filterIsInstance<VoiceUiState.NotUnderstood>().last())
+        assertTrue(r.shown().toString(), r.shown().none { it is VoiceUiState.Working || it is VoiceUiState.Done })
+        assertTrue(r.dispatched.isEmpty())
+        coVerify(exactly = 0) { r.agent.ask(any(), any(), any()) }
+    }
+
+    @Test fun `an unrecognised phrase gives NotUnderstood with its transcript and the help hint, never Working`() {
+        for ((lang, text) in listOf(VoiceLanguage.PL to "kiełbasa z grilla ze szparagami", VoiceLanguage.UK to "ковбаса з грилю зі спаржею")) {
+            val r = started(lang)
+            r.say(text)
+
+            awaitTrue { r.statuses.any { it.first == VoiceUiState.NotUnderstood(text) } }
+            val hint = r.statuses.first { it.first == VoiceUiState.NotUnderstood(text) }.second
+            assertEquals(lang.toString(), VoiceRefusalText.hint(lang), hint)
+            assertTrue(r.shown().toString(), r.shown().none { it is VoiceUiState.Working || it is VoiceUiState.Done })
+            r.stop()
+        }
+    }
+
+    @Test fun `a command the car refuses ends Blocked after Working, not Done`() {
+        val r = started()
+        r.dispatchResult = com.bydmate.app.data.automation.DispatchResult(false, "okno zablokowane")
+        r.say("zamknij wszystkie okna")
+
+        awaitTrue { r.statuses.any { it.first is VoiceUiState.Blocked } }
+        val seen = r.shown().filter { it is VoiceUiState.Working || it is VoiceUiState.Blocked || it is VoiceUiState.Done }
+        assertTrue(seen.toString(), seen.first() is VoiceUiState.Working && seen.last() is VoiceUiState.Blocked && seen.none { it is VoiceUiState.Done })
     }
 }

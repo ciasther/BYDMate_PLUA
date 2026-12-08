@@ -188,7 +188,8 @@ class VoiceControllerSuggestionTest {
     /** The last utterance was refused locally: the short "not understood" was the last speech, nothing was
      *  asked back and the cloud agent never saw it. */
     private fun Rig.refusedLocally() {
-        assertEquals(language.notUnderstood to language, spoken.last())
+        assertEquals(language, spoken.last().second)
+        assertTrue(spoken.last().first, spoken.last().first in notUnderstoodSpoken(language))
         coVerify(exactly = 0) { agent.ask(any(), any(), any()) }
     }
 
@@ -341,7 +342,7 @@ class VoiceControllerSuggestionTest {
         r.say("zamnij okno pasażera")
         assertEquals(1, r.questions.size)
         r.refusedLocally()
-        assertEquals(VoiceLanguage.PL.notUnderstood, r.spoken.last().first)
+        assertTrue(r.spoken.last().first, r.spoken.last().first in notUnderstoodSpoken(VoiceLanguage.PL))
 
         r.say("tak")
         assertTrue("the unanswered proposal is gone", r.dispatched.isEmpty())
@@ -451,7 +452,7 @@ class VoiceControllerSuggestionTest {
             r.say(miss)
             assertTrue("$miss was offered: ${r.questions}", r.questions.isEmpty())
             assertTrue("$miss ran ${r.dispatched}", r.dispatched.isEmpty())
-            assertTrue("$miss was not answered with not-understood", language.notUnderstood in r.spoken.map { it.first })
+            assertTrue("$miss was not answered with not-understood", r.spoken.any { it.first in notUnderstoodSpoken(language) })
             r.say(if (language == VoiceLanguage.PL) "tak" else "так")
             assertTrue("$miss was confirmed", r.dispatched.isEmpty())
         }

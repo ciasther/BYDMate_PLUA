@@ -35,6 +35,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.horizontalScroll
+import com.bydmate.app.ui.trips.CsvExportButton
+import com.bydmate.app.ui.trips.CsvExportToast
+import com.bydmate.app.ui.trips.DateRangeDialog
+import com.bydmate.app.ui.trips.customRangeLabel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -65,6 +72,17 @@ fun ChargesScreen(
     viewModel: ChargesViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val showRangeDialog = remember { mutableStateOf(false) }
+    CsvExportToast(state.exportMessage, viewModel::consumeExportMessage)
+    if (showRangeDialog.value) {
+        DateRangeDialog(
+            onDismiss = { showRangeDialog.value = false },
+            onConfirm = { start, end ->
+                showRangeDialog.value = false
+                viewModel.setCustomRange(start, end)
+            },
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -95,11 +113,18 @@ fun ChargesScreen(
                 ChargesChip(stringResource(R.string.dashboard_period_month), state.period == ChargesPeriod.MONTH) { viewModel.setPeriod(ChargesPeriod.MONTH) }
                 ChargesChip(stringResource(R.string.dashboard_period_year), state.period == ChargesPeriod.YEAR) { viewModel.setPeriod(ChargesPeriod.YEAR) }
                 ChargesChip(stringResource(R.string.dashboard_period_all), state.period == ChargesPeriod.ALL) { viewModel.setPeriod(ChargesPeriod.ALL) }
+                ChargesChip(
+                    (if (state.period == ChargesPeriod.CUSTOM) customRangeLabel(state.customFrom, state.customTo) else null)
+                        ?: stringResource(R.string.history_period_custom),
+                    state.period == ChargesPeriod.CUSTOM,
+                ) { showRangeDialog.value = true }
                 Spacer(modifier = Modifier.width(12.dp))
                 ChargesChip(stringResource(R.string.charges_filter_all), state.typeFilter == ChargeTypeFilter.ALL) { viewModel.setTypeFilter(ChargeTypeFilter.ALL) }
                 ChargesChip("AC", state.typeFilter == ChargeTypeFilter.AC) { viewModel.setTypeFilter(ChargeTypeFilter.AC) }
                 ChargesChip("DC", state.typeFilter == ChargeTypeFilter.DC) { viewModel.setTypeFilter(ChargeTypeFilter.DC) }
             }
+            CsvExportButton(enabled = state.months.isNotEmpty(), onClick = viewModel::exportCsv)
+            Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
                     .background(AccentGreen, RoundedCornerShape(8.dp))
@@ -109,6 +134,19 @@ fun ChargesScreen(
             ) {
                 Text(stringResource(R.string.charges_add_button), color = NavyDark, fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        if (state.places.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            ) {
+                ChargesChip(stringResource(R.string.charges_filter_all), state.selectedPlaceId == null) { viewModel.setPlace(null) }
+                for (place in state.places) {
+                    ChargesChip(place.name, state.selectedPlaceId == place.id) { viewModel.setPlace(place.id) }
+                }
             }
         }
 

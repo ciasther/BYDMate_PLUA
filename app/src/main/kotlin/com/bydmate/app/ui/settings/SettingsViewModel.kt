@@ -54,6 +54,7 @@ import com.bydmate.app.domain.cost.MeasuredLosses
 import com.bydmate.app.data.repository.SettingsRepository
 import com.bydmate.app.service.UpdateChecker
 import com.bydmate.app.ui.setup.AssistantSettingsPort
+import com.bydmate.app.util.Downloads
 import com.bydmate.app.util.applyAppLanguage
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.util.appLocalizedContext
@@ -2190,7 +2191,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
     // Test seams: tests swap applier/directory so export, scan, preview, and apply stay hermetic.
     internal var presetApplierFactory: (() -> SetupPresetApplier)? = null
     internal var presetDownloadDir: File =
-        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        Downloads.dir()
 
     private fun createPresetApplier(): SetupPresetApplier {
         presetApplierFactory?.let { return it() }
@@ -2617,7 +2618,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                 // into the public Download, no subfolder — CSV export, config backup and the APK
                 // update all land there too.
                 val dir = listOfNotNull(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    Downloads.dir(),
                     File("/storage/emulated/0/Download"),
                     appContext.getExternalFilesDir(null),
                 ).firstOrNull { (it.isDirectory || it.mkdirs()) && it.canWrite() }

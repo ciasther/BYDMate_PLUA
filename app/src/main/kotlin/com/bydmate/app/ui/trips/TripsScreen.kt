@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
@@ -75,6 +76,17 @@ fun TripsScreen(
     viewModel: TripsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val showRangeDialog = remember { mutableStateOf(false) }
+    CsvExportToast(state.exportMessage, viewModel::consumeExportMessage)
+    if (showRangeDialog.value) {
+        DateRangeDialog(
+            onDismiss = { showRangeDialog.value = false },
+            onConfirm = { start, end ->
+                showRangeDialog.value = false
+                viewModel.setCustomRange(start, end)
+            },
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -89,6 +101,11 @@ fun TripsScreen(
             TripsChip(stringResource(R.string.dashboard_period_month), state.period == TripPeriod.MONTH) { viewModel.setPeriod(TripPeriod.MONTH) }
             TripsChip(stringResource(R.string.dashboard_period_year), state.period == TripPeriod.YEAR) { viewModel.setPeriod(TripPeriod.YEAR) }
             TripsChip(stringResource(R.string.dashboard_period_all), state.period == TripPeriod.ALL) { viewModel.setPeriod(TripPeriod.ALL) }
+            TripsChip(
+                (if (state.period == TripPeriod.CUSTOM) customRangeLabel(state.customFrom, state.customTo) else null)
+                    ?: stringResource(R.string.history_period_custom),
+                state.period == TripPeriod.CUSTOM,
+            ) { showRangeDialog.value = true }
             Spacer(modifier = Modifier.width(12.dp))
             TripsChip(stringResource(R.string.trips_filter_all), state.filter == TripFilter.ALL) { viewModel.setFilter(TripFilter.ALL) }
             TripsChip(stringResource(R.string.trips_filter_trips_only), state.filter == TripFilter.TRIPS_ONLY) { viewModel.setFilter(TripFilter.TRIPS_ONLY) }
@@ -96,6 +113,7 @@ fun TripsScreen(
             Spacer(modifier = Modifier.weight(1f))
             // Opens the «Расход и температура» screen; it is not a period, so it never latches.
             TemperatureChip(onOpenTemperature)
+            CsvExportButton(enabled = state.trips.isNotEmpty(), onClick = viewModel::exportCsv)
         }
 
         Spacer(modifier = Modifier.height(8.dp))

@@ -444,7 +444,8 @@ list drive: tryb eko|eko tryb|tryb eco|eco tryb|tryb ekonomiczny|ekonomiczny try
     tryb piasek|tryb piaskowy|piaskowy tryb|tryb na piasek => 沙地模式 ;
     tryb błoto|tryb błotny|błotny tryb|tryb na błoto => 泥地模式 ;
     tryb górski|górski tryb|tryb góry => 山地模式 ;
-    tryb inteligentny|inteligentny tryb|tryb smart|smart tryb => 智能模式
+    tryb inteligentny|inteligentny tryb|tryb smart|smart tryb => 智能模式 ;
+    tryb skalny|skalny tryb|tryb skała|tryb skały|tryb kamienie => 岩石模式
 (<on>|<set>|przełącz|przełączyć|przestaw|przestawić) {drive} => {drive}
 (przełącz|przełączyć|przejdź|przestaw|przestawić) (na|w) {drive} => {drive}
 solo {drive} => {drive}
@@ -980,3 +981,91 @@ solo (ile [jeszcze] (ujadę|pojadę|zrobię) <by_ev>|ile przejadę <by_ev>|jak d
 solo (ile kilometrów zrobiłem ostatnio|ile kilometrów zrobiłam ostatnio|ile kilometrów ostatnio|ile miała ostatnia trasa|jak długa była ostatnia (trasa|podróż)|ile wyszło ostatnio|ile było kilometrów ostatnio|ostatnia trasa ile kilometrów|ile kilometrów ostatnia trasa) => ASK last_trip_distance
 solo (ile spaliłem ostatnio|ile spaliłam ostatnio|ile spaliło ostatnio|ile zeżarło ostatnio|ile zjadło ostatnio|ile prądu poszło ostatnio|ile poszło ostatnio|jakie zużycie ostatnio|jakie było zużycie ostatnio|jakie było ostatnie zużycie|ostatnie zużycie|zużycie z ostatniej trasy|zużycie ostatniej trasy|ile zużyło ostatnio) => ASK last_trip_consumption
 solo (jak było ostatnio|jak poszło ostatnio|jak mi poszło ostatnio|jak mi poszła ostatnia trasa|opowiedz o ostatniej trasie|pokaż ostatnią trasę|podsumuj ostatni przejazd|podsumuj ostatnią jazdę|podsumuj trasę|podsumowanie trasy|podsumowanie) => ASK last_trip_summary
+
+# ---- History questions (trips and charges database) ---------------------------------------
+
+solo ile [kilometrów] (dziś|dzisiaj) (przejechałem|przejechałam)|ile [kilometrów] (przejechałem|przejechałam) (dziś|dzisiaj) => ASK distance_today
+solo ile [kilometrów] (przejechałem|przejechałam) w tym tygodniu|ile [kilometrów] w tym tygodniu (przejechałem|przejechałam) => ASK distance_week
+solo ile [kilometrów] (przejechałem|przejechałam) w tym miesiącu|ile [kilometrów] w tym miesiącu (przejechałem|przejechałam) => ASK distance_month
+solo ile kosztowały (przejazdy|podróże|trasy) w tym miesiącu|jaki jest koszt (przejazdów|podróży|tras) w tym miesiącu => ASK trip_cost_month
+solo ile kosztowało ostatnie ładowanie|ile (zapłaciłem|zapłaciłam|wydałem|wydałam) za ostatnie ładowanie|jaki był koszt ostatniego ładowania => ASK last_charge_cost
+solo ile (kilowatogodzin|kwh|energii) (weszło|dodało się|wpadło) w ostatnim ładowaniu|ile (kilowatogodzin|kwh|energii) było w ostatnim ładowaniu => ASK last_charge_kwh
+solo kiedy ostatnio (ładowałem|ładowałam) [auto|samochód]|kiedy było ostatnie ładowanie|kiedy ostatnio (naładowałem|naładowałam) (auto|samochód) => ASK last_charge_when
+solo ile (wydałem|wydałam) na ładowanie w tym miesiącu|ile kosztowało ładowanie w tym miesiącu|ile w tym miesiącu (wydałem|wydałam) na ładowanie => ASK charge_cost_month
+
+# ---- Features the app does not drive: said so, nothing is sent to the car ------------------
+
+rule color_word: czerwony|czerwono|niebieski|niebiesko|zielony|zielono|biały|biało|żółty|żółto|fioletowy|fioletowo|różowy|różowo|pomarańczowy|pomarańczowo
+rule color_target: ambientu|podświetlenia|ledów|oświetlenia ambient|oświetlenia nastrojowego
+solo (<light_on>|<off>) (długie światła|światła drogowe|długie|drogowe) => UNSUPPORTED high_beam
+solo (<light_on>|<off>) (światła mijania|światła mijające|mijania|mijające) => UNSUPPORTED low_beam
+solo (<light_on>|<off>) (światła przeciwmgielne|światła przeciwmgłowe|przeciwmgielne|przeciwmgłowe) => UNSUPPORTED fog_light
+solo (zmień|zmienić) kolor <color_target> => UNSUPPORTED ambient_color
+solo (<set>|zmień|zmienić) kolor <color_target> na <color_word> => UNSUPPORTED ambient_color
+
+# ---- Help ----------------------------------------------------------------------------------
+
+solo co mogę powiedzieć|pomoc|lista komend|pokaż listę komend|jakie są komendy|lista poleceń => HELP
+
+# ---- Wipers, fridge setpoint, ambient level, massage, passenger temperature, app actions ---
+
+rule wiper_service: tryb serwisowy wycieraczek|tryb serwisowy wycieraczki|serwisowy tryb wycieraczek|wycieraczki w tryb serwisowy|wycieraczki w tryb serwisowym|wycieraczki w pozycję serwisową|wycieraczki w pozycji serwisowej|pozycję serwisową wycieraczek
+<on> <wiper_service> => 雨刮维修模式
+<off> <wiper_service> => 退出雨刮维修模式
+(podnieś|unieś|podnieść) wycieraczki => 雨刮维修模式
+(opuść|odłóż|schowaj|zwiń|zaparkuj) wycieraczki => 退出雨刮维修模式
+
+range fridge_cool: 0..6
+range fridge_cold: 1..6
+range fridge_heat: 35..50
+rule fridge_obj: lodówkę|chłodziarkę
+(<set>|<on>) <fridge_obj> na {fridge_cool} <deg> => 冰箱制冷{fridge_cool}度
+(<set>|<on>) <fridge_obj> na minus {fridge_cold} <deg> => 冰箱制冷-{fridge_cold}度
+(<set>|<on>) <fridge_obj> na {fridge_heat} <deg> => 冰箱制热{fridge_heat}度
+(schłodź|ochłodź|chłodź) <fridge_obj> do {fridge_cool} <deg> => 冰箱制冷{fridge_cool}度
+(schłodź|ochłodź|chłodź) <fridge_obj> do minus {fridge_cold} <deg> => 冰箱制冷-{fridge_cold}度
+(podgrzej|ogrzej|nagrzej|grzej) <fridge_obj> do {fridge_heat} <deg> => 冰箱制热{fridge_heat}度
+
+list amb_lvl: 1 => 氛围灯亮度1档 ; 2 => 氛围灯亮度2档 ; 3 => 氛围灯亮度3档 ; 4 => 氛围灯打开
+(<set>|zmień|zmienić) jasność <color_target> na {amb_lvl} => {amb_lvl}
+
+list mass_seat: kierowcy|dla kierowcy => 主驾 ; pasażera|dla pasażera => 副驾
+list mass_mode: fali|falowym|fala|falowy => 波浪 ; pulsu|pulsacyjnym|puls|pulsacyjny => 脉冲 ;
+    rozciągania|rozciąganie => 拉伸 ; ramion|ramiona|barków|barki => 肩部 ; talii|talia|lędźwi|lędźwie => 腰部
+range mass_lvl: 1..3
+(<on>|<set>) masaż {mass_seat} => {mass_seat}按摩1档
+(<on>|<set>) masaż {mass_seat} na [poziom] {mass_lvl} => {mass_seat}按摩{mass_lvl}档
+(<on>|<set>) masaż {mass_seat} (w trybie|tryb) {mass_mode} => {mass_seat}按摩{mass_mode}
+<off> masaż {mass_seat} => {mass_seat}按摩关闭
+
+(<set>|zmień|zmienić) temperaturę (pasażera|dla pasażera|po stronie pasażera) [na] {temp} [<deg>] => 设置副驾温度{temp}
+solo temperatura (pasażera|dla pasażera) [na] {temp} [<deg>] => 设置副驾温度{temp}
+
+rule sentry: tryb wartownika|tryb strażnika|tryb sentry|sentry|ochronę auta|ochronę samochodu|tryb ochrony
+<on> <sentry> => ACTION sentry_on
+<off> <sentry> => ACTION sentry_off
+rule screen: ekran|ekran centralny|centralny ekran|ekran multimediów|wyświetlacz centralny|centralny wyświetlacz
+<on> <screen> => ACTION screen_on
+<off> <screen> => ACTION screen_off
+rule hotspot: hotspot|hot spot|punkt dostępu|punkt dostępowy|wifi hotspot|udostępnianie internetu|udostępnianie wifi
+<on> <hotspot> => ACTION hotspot_on
+<off> <hotspot> => ACTION hotspot_off
+rule cluster_on: na zestawie wskaźników|na zegarach|na liczniku|na desce rozdzielczej|na panelu przyrządów
+rule cluster_from: z zestawu wskaźników|z zegarów|z licznika|z deski rozdzielczej|z panelu przyrządów
+rule cluster_obj: mapę|nawigację|nawigator|projekcję
+(<on>|pokaż|wyświetl|przenieś) <cluster_obj> <cluster_on> => ACTION cluster_on
+(<off>|usuń|zdejmij|schowaj|wycofaj|przenieś) <cluster_obj> <cluster_from> => ACTION cluster_off
+rule home_screen: ekranu głównego|ekran główny|pulpitu|pulpit|ekranu startowego|ekran startowy
+(przejdź|wróć|wracaj|idź|wyjdź) (do|na) <home_screen> => ACTION go_home
+(pokaż|otwórz) <home_screen> => ACTION go_home
+solo <home_screen> => ACTION go_home
+solo (przycisk wstecz|poprzedni ekran|cofnij ekran|wróć do poprzedniego ekranu|wróć na poprzedni ekran|klawisz wstecz|przycisk cofnij) => ACTION go_back
+(naciśnij|wciśnij|kliknij|użyj) (wstecz|cofnij|przycisk wstecz|przycisk cofnij) => ACTION go_back
+rule split_obj: podział ekranu|dzielony ekran|podzielony ekran|tryb podzielonego ekranu|split screen
+(podziel|rozdziel) ekran => ACTION split_toggle
+<on> <split_obj> => ACTION split_toggle
+<off> <split_obj> => ACTION split_close
+(zamknij|zakończ|zwiń) <split_obj> => ACTION split_close
+
+solo (<on>|<off>) (klimatyzację dwustrefową|dwustrefową klimatyzację|tryb dwustrefowy|dual zone) => UNSUPPORTED dual_zone
+solo (<light_on>|<off>) (automatyczne światła dzienne|światła dzienne auto|drl auto|automatyczne drl) => UNSUPPORTED drl_auto

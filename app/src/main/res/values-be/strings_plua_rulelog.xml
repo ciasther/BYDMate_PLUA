@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_ui_skip_cooldown">Пауза пасля леташняга запуску (астуджэнне)</string>
+    <string name="auto_ui_skip_park">Правіла толькі на паркоўцы, а перадача не P</string>
+    <string name="auto_ui_skip_once_trip">Ужо спрацавала ў гэтай паездцы</string>
+    <string name="auto_ui_skip_running">Папярэдні запуск яшчэ ідзе</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_help_title">Що я можу сказати</string>
+    <string name="voice_help_back">Назад</string>
+    <string name="voice_help_search_hint">Пошук</string>
+    <string name="voice_help_empty">Нічого не знайдено</string>
+    <string name="voice_help_entry_title">Що я можу сказати</string>
+    <string name="voice_help_entry_description">Приклади команд польського та українського асистента</string>
+    <string name="voice_learn_button">Навчити</string>
+    <string name="voice_learn_title">Навчити асистента</string>
+    <string name="voice_learn_heard">Почуто: %1$s</string>
+    <string name="voice_learn_target_label">Що мало статися</string>
+    <string name="voice_learn_save">Зберегти</string>
+    <string name="voice_learn_cancel">Скасувати</string>
+    <string name="voice_learn_saved">Збережено</string>
+    <string name="voice_alias_list_title_closed">Мої фрази (%1$d) ▸</string>
+    <string name="voice_alias_list_title_open">Мої фрази (%1$d) ▾</string>
+    <string name="voice_alias_list_empty">Немає збережених фраз</string>
+    <string name="voice_alias_remove">Видалити</string>
+    <string name="voice_alias_error_language">Ця мова не підтримує навчання</string>
+    <string name="voice_alias_error_heard_empty">Нічого зберігати: фраза порожня</string>
+    <string name="voice_alias_error_heard_too_long">Фраза занадто довга</string>
+    <string name="voice_alias_error_heard_command">Це вже команда асистента</string>
+    <string name="voice_alias_error_heard_automation">Це вже фраза автоматизації</string>
+    <string name="voice_alias_error_heard_negated">Фраза починається із заперечення</string>
+    <string name="voice_alias_error_heard_answer">Це відповідь так чи ні, а не команда</string>
+    <string name="voice_alias_error_target_unknown">Асистент не знає такої команди</string>
+    <string name="voice_alias_error_duplicate">Така фраза вже збережена</string>
+    <string name="voice_alias_error_limit">Досягнуто ліміт збережених фраз</string>
+</resources>

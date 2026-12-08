@@ -4,6 +4,8 @@ sealed interface VoiceUiState {
     data object Idle : VoiceUiState
     data object Listening : VoiceUiState
     data object Thinking : VoiceUiState
+    /** The phrase is understood and its action is running (after [Thinking], which is still recognizing). */
+    data class Working(val transcript: String) : VoiceUiState
     data class Done(val transcript: String) : VoiceUiState
     data class Blocked(val reason: String) : VoiceUiState
     data class NotUnderstood(val transcript: String) : VoiceUiState

@@ -37,7 +37,8 @@ class AsrConfusionCorpusTest {
 
     private val localOnly = { r: ParseResult ->
         r is ParseResult.Command || r is ParseResult.Choice || r is ParseResult.Ask ||
-            r is ParseResult.RelativeTemp || r is ParseResult.Volume
+            r is ParseResult.RelativeTemp || r is ParseResult.Volume || r is ParseResult.AppLaunch ||
+            r is ParseResult.AppInstall || r is ParseResult.Unsupported || r is ParseResult.Help || r is ParseResult.AppAction
     }
 
     private fun numbersOf(text: String, pack: VoiceLangPack): List<String> =

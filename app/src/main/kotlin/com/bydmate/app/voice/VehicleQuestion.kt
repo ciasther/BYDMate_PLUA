@@ -28,9 +28,25 @@ enum class VehicleQuestion(val id: String) {
     WORK_MODE("work_mode"),
     LAST_TRIP_DISTANCE("last_trip_distance"),
     LAST_TRIP_CONSUMPTION("last_trip_consumption"),
-    LAST_TRIP_SUMMARY("last_trip_summary");
+    LAST_TRIP_SUMMARY("last_trip_summary"),
+    DISTANCE_TODAY("distance_today"),
+    DISTANCE_WEEK("distance_week"),
+    DISTANCE_MONTH("distance_month"),
+    TRIP_COST_MONTH("trip_cost_month"),
+    LAST_CHARGE_COST("last_charge_cost"),
+    LAST_CHARGE_KWH("last_charge_kwh"),
+    LAST_CHARGE_WHEN("last_charge_when"),
+    CHARGE_COST_MONTH("charge_cost_month");
 
     val isTrip: Boolean get() = this == LAST_TRIP_DISTANCE || this == LAST_TRIP_CONSUMPTION || this == LAST_TRIP_SUMMARY
+
+    /** Answered from the trip and charge history ([VoiceHistory]), Polish and Ukrainian only. */
+    val isHistory: Boolean
+        get() = when (this) {
+            DISTANCE_TODAY, DISTANCE_WEEK, DISTANCE_MONTH, TRIP_COST_MONTH,
+            LAST_CHARGE_COST, LAST_CHARGE_KWH, LAST_CHARGE_WHEN, CHARGE_COST_MONTH -> true
+            else -> false
+        }
 
     /** [rangeKm] is the estimate the dashboard shows: the snapshot itself holds no range. A
      *  charge or a climate setpoint of 0 is a cold-start reading, not a value. The status

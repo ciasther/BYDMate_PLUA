@@ -104,6 +104,14 @@ class WriteAllowlist(private val map: Map<String, WriteEntry>) {
             // the owner 2026-12-04, unvalidated on Leopard 3 (chat participant and Seagull catalog
             // validated the write).
             WIPER_DEV to WIPER_SERVICE_SET_FID,
+            // Seat massage level (driver 1276190736, passenger 1276190739: 1..3) and mode (driver
+            // 1276190752, passenger 1276190756: 1 = off, 2..6 = pulse, shoulder, stretch, waist, wave).
+            // competitor-v80 catalog; carve-out approved by the owner 2026-12-08, unvalidated.
+            // Only the values of [RESTRICTED_VALUES] pass.
+            1023 to 1276190736,
+            1023 to 1276190739,
+            1023 to 1276190752,
+            1023 to 1276190756,
         )
 
         /** Drive mode: written and read back on the Setting device (dev=1023). */
@@ -188,6 +196,10 @@ class WriteAllowlist(private val map: Map<String, WriteEntry>) {
             (SPOILER_DEV to SPOILER_AUTO_SET_FID) to setOf(1),
             (WIPER_DEV to WIPER_SERVICE_SET_FID) to setOf(1, 2),
             (STEERING_HEAT_STATE_DEV to STEERING_HEAT_LEVEL_FID) to setOf(1, 2, 3, 4, 5),
+            (1023 to 1276190736) to setOf(1, 2, 3),
+            (1023 to 1276190739) to setOf(1, 2, 3),
+            (1023 to 1276190752) to setOf(1, 2, 3, 4, 5, 6),
+            (1023 to 1276190756) to setOf(1, 2, 3, 4, 5, 6),
         )
 
         /** False when [entry] sits on a [RESTRICTED_VALUES] fid with a value outside its set. */
@@ -449,6 +461,14 @@ class WriteAllowlist(private val map: Map<String, WriteEntry>) {
             WriteEntry("steering_heat_level_3", 1023, STEERING_HEAT_LEVEL_FID, null, 3, 3, "climate", false, "byd-sdk BYDAutoSettingDevice + autovoice (#408)"),
             WriteEntry("steering_heat_level_4", 1023, STEERING_HEAT_LEVEL_FID, null, 4, 4, "climate", false, "byd-sdk BYDAutoSettingDevice + autovoice (#408)"),
             WriteEntry("steering_heat_level_5", 1023, STEERING_HEAT_LEVEL_FID, null, 5, 5, "climate", false, "byd-sdk BYDAutoSettingDevice + autovoice (#408)"),
+            // Passenger cabin temperature: same raw °C and 16..33 window as ac_temp_main (dev=1000 is
+            // not banned); the fid is the competitor-v80 catalog's, unvalidated.
+            WriteEntry("ac_temp_deputy", 1000, 501219376, null, 16, 33, "climate", false, "competitor-v80 catalog; owner-approved 2026-12-08"),
+            // Ambient brightness levels 1..3 (raw 2..4, +1 shifted; level 4 = ambient_light_on) — same fid
+            // and dev=1023 carve-out as ambient on/off, not tried per level.
+            WriteEntry("ambient_light_lvl1", 1023, 1069547536, null, 2, 2, "lights", false, "ambient brightness raw map"),
+            WriteEntry("ambient_light_lvl2", 1023, 1069547536, null, 3, 3, "lights", false, "ambient brightness raw map"),
+            WriteEntry("ambient_light_lvl3", 1023, 1069547536, null, 4, 4, "lights", false, "ambient brightness raw map"),
             // Drive mode rock (8) — BYD voice assistant value, not tried: the Leopard 3 support
             // flag reports it absent. Same dev=1023 carve-out as the validated modes.
             WriteEntry("drive_mode_rock", 1023, 1276260400, null, 8, 8, "drive_mode", false, "byd-sdk autovoice DrivingPatternApiImpl"),

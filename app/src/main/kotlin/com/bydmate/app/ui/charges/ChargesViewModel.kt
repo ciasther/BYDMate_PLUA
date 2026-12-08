@@ -6,7 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.bydmate.app.domain.battery.BatteryState
 import com.bydmate.app.R
 import com.bydmate.app.data.charging.AutoserviceChargingDetector
+import com.bydmate.app.data.export.CsvExport
+import com.bydmate.app.data.export.CsvExportMessage
+import com.bydmate.app.data.export.CsvFiles
+import com.bydmate.app.data.export.HistoryCsv
 import com.bydmate.app.data.local.dao.BatterySnapshotDao
+import com.bydmate.app.data.local.dao.PlaceDao
+import com.bydmate.app.data.local.entity.PlaceEntity
+import com.bydmate.app.ui.trips.customRangeMillis
 import com.bydmate.app.data.local.dao.ChargeSummary
 import com.bydmate.app.data.local.entity.ChargeEntity
 import com.bydmate.app.data.repository.ChargeRepository
@@ -17,23 +24,29 @@ import com.bydmate.app.data.repository.equivalentFullCycles
 import com.bydmate.app.data.repository.fullCycleKwh
 import com.bydmate.app.domain.battery.BatteryStateRepository
 import com.bydmate.app.util.CalendarPeriods
+import com.bydmate.app.util.Downloads
 import com.bydmate.app.util.appLocalizedContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
-enum class ChargesPeriod { TODAY, WEEK, MONTH, YEAR, ALL }
+enum class ChargesPeriod { TODAY, WEEK, MONTH, YEAR, ALL, CUSTOM }
 enum class ChargeTypeFilter { ALL, AC, DC }
 
 data class ChargesMonthGroup(
@@ -91,6 +104,11 @@ data class ChargesUiState(
     val deleteConfirmCharge: ChargeEntity? = null,
     /** Tariff periods, so the edit dialog prices a backdated session by the right rate. */
     val tariffSchedule: TariffSchedule = TariffSchedule(emptyList()),
+    val customFrom: Long? = null,
+    val customTo: Long? = null,
+    val places: List<PlaceEntity> = emptyList(),
+    val selectedPlaceId: Long? = null,
+    val exportMessage: CsvExportMessage? = null,
 ) {
     /** SOC→kWh conversions use the aged capacity, not the nominal one (#28). */
     val effectiveCapacityKwh: Double get() = nominalCapacityKwh * sohFactor
@@ -116,19 +134,24 @@ data class ChargesUiState(
 }
 
 @HiltViewModel
+@Suppress("LongParameterList") // Hilt constructor
 class ChargesViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val chargeRepository: ChargeRepository,
     private val batterySnapshotDao: BatterySnapshotDao,
     private val settingsRepository: SettingsRepository,
     private val batteryStateRepository: BatteryStateRepository,
-    private val costCalculator: CostCalculator
+    private val costCalculator: CostCalculator,
+    private val placeDao: PlaceDao,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChargesUiState())
     val uiState: StateFlow<ChargesUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+
+    internal var downloadsDir: () -> File = { Downloads.dir() }
+    internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
     init {
         viewModelScope.launch {
@@ -143,6 +166,12 @@ class ChargesViewModel @Inject constructor(
                 )
             }
         }
+        viewModelScope.launch {
+            placeDao.getAll().collect { places ->
+                _uiState.update { it.copy(places = places) }
+                if (_uiState.value.selectedPlaceId != null) loadAll()
+            }
+        }
         loadAutoserviceState()
         loadAll()
         loadLifetimeStats()
@@ -154,6 +183,39 @@ class ChargesViewModel @Inject constructor(
             it.copy(period = period, expandedMonths = emptySet(), expandedDays = emptySet())
         }
         loadAll(period = period)
+    }
+
+    fun setCustomRange(startUtcMs: Long, endUtcMs: Long) {
+        val (from, to) = customRangeMillis(startUtcMs, endUtcMs)
+        _uiState.update {
+            it.copy(
+                period = ChargesPeriod.CUSTOM, customFrom = from, customTo = to,
+                expandedMonths = emptySet(), expandedDays = emptySet(),
+            )
+        }
+        loadAll(period = ChargesPeriod.CUSTOM)
+    }
+
+    fun setPlace(placeId: Long?) {
+        _uiState.update { it.copy(selectedPlaceId = placeId, expandedMonths = emptySet(), expandedDays = emptySet()) }
+        loadAll()
+    }
+
+    fun exportCsv() {
+        val charges = _uiState.value.months.flatMap { m -> m.days.flatMap { it.charges } }
+        if (charges.isEmpty()) return
+        viewModelScope.launch {
+            val file = withContext(ioDispatcher) {
+                runCatching {
+                    CsvFiles.write(downloadsDir(), "charges", LocalDate.now(), CsvExport.toBytes(HistoryCsv.charges(charges)))
+                }.getOrNull()
+            }
+            _uiState.update { it.copy(exportMessage = CsvExportMessage(file?.name)) }
+        }
+    }
+
+    fun consumeExportMessage() {
+        _uiState.update { it.copy(exportMessage = null) }
     }
 
     fun setTypeFilter(filter: ChargeTypeFilter) {
@@ -186,6 +248,9 @@ class ChargesViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val (from, to) = dateRangeFor(period)
+            val state = _uiState.value
+            val place = state.places.firstOrNull { it.id == state.selectedPlaceId }
+            if (state.selectedPlaceId != null && place == null) _uiState.update { it.copy(selectedPlaceId = null) }
 
             chargeRepository.getChargesByDateRange(from, to).collect { rawCharges ->
                 val nonEmpty = rawCharges.filter { (it.kwhCharged ?: 0.0) >= 0.05 }
@@ -198,12 +263,13 @@ class ChargesViewModel @Inject constructor(
                     ChargeTypeFilter.DC -> nonEmpty.filter { it.type == "DC" }
                 }
 
-                val months = groupChargesByMonthDay(filtered)
+                val inPlace = chargesInPlace(filtered, place)
+                val months = groupChargesByMonthDay(inPlace)
 
                 val periodSummary = ChargeSummary(
-                    sessionCount = filtered.size,
-                    totalKwh = filtered.sumOf { it.kwhCharged ?: 0.0 },
-                    totalCost = filtered.sumOf { it.cost ?: 0.0 }
+                    sessionCount = inPlace.size,
+                    totalKwh = inPlace.sumOf { it.kwhCharged ?: 0.0 },
+                    totalCost = inPlace.sumOf { it.cost ?: 0.0 }
                 )
 
                 val autoExpandMonth = months.firstOrNull()?.yearMonth
@@ -381,6 +447,8 @@ class ChargesViewModel @Inject constructor(
             ChargesPeriod.MONTH -> CalendarPeriods.startOfMonth(now) to now
             ChargesPeriod.YEAR -> CalendarPeriods.startOfYear(now) to now
             ChargesPeriod.ALL -> 0L to now
+            ChargesPeriod.CUSTOM ->
+                (_uiState.value.customFrom ?: 0L) to (_uiState.value.customTo ?: now)
         }
     }
 

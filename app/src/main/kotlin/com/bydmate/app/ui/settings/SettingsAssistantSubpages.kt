@@ -606,6 +606,7 @@ internal fun AssistantMorePage(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onNavigateToVoiceJournal: () -> Unit,
+    onNavigateToVoiceHelp: () -> Unit,
     onNavigateToAgentChat: () -> Unit,
 ) {
     AssistantBackRow(onBack = onBack)
@@ -633,6 +634,16 @@ internal fun AssistantMorePage(
                 onCheckedChange = { viewModel.setCloseAfterCommand(it) },
             )
             SettingDivider()
+            if (VoiceLanguage.fromCode(state.voiceLanguage).localOnly) {
+                SettingActionRow(
+                    title = stringResource(R.string.voice_help_entry_title),
+                    description = stringResource(R.string.voice_help_entry_description),
+                    buttonLabel = stringResource(R.string.voice_help_entry_title),
+                    onClick = onNavigateToVoiceHelp,
+                    style = SettingButtonStyle.Secondary,
+                )
+                SettingDivider()
+            }
             SettingActionRow(
                 title = stringResource(R.string.settings_voice_journal_entry_title),
                 description = stringResource(R.string.settings_voice_journal_entry_description),

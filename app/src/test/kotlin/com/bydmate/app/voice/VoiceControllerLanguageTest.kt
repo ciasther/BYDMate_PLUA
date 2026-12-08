@@ -381,8 +381,9 @@ class VoiceControllerLanguageTest {
         r.next("123")
 
         assertEquals(VoiceLanguage.UK to VoiceLanguage.PL, r.spoken.first().second to r.spoken.last().second)
-        assertEquals(VoiceLanguage.PL.notUnderstood, r.spoken.last().first)
-        assertEquals(VoiceOverlayText.notUnderstood(VoiceLanguage.PL, "123"), r.shown.get())
+        val hint = VoiceRefusalText.hint(VoiceLanguage.PL)
+        assertEquals("${VoiceLanguage.PL.notUnderstood}. $hint", r.spoken.last().first)
+        assertEquals(VoiceOverlayText.notUnderstood(VoiceLanguage.PL, "123") + ". $hint", r.shown.get())
     }
 
     @Test fun `RU EN and ES with a typo get no fuzzy match, no suggestion and no language override`() {

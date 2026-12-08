@@ -1,7 +1,6 @@
 package com.bydmate.app.agent
 
 import android.content.Context
-import android.content.Intent
 import android.location.Location
 import android.os.SystemClock
 import android.util.Log
@@ -10,6 +9,7 @@ import com.bydmate.app.cluster.ClusterVoiceControl
 import com.bydmate.app.camera.BlindSpotPreferences
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.ActionValidationError
+import com.bydmate.app.data.automation.AppActions
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.ConfirmOverlayManager
 import com.bydmate.app.data.automation.DispatchResult
@@ -63,6 +63,7 @@ import com.bydmate.app.ui.automation.OPERATORS
 import com.bydmate.app.ui.automation.TRIGGER_PARAMS
 import com.bydmate.app.ui.automation.TriggerParamOption
 import com.bydmate.app.ui.automation.localizedEnumLabel
+import com.bydmate.app.voice.LauncherApps
 import com.bydmate.app.voice.VoiceGate
 import com.bydmate.app.voice.VoiceLanguage
 import com.bydmate.app.voice.VoiceOverlayText
@@ -233,7 +234,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
     }
 
     /** Test seam - launchable apps as label to package pairs. */
-    internal var launcherAppsProvider: () -> List<Pair<String, String>> = { queryLauncherApps() }
+    internal var launcherAppsProvider: () -> List<Pair<String, String>> = { LauncherApps.query(context) }
 
     /** Test seam - a11y read of the Navigator window. findNavigatorRoot() also sees the
      *  Navigator when it is minimized or projected to the instrument cluster (display 2),
@@ -347,14 +348,6 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
                     cachedRuleNames = rules.filter { it.enabled }.map { it.name }.sorted()
                 }
             }
-        }
-    }
-
-    private fun queryLauncherApps(): List<Pair<String, String>> {
-        val pm = context.packageManager
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        return pm.queryIntentActivities(intent, 0).map {
-            it.loadLabel(pm).toString() to it.activityInfo.packageName
         }
     }
 
@@ -1731,20 +1724,14 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         val apps = runCatchingCancellable { launcherAppsProvider() }.getOrNull()
             ?: return Built.Error("список приложений недоступен")
         val needle = name.lowercase()
-        // Alias hit: resolve to the first candidate package present in the launcher list, so an
-        // alias never launches an app this car does not have; miss falls through to label match.
+        // Alias hit: resolves to the first candidate package present in the launcher list, so an
+        // alias never launches an app this car does not have; a miss falls through to the label match.
         val candidates = if (needle == NAVIGATOR_ALIAS) chosenNavigatorPackages() else APP_ALIASES[needle]
-        val aliasMatch = candidates?.firstNotNullOfOrNull { pkg ->
-            apps.firstOrNull { it.second == pkg }
-        }
-        if (aliasMatch != null) return Built.Value(aliasMatch)
-        val exact = apps.filter { it.first.lowercase() == needle }
-        val matches = exact.ifEmpty { apps.filter { it.first.lowercase().contains(needle) } }
-        return when {
-            matches.isEmpty() -> Built.Error("приложение не найдено: $name")
-            matches.size > 1 -> Built.Error(
-                "несколько совпадений: ${matches.take(5).joinToString(", ") { it.first }}. Уточни название")
-            else -> Built.Value(matches.single())
+        return when (val m = LauncherApps.match(apps, name, candidates)) {
+            LauncherApps.Match.None -> Built.Error("приложение не найдено: $name")
+            is LauncherApps.Match.Ambiguous -> Built.Error(
+                "несколько совпадений: ${m.apps.take(5).joinToString(", ") { it.first }}. Уточни название")
+            is LauncherApps.Match.Found -> Built.Value(m.app)
         }
     }
 
@@ -1790,8 +1777,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             .put("note", if (on) "$label уже на приборке" else "проекции уже нет на приборке")
             .toString()
         val result = actionDispatcher.dispatch(
-            ActionDef(command = "cluster_projection", displayName = "Вывод на приборку",
-                kind = "cluster_projection", payload = if (on) "1" else "0"), data = null)
+            AppActions.clusterProjection(on), data = null)
         return when {
             result.success -> JSONObject().put("ok", true).put("app", label).toString()
             // The daemon restart is a "try again in a minute", not a failed command.
@@ -1809,9 +1795,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
     private suspend fun setSentry(args: JSONObject): String {
         val on = requireBoolArg(args, "on")
             ?: return """{"error":"не указано, включить или выключить охрану"}"""
-        val action = ActionDef(command = "sentry",
-            displayName = if (on) "Включить охрану" else "Выключить охрану",
-            kind = "sentry", payload = if (on) "1" else "0")
+        val action = AppActions.sentry(on)
         if (ActionDispatcher.isDangerousAction(action)) {
             return confirmDangerous(action, action.displayName)
         }
@@ -1824,9 +1808,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
     private suspend fun setHotspot(args: JSONObject): String {
         val on = requireBoolArg(args, "on")
             ?: return """{"error":"не указано, включить или выключить точку доступа"}"""
-        val action = ActionDef(command = "hotspot",
-            displayName = if (on) "Включить точку доступа" else "Выключить точку доступа",
-            kind = "hotspot", payload = if (on) "1" else "0")
+        val action = AppActions.hotspot(on)
         if (ActionDispatcher.isDangerousAction(action)) {
             return confirmDangerous(action, action.displayName)
         }
@@ -1839,9 +1821,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
     private suspend fun setScreen(args: JSONObject): String {
         val on = requireBoolArg(args, "on")
             ?: return """{"error":"не указано, включить или выключить экран"}"""
-        val action = ActionDef(command = "screen",
-            displayName = if (on) "Включить экран" else "Выключить экран",
-            kind = "screen", payload = if (on) "1" else "0")
+        val action = AppActions.screen(on)
         val result = actionDispatcher.dispatch(action, data = null)
         return dispatchJson(result)
     }
@@ -2297,27 +2277,19 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
                 Built.Value(ActionDef(command = "", displayName = "YouTube: $query", kind = "youtube",
                     payload = JSONObject().put("mode", mode).put("query", query).toString()))
             }
-            "go_home" -> Built.Value(
-                ActionDef(command = "", displayName = "Домой", kind = "go_home"))
-            "go_back" -> Built.Value(
-                ActionDef(command = "", displayName = "Назад", kind = "go_back"))
+            "go_home" -> Built.Value(AppActions.goHome())
+            "go_back" -> Built.Value(AppActions.goBack())
             "sentry" -> {
                 val on = requireBoolArg(a, "on") ?: return Built.Error("не указано состояние охранного режима")
-                Built.Value(ActionDef(command = "sentry",
-                    displayName = if (on) "Включить охрану" else "Выключить охрану",
-                    kind = "sentry", payload = if (on) "1" else "0"))
+                Built.Value(AppActions.sentry(on))
             }
             "hotspot" -> {
                 val on = requireBoolArg(a, "on") ?: return Built.Error("для hotspot укажи on: true или false")
-                Built.Value(ActionDef(command = "hotspot",
-                    displayName = if (on) "Включить точку доступа" else "Выключить точку доступа",
-                    kind = "hotspot", payload = if (on) "1" else "0"))
+                Built.Value(AppActions.hotspot(on))
             }
             "screen" -> {
                 val on = requireBoolArg(a, "on") ?: return Built.Error("для screen укажи on: true или false")
-                Built.Value(ActionDef(command = "screen",
-                    displayName = if (on) "Включить экран" else "Выключить экран",
-                    kind = "screen", payload = if (on) "1" else "0"))
+                Built.Value(AppActions.screen(on))
             }
             "app_launch", "app_close" -> {
                 val name = a.optString("app").trim()
@@ -2342,8 +2314,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             "cluster_projection" -> {
                 val on = requireBoolArg(a, "on")
                     ?: return Built.Error("не указано состояние проекции на приборку")
-                Built.Value(ActionDef(command = "cluster_projection", displayName = "Вывод на приборку",
-                    kind = "cluster_projection", payload = if (on) "1" else "0"))
+                Built.Value(AppActions.clusterProjection(on))
             }
             "speak" -> {
                 val text = a.optString("text").trim()
@@ -2378,16 +2349,8 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
                         .put("side", side).toString(),
                 ))
             }
-            // Both target the running session, so they carry no payload (mirrors
-            // newSplitScreenCloseAction/newSplitScreenToggleAction in AutomationViewModel).
-            "split_screen_close" -> Built.Value(ActionDef(
-                command = "", displayName = "Закрыть разделённый экран",
-                kind = "split_screen_close", payload = null,
-            ))
-            "split_screen_toggle" -> Built.Value(ActionDef(
-                command = "", displayName = "Переключить разделённый экран",
-                kind = "split_screen_toggle", payload = null,
-            ))
+            "split_screen_close" -> Built.Value(AppActions.splitScreenClose())
+            "split_screen_toggle" -> Built.Value(AppActions.splitScreenToggle())
             else -> Built.Error("недопустимый тип действия: $kind")
         }
     }

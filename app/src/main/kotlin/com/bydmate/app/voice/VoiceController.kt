@@ -13,6 +13,7 @@ import com.bydmate.app.R
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
+import com.bydmate.app.ui.navigation.ExternalRoute
 import com.bydmate.app.ui.overlay.ListeningOverlay
 import com.bydmate.app.util.AppStrings
 import com.bydmate.app.util.appLocalizedContext
@@ -80,6 +81,22 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     internal fun injectVoiceModelDownloads(downloads: VoiceModelDownloads) {
         voiceModelDownloads = downloads
     }
+
+    @Volatile private var voiceHistory: VoiceHistory? = null
+
+    @Inject
+    internal fun injectVoiceHistory(history: VoiceHistory) {
+        voiceHistory = history
+    }
+
+    @Volatile private var aliasStore: VoiceAliasStore? = null
+
+    @Inject
+    internal fun injectAliasStore(store: VoiceAliasStore) {
+        aliasStore = store
+    }
+
+    private val hintGate = VoiceRefusalText.HintGate { clock() }
 
     @Volatile private var voiceSamples: VoiceSamples? = null
 
@@ -222,6 +239,19 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     internal var showAnswerHook: (String) -> Unit = { text -> ListeningOverlay.showAnswer(text) }
     internal var clearDialogHook: () -> Unit = { ListeningOverlay.clearDialog() }
 
+    // Test seam: the overlay card renders the typed state; the hint is the "what can I say" line (PL/UK only).
+    internal var statusHook: (VoiceUiState, String?) -> Unit = { s, hint -> ListeningOverlay.setStatus(s, hint) }
+
+    init {
+        scope.launch { _state.collect { s -> runCatching { statusHook(s, overlayHint(s)) } } }
+    }
+
+    private fun overlayHint(s: VoiceUiState): String? {
+        if (s !is VoiceUiState.NotUnderstood) return null
+        val lang = runCatching { replyLanguage() }.getOrNull() ?: return null
+        return if (lang.localOnly) VoiceRefusalText.hint(lang) else null
+    }
+
     /** Speak a short phrase for every session outcome (not only agent answers).
      *  Overlay text stays detailed; the spoken phrase is terse for the road. */
     private suspend fun announce(overlay: String, spoken: String, done: Boolean = false) {
@@ -335,7 +365,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             // The message is in the UI language; only Russian speaks it verbatim, other voice
             // languages speak their own terse failed phrase.
             val spoken = if (identity.language == VoiceLanguage.RU) msg else identity.language.failed
-            _state.value = VoiceUiState.NotUnderstood("")
+            _state.value = VoiceUiState.Blocked(msg)
             record(
                 VoiceJournalEntry(transcript = "", route = VoiceJournalEntry.Route.REFUSED, detail = "",
                     outcome = VoiceJournalEntry.Outcome.ERROR, reason = msg, refusal = VoiceRefusal.MODEL_MISSING),
@@ -765,7 +795,8 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
      *  An automation phrase goes first so the user can take over a phrase the parser gets wrong;
      *  it never fires from inside a longer utterance, so «открой окно» never swallows
      *  «открой окно наполовину», «не открывай окно» or «открой окно на палец». */
-    private suspend fun resolve(text: String, nearAutomation: Boolean): Resolution {
+    private suspend fun resolve(spoken: String, nearAutomation: Boolean): Resolution {
+        val text = aliasStore?.substitute(spoken, replyLanguage()) ?: spoken
         automationResolver.match(text)?.let { return Resolution.Auto(it) }
         localContextResolution(text)?.let { return it }
         // A near miss of a user's own phrase is a misheard trigger, never a fuzzy built-in command.
@@ -842,7 +873,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         val pack = VoiceLangPack.of(replyLanguage())?.takeIf { it.language.localOnly } ?: return false
         val n = VoiceContext.answerNumber(pack.words(command), slot) ?: return false
         heard(decodeMs, "number_answer")
-        _state.value = VoiceUiState.Thinking
+        _state.value = VoiceUiState.Working(command)
         execute(listOf(slot.command(n)), command, decodeMs)
         return true
     }
@@ -907,8 +938,10 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         is ParseResult.RelativeTemp -> Resolution.RelTemp(r.sign)
         is ParseResult.Volume -> Resolution.Vol(r.payload)
         ParseResult.Music -> Resolution.Music
-        is ParseResult.Media, is ParseResult.NavigateSearch, is ParseResult.PlayMusic, is ParseResult.YouTube ->
-            Resolution.Online(r)
+        is ParseResult.Media, is ParseResult.NavigateSearch, is ParseResult.PlayMusic, is ParseResult.YouTube,
+        is ParseResult.AppLaunch, is ParseResult.AppInstall, is ParseResult.AppAction -> Resolution.Online(r)
+        is ParseResult.Unsupported -> Resolution.Unsupported(r.id)
+        ParseResult.Help -> Resolution.Help
         is ParseResult.Navigate -> Resolution.Navigate(r.shortcut, r.go)
         ParseResult.OpenNavigator -> Resolution.OpenNavigator
         is ParseResult.Choice -> Resolution.AskChoice(r.options, r.approx)
@@ -919,15 +952,20 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         ParseResult.Unrecognized -> Resolution.None(VoiceRefusal.UNRECOGNIZED)
     }
 
-    private suspend fun resolveQuestion(question: VehicleQuestion, language: VoiceLanguage): Resolution =
-        question
-            .takeIf { it.isTrip || gate.snapshotAgeMs()?.let { age -> age <= ASK_MAX_SNAPSHOT_AGE_MS } == true }
-            ?.answer(gate.vehicleSnapshot(), gate.rangeKm(), language, if (question.isTrip) lastTripOrNull() else null)
-            ?.let { Resolution.Answer(question, it) } ?: Resolution.None(VoiceRefusal.VALUE_UNKNOWN)
+    private suspend fun resolveQuestion(question: VehicleQuestion, language: VoiceLanguage): Resolution {
+        val text = when {
+            question.isHistory -> voiceHistory?.answer(question, language)
+            question.isTrip || gate.snapshotAgeMs()?.let { age -> age <= ASK_MAX_SNAPSHOT_AGE_MS } == true ->
+                question.answer(gate.vehicleSnapshot(), gate.rangeKm(), language, if (question.isTrip) lastTripOrNull() else null)
+            else -> null
+        }
+        return text?.let { Resolution.Answer(question, it) } ?: Resolution.None(VoiceRefusal.VALUE_UNKNOWN)
+    }
 
     /** Execute a resolved command and set the terminal voice UI state. */
     private suspend fun apply(res: Resolution, transcript: String, decodeMs: Long) {
         noteStep(res)
+        _state.value = VoiceUiState.Working(transcript)
         when (res) {
             is Resolution.Cmd -> execute(res.commands, transcript, decodeMs, res.label)
             is Resolution.RelTemp -> dispatchRelativeTemp(res.sign, transcript, decodeMs)
@@ -939,9 +977,14 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             is Resolution.Navigate -> dispatchHomeWork(res.shortcut, res.go, transcript, decodeMs)
             Resolution.OpenNavigator -> dispatchOpenNavigator(transcript, decodeMs)
             is Resolution.Answer -> answer(res, transcript, decodeMs)
+            is Resolution.Unsupported, Resolution.Help -> unsupportedOrHelp(res, transcript, decodeMs)
             is Resolution.Auto -> fireAutomation(res.match, transcript, decodeMs)
             is Resolution.None -> agentFallback(transcript, decodeMs)
         }
+    }
+
+    private suspend fun unsupportedOrHelp(res: Resolution, transcript: String, decodeMs: Long) {
+        if (res is Resolution.Unsupported) refuseUnsupported(res.id, transcript, decodeMs) else openHelp(transcript, decodeMs)
     }
 
     /** A relative step is repeatable for [VoiceContext.MAX_AGE_MS]; any other resolved phrase ends it. */
@@ -1078,7 +1121,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 data = snapshot
             )
             if (!result.success) {
-                failReason = result.reason ?: transcript
+                failReason = result.reason ?: VoiceRefusalText.noReason(replyLanguage())
                 break
             }
         }
@@ -1140,8 +1183,10 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 Failure("app not installed: ${plan.app}", pack?.appNotInstalled(plan.app)), transcript, decodeMs)
             is VoiceOnlineActions.Plan.ChooseMusicApp -> report(plan.label, "cmd=none",
                 Failure("music app not chosen", pack?.chooseMusicApp), transcript, decodeMs)
+            is VoiceOnlineActions.Plan.NotFound -> report(plan.label, "cmd=none app=not_found",
+                Failure("app not found", VoiceRefusalText.appNotFound(lang, plan.name)), transcript, decodeMs)
             is VoiceOnlineActions.Plan.Run ->
-                if (dispatchMedia(plan.action, plan.label, transcript, decodeMs) && plan.closeSession) {
+                if (dispatchMedia(plan.action, plan.label, transcript, decodeMs, plan.failureText) && plan.closeSession) {
                     scheduleSessionClose(REASON_PLAY_MUSIC, waitForSpeech = true)
                 }
         }
@@ -1189,10 +1234,17 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
 
     /** Runs a dictionary media [action] (never speed-gated) and reports it like any command;
      *  [label] is its journal command. True when it ran. */
-    private suspend fun dispatchMedia(action: ActionDef, label: String, transcript: String, decodeMs: Long): Boolean {
+    private suspend fun dispatchMedia(
+        action: ActionDef,
+        label: String,
+        transcript: String,
+        decodeMs: Long,
+        failureText: String? = null,
+    ): Boolean {
         val result = actionDispatcher.dispatch(action, data = gate.vehicleSnapshot())
         report(label, "cmd=${action.kind} payload=${action.payload}",
-            if (result.success) null else Failure(result.reason ?: transcript), transcript, decodeMs)
+            if (result.success) null else Failure(result.reason ?: VoiceRefusalText.noReason(replyLanguage()), failureText),
+            transcript, decodeMs)
         return result.success
     }
 
@@ -1235,6 +1287,35 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         record(nluEntry(transcript, decodeMs, res.label, VoiceJournalEntry.Outcome.OK).copy(answer = res.text),
             "NLU answered: cmd=${res.label} answer=\"${res.text}\" transcript=\"$transcript\"")
         announce(res.text, res.text, done = true)
+    }
+
+    /** A feature the app does not drive: said and shown, journaled as a refusal with its own code; nothing is dispatched. */
+    private suspend fun refuseUnsupported(id: String, transcript: String, decodeMs: Long) {
+        val text = VoiceUnsupported.message(id, replyLanguage())
+        earcon.fail()
+        _state.value = VoiceUiState.Blocked(text)
+        record(VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.REFUSED,
+            detail = withDecodeMs(transcript, decodeMs), outcome = VoiceJournalEntry.Outcome.BLOCKED, reason = text,
+            refusal = VoiceUnsupported.refusalCode(id), asrMs = decodeMs), "NLU unsupported: id=$id transcript=\"$transcript\"")
+        announce(text, text)
+    }
+
+    /** «co mogę powiedzieć»: opens the help screen; the activity start failing is reported like any failed action. */
+    private suspend fun openHelp(transcript: String, decodeMs: Long) {
+        val text = VoiceRefusalText.openingHelp(replyLanguage())
+        val opened = try {
+            context.startActivity(ExternalRoute.intent(context, ExternalRoute.VOICE_HELP))
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "open voice help failed: ${e.message}")
+            false
+        }
+        if (!opened) return report("help", "cmd=help", Failure("help screen not opened"), transcript, decodeMs)
+        earcon.ok()
+        _state.value = VoiceUiState.Done(transcript)
+        record(nluEntry(transcript, decodeMs, "help", VoiceJournalEntry.Outcome.OK).copy(answer = text),
+            "NLU help opened: transcript=\"$transcript\"")
+        announce(text, text, done = true)
     }
 
     private suspend fun fireAutomation(match: VoiceAutomationMatch, transcript: String, decodeMs: Long) {
@@ -1317,13 +1398,14 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 VoiceRefusal.ASR_EMPTY, "Agent skipped: blank transcript", VoiceOverlayText.notUnderstoodBlank(lang), "Не понял",
             )
             lang.localOnly -> {
-                val message = VoiceOverlayText.notUnderstood(lang, transcript)
-                LocalRefusal(why, "Agent skipped: local-only language", message, "Не понял")
+                val hint = VoiceRefusalText.hint(lang).takeIf { why == VoiceRefusal.UNRECOGNIZED && hintGate.take() }
+                val message = VoiceOverlayText.notUnderstood(lang, transcript) + hint?.let { ". $it" }.orEmpty()
+                LocalRefusal(why, "Agent skipped: local-only language", message, hint?.let { "${lang.notUnderstood}. $it" } ?: "Не понял")
             }
             else -> return false
         }
         earcon.fail()
-        _state.value = VoiceUiState.NotUnderstood(transcript)
+        _state.value = VoiceUiState.NotUnderstood(if (blank) "" else transcript)
         record(VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.REFUSED,
             detail = withDecodeMs(transcript, decodeMs), outcome = VoiceJournalEntry.Outcome.NOT_UNDERSTOOD,
             refusal = refusal.refusal, asrMs = decodeMs), refusal.note)
@@ -1338,6 +1420,7 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         // Why no local resolver took the phrase: the agent entries below carry it.
         val why = turn.agentReason ?: VoiceRefusal.UNRECOGNIZED
         if (refuseWithoutAgent(transcript, decodeMs, why)) return
+        _state.value = VoiceUiState.Working(transcript)
         val queue = if (gate.ttsEnabled()) runCatching { ttsEngine.startQueue() }.getOrNull() else null
         val streamed = StringBuilder()
         var queuedAny = false
@@ -1465,7 +1548,8 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
                 record(VoiceJournalEntry(transcript = transcript, route = VoiceJournalEntry.Route.REFUSED,
                     detail = withDecodeMs(transcript, decodeMs), outcome = VoiceJournalEntry.Outcome.NOT_UNDERSTOOD,
                     refusal = why, asrMs = decodeMs), "Agent disabled: transcript=\"$transcript\"")
-                announce(VoiceOverlayText.notUnderstood(replyLanguage(), transcript), "Не понял")
+                val lang = replyLanguage()
+                announce(VoiceOverlayText.notUnderstood(lang, transcript), "Не понял")
             }
             is AgentResult.Error -> {
                 val lang = replyLanguage()
@@ -1498,13 +1582,16 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
             val label: String get() = "ask:${question.id}"
         }
         data class Auto(val match: VoiceAutomationMatch) : Resolution
+        /** A feature the app does not drive ([VoiceUnsupported]): said so, nothing is dispatched. */
+        data class Unsupported(val id: String) : Resolution
+        data object Help : Resolution
         /** Nothing local claimed the phrase: it goes to the agent; [reason] is a VoiceRefusal code. */
         data class None(val reason: String) : Resolution
 
         /** The route code of the trace. */
         val route: String get() = when (this) {
             is Cmd -> if (label.startsWith("phrase:")) "phrase" else "nlu"
-            is RelTemp, is Vol, Music, is Online, is AskNumber, is AskChoice, is Navigate, OpenNavigator, is Answer -> "nlu"
+            is RelTemp, is Vol, Music, is Online, is AskNumber, is AskChoice, is Navigate, OpenNavigator, is Answer, is Unsupported, Help -> "nlu"
             is Auto -> "automation"
             is None -> "agent"
         }

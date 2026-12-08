@@ -1,6 +1,7 @@
 package com.bydmate.app.voice
 
 import android.util.Log
+import com.bydmate.app.data.local.entity.ActionDef
 
 sealed interface ParseResult {
     /** One utterance can run several dispatchable commands (both seats, the windows "кроме"
@@ -30,6 +31,16 @@ sealed interface ParseResult {
     /** An ambiguous phrase ("lewa szyba"): the driver is asked which of [options] is meant; not a command.
      *  [approx]: it came from a near miss, not from an exact phrase. */
     data class Choice(val options: List<ChoiceOption>, val approx: Boolean = false) : ParseResult
+    /** PL/UK: start the installed app the driver named ([name] is the spoken text, matched later against the launcher). */
+    data class AppLaunch(val name: String) : ParseResult
+    /** PL/UK: open the app store's search for [query]; nothing is installed by the assistant. */
+    data class AppInstall(val query: String) : ParseResult
+    /** A feature the car does not expose to this app ([id] in [VoiceUnsupported]): said so, nothing is sent. */
+    data class Unsupported(val id: String) : ParseResult
+    /** An app-level action ([com.bydmate.app.data.automation.AppActions.voice]) run through the dispatcher; no vehicle command. */
+    data class AppAction(val action: ActionDef) : ParseResult
+    /** Open the screen listing what can be said. */
+    data object Help : ParseResult
     data object Unrecognized : ParseResult
 }
 
@@ -120,6 +131,7 @@ object NluParser {
             ?: VoiceTailCommands.parse(tokens, pack, dict.vocabulary)
             ?: (if (fuzzy) (dict.near(words, pack) as? Near.Run)?.result else null)
             ?: (if (fuzzy) VoiceTailCommands.parse(tokens, pack, dict.vocabulary, approx = true) else null)
+            ?: VoiceTailCommands.parseApp(tokens, pack, dict.vocabulary)
             ?: ParseResult.Unrecognized
         if (result is ParseResult.Unrecognized) Log.i(TAG, "no match: words=${words.joinToString(" ").take(80)}")
         return result

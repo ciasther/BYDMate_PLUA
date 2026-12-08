@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_period_custom">范围</string>
+    <string name="history_range_ok">确定</string>
+    <string name="history_range_cancel">取消</string>
+    <string name="history_export_csv">CSV</string>
+    <string name="history_export_saved">已保存到“下载”：%1$s</string>
+    <string name="history_export_failed">无法保存 CSV</string>
+</resources>

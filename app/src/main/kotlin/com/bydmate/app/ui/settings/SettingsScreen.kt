@@ -89,6 +89,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     onNavigateToAgentChat: () -> Unit = {},
     onNavigateToVoiceJournal: () -> Unit = {},
+    onNavigateToVoiceHelp: () -> Unit = {},
     onNavigateToTariffPeriods: () -> Unit = {},
     onOpenAssistantSetup: () -> Unit = {},
 ) {
@@ -154,11 +155,35 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         var selected by rememberSaveable { mutableStateOf(SettingsSection.VOICE) }
+        var assistantPage by rememberSaveable { mutableStateOf(AssistantPage.MAIN) }
+        var query by rememberSaveable { mutableStateOf("") }
         val hiddenSelected = selected == SettingsSection.SMART_HOME
         val safeSelected = if (hiddenSelected && !state.devModeUnlocked) {
             SettingsSection.VOICE
         } else {
             selected
+        }
+
+        SettingsSearchField(query = query, onQueryChange = { query = it })
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (query.trim().length >= SEARCH_MIN_CHARS) {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = CardSurface),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                SettingsSearchResults(
+                    query = query,
+                    onPick = { entry ->
+                        selected = entry.section
+                        assistantPage = entry.page ?: AssistantPage.MAIN
+                        query = ""
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            return@Column
         }
 
         Row(
@@ -190,7 +215,11 @@ fun SettingsScreen(
                         SettingsSection.BATTERY -> BatterySection(state, viewModel, onNavigateToTariffPeriods)
                         SettingsSection.INTEGRATIONS -> IntegrationsSection(state, viewModel)
                         SettingsSection.VOICE -> VoiceSettingsContent(
-                            state, viewModel, onNavigateToVoiceJournal, onNavigateToAgentChat, onOpenAssistantSetup,
+                            state, viewModel, onNavigateToVoiceJournal, onNavigateToAgentChat,
+                            onNavigateToVoiceHelp = onNavigateToVoiceHelp,
+                            page = assistantPage,
+                            onPageChange = { assistantPage = it },
+                            onOpenAssistantSetup = onOpenAssistantSetup,
                             paneScrollState = paneScrollState,
                         )
                         SettingsSection.WIDGET -> WidgetSection()

@@ -41,6 +41,16 @@ data class SeatCommand(val group: SeatGroup, val level: Int)
 object CommandTranslator {
     data class Resolved(val actionName: String, val value: Int)
 
+    // ── Seat massage ── CANDIDATE (dev=1023 carve-out): level 1..3 on one fid, mode on another (1 = off) ──
+    private val massage: Map<String, Resolved> = buildMap {
+        for ((seat, name) in listOf("主驾" to "driver", "副驾" to "passenger")) {
+            for (level in 1..3) put("${seat}按摩${level}档", Resolved("${name}_massage_lvl$level", level))
+            put("${seat}按摩关闭", Resolved("${name}_massage_off", 1))
+            listOf("脉冲" to "pulse", "肩部" to "shoulder", "拉伸" to "stretch", "腰部" to "waist", "波浪" to "wave")
+                .forEachIndexed { i, (zh, mode) -> put("${seat}按摩$zh", Resolved("${name}_massage_$mode", i + 2)) }
+        }
+    }
+
     private val table: Map<String, Resolved> = mapOf(
         // ── Windows (full open / full close) ── dedicated open/close fids ─────
         // "Open" and "close" are their own commands on the car, not the positions
@@ -142,6 +152,9 @@ object CommandTranslator {
         "关闭车内灯" to Resolved("interior_light_off", 1),
         "氛围灯打开" to Resolved("ambient_light_on",   5),
         "氛围灯关闭" to Resolved("ambient_light_off",  1),  // raw +1 shift: 1 = off (lvl0)
+        "氛围灯亮度1档" to Resolved("ambient_light_lvl1", 2),
+        "氛围灯亮度2档" to Resolved("ambient_light_lvl2", 3),
+        "氛围灯亮度3档" to Resolved("ambient_light_lvl3", 4),
 
         // ── DRL (ДХО) ── LIVE_VALIDATED (dev=1004 carve-out) ──────────────────
         "打开日行灯" to Resolved("drl_on",  1),
@@ -205,7 +218,7 @@ object CommandTranslator {
         "山地模式" to Resolved("drive_mode_mountain", 7),
         "岩石模式" to Resolved("drive_mode_rock",     8),
         "智能模式" to Resolved("drive_mode_smart",    21),
-    )
+    ) + massage
 
     /** Fridge temperature presets fan out to [fridge_mode, fridge_temp_*]. Cooling raw
      *  = °C + 19; heating raw = °C. Mode is set alongside so each action is self-contained. */
@@ -272,6 +285,10 @@ object CommandTranslator {
             val celsius = m.groupValues[1].toInt().coerceIn(TEMP_MIN, TEMP_MAX)
             return listOf(Resolved("ac_temp_main", celsius))
         }
+        DEPUTY_TEMP_REGEX.matchEntire(stripped)?.let { m ->
+            val celsius = m.groupValues[1].toInt().coerceIn(TEMP_MIN, TEMP_MAX)
+            return listOf(Resolved("ac_temp_deputy", celsius))
+        }
         // Dynamic fridge setpoints: 冰箱制冷<N>度 / 冰箱制热<N>度 for ANY N — the agent
         // catalog exposes the full validated ranges (-6..6 cool / 35..50 heat) while the
         // composite presets above cover only the fixed UI steps. Clamped to the
@@ -301,6 +318,7 @@ object CommandTranslator {
 
     // Dynamic temperature command: 设置温度<N> (e.g. 设置温度24). Range-clamped in resolve().
     private val TEMP_REGEX = Regex("""设置温度(\d+)""")
+    private val DEPUTY_TEMP_REGEX = Regex("""设置副驾温度(\d+)""")
     private const val TEMP_MIN = 16
     private const val TEMP_MAX = 33
 
@@ -330,7 +348,7 @@ object CommandTranslator {
     private const val HALF_PCT = 50
 
     /** Action names produced only by dynamic resolution (absent from [table]). */
-    private val DYNAMIC_ACTIONS = setOf("ac_temp_main", "ac_wind_level")
+    private val DYNAMIC_ACTIONS = setOf("ac_temp_main", "ac_temp_deputy", "ac_wind_level")
 
     /** Set of all action_names referenced by this translator. Used by invariant test. */
     fun allActions(): Set<String> =

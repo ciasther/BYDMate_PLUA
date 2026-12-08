@@ -129,7 +129,7 @@ class BYDMateApp : Application(), Configuration.Provider {
         scheduleDataThinning()
         appScope.launch {
             com.bydmate.app.service.UpdateApkCleanup.run(
-                android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
+                com.bydmate.app.util.Downloads.dir(),
                 BuildConfig.VERSION_NAME,
             )
         }

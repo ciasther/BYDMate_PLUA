@@ -611,3 +611,87 @@ REJECT	пізніше	UNRECOGNIZED
 REJECT	і ще	UNRECOGNIZED
 REJECT	та ще	UNRECOGNIZED
 REJECT	й	UNRECOGNIZED
+# ---- plua-qol: app launch/install, navigation verbs, music apps, unsupported, help, history, W1-W4, app actions ----
+MUST	запусти ютуб	APP_LAUNCH:ютуб
+MUST	запусти застосунок Спотіфай	APP_LAUNCH:спотіфай
+MUST	відкрий додаток Вейз	APP_LAUNCH:вейз
+MUST	відкрий програму Гугл карти	APP_LAUNCH:гугл карти
+MUST	увімкни застосунок Телеграм	APP_LAUNCH:телеграм
+MUST	встанови телеграм	APP_INSTALL:телеграм
+MUST	встанови застосунок Вейз	APP_INSTALL:вейз
+MUST	завантаж додаток Спотіфай	APP_INSTALL:спотіфай
+MUST	знайди в магазині навігатор	APP_INSTALL:навігатор
+MUST	шукай в магазині карти	APP_INSTALL:карти
+MUST	давай до Львова	SEARCH:львова
+MUST	гайда до дому	NAVIGATE:home
+MUST	рушаймо до роботи	NAVIGATE:work
+MUST	гайда Одеса	SEARCH:одеса
+MUST	пусти Скрябін на ютубі	YOUTUBE:скрябін
+MUST	увімкни пісню Океан Ельзи	PLAY:океан ельзи
+MUST	зіграй Скрябін на спотіфай	PLAY:скрябін@spotify
+MUST	пусти Скрябін на ютуб мьюзік	PLAY:скрябін@ytmusic
+MUST	увімкни дальнє світло	UNSUPPORTED:high_beam
+MUST	вимкни ближнє світло	UNSUPPORTED:low_beam
+MUST	увімкни протитуманні фари	UNSUPPORTED:fog_light
+MUST	зміни колір підсвітки	UNSUPPORTED:ambient_color
+MUST	постав колір підсвітки на синій	UNSUPPORTED:ambient_color
+MUST	увімкни двозонний клімат	UNSUPPORTED:dual_zone
+MUST	увімкни автоматичні денні вогні	UNSUPPORTED:drl_auto
+MUST	що я можу сказати	HELP
+MUST	допомога	HELP
+MUST	список команд	HELP
+MUST	скільки проїхав сьогодні	ASK:distance_today
+MUST	скільки кілометрів проїхав за тиждень	ASK:distance_week
+MUST	скільки проїхав за місяць	ASK:distance_month
+MUST	скільки коштували поїздки за місяць	ASK:trip_cost_month
+MUST	скільки коштувало останнє заряджання	ASK:last_charge_cost
+MUST	скільки енергії додалося під час останнього заряджання	ASK:last_charge_kwh
+MUST	коли востаннє заряджав	ASK:last_charge_when
+MUST	скільки витратив на заряджання за місяць	ASK:charge_cost_month
+MUST	увімкни сервісний режим двірників	雨刮维修模式
+MUST	вимкни сервісний режим двірників	退出雨刮维修模式
+MUST	підніми двірники	雨刮维修模式
+MUST	режим скеля	岩石模式
+MUST	увімкни скельний режим	岩石模式
+MUST	постав холодильник на 4 градуси	冰箱制冷4度
+MUST	постав холодильник на мінус 3 градуси	冰箱制冷-3度
+MUST	постав холодильник на 40 градусів	冰箱制热40度
+MUST	постав яскравість підсвітки на 2	氛围灯亮度2档
+MUST	зміни яскравість підсвітки на 1	氛围灯亮度1档
+MUST	постав яскравість підсвітки на 4	氛围灯打开
+MUST	увімкни масаж водія	主驾按摩1档
+MUST	увімкни масаж пасажира на рівень 3	副驾按摩3档
+MUST	увімкни масаж водія в режимі хвилі	主驾按摩波浪
+MUST	вимкни масаж пасажира	副驾按摩关闭
+MUST	постав температуру пасажира на 22	设置副驾温度22
+MUST	температура пасажира 24 градуси	设置副驾温度24
+MUST	увімкни режим охорони	ACTION:sentry:1
+MUST	вимкни режим охорони	ACTION:sentry:0
+MUST	увімкни екран	ACTION:screen:1
+MUST	вимкни екран	ACTION:screen:0
+MUST	увімкни хотспот	ACTION:hotspot:1
+MUST	вимкни хотспот	ACTION:hotspot:0
+MUST	покажи мапу на панелі приладів	ACTION:cluster_projection:1
+MUST	прибери мапу з панелі приладів	ACTION:cluster_projection:0
+MUST	перейди на головний екран	ACTION:go_home
+MUST	кнопка назад	ACTION:go_back
+MUST	поділи екран	ACTION:split_screen_toggle
+MUST	закрий поділ екрана	ACTION:split_screen_close
+REJECT	давай на 22	UNRECOGNIZED
+REJECT	запусти застосунок	UNRECOGNIZED
+REJECT	встанови застосунок	UNRECOGNIZED
+REJECT	встанови кондиціонер	UNRECOGNIZED
+REJECT	скільки проїхав за рік	UNRECOGNIZED
+REJECT	увімкни масаж водія на рівень 4	UNRECOGNIZED
+REJECT	постав масаж пасажира на 0	UNRECOGNIZED
+REJECT	постав яскравість підсвітки на 5	UNRECOGNIZED
+REJECT	постав яскравість підсвітки на 0	UNRECOGNIZED
+REJECT	постав температуру пасажира на 15	UNRECOGNIZED
+REJECT	постав температуру пасажира на 34	UNRECOGNIZED
+REJECT	постав холодильник на мінус 7 градусів	UNRECOGNIZED
+REJECT	постав холодильник на 51 градус	UNRECOGNIZED
+REJECT	не вимикай екран	UNRECOGNIZED
+REJECT	не вмикай масаж водія	UNRECOGNIZED
+REJECT	не вмикай режим охорони	UNRECOGNIZED
+REJECT	не вимикай хотспот	UNRECOGNIZED
+REJECT	не вмикай дальнє світло	UNRECOGNIZED

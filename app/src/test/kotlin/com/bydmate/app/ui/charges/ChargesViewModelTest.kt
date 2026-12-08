@@ -190,8 +190,11 @@ class ChargesViewModelTest {
         // appLocalizedContext() rebuilds a localized context via createConfigurationContext;
         // route it back to the same mock so locale ("ru") and getString stubs still apply.
         every { ctx.createConfigurationContext(any()) } returns ctx
+        val placeDao = mockk<com.bydmate.app.data.local.dao.PlaceDao> {
+            every { getAll() } returns flowOf(emptyList())
+        }
         return ChargesViewModel(
-            ctx, chargeRepo, snapshotDao, settingsRepo, batteryStateRepo, costCalculator
+            ctx, chargeRepo, snapshotDao, settingsRepo, batteryStateRepo, costCalculator, placeDao
         ) to chargeDao
     }
 

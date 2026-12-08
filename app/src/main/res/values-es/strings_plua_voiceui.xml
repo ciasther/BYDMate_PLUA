@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_help_title">Qué puedo decir</string>
+    <string name="voice_help_back">Atrás</string>
+    <string name="voice_help_search_hint">Buscar</string>
+    <string name="voice_help_empty">No se encontró nada</string>
+    <string name="voice_help_entry_title">Qué puedo decir</string>
+    <string name="voice_help_entry_description">Ejemplos de comandos del asistente polaco y ucraniano</string>
+    <string name="voice_learn_button">Enseñar</string>
+    <string name="voice_learn_title">Enseñar al asistente</string>
+    <string name="voice_learn_heard">Oído: %1$s</string>
+    <string name="voice_learn_target_label">Qué debe ocurrir</string>
+    <string name="voice_learn_save">Guardar</string>
+    <string name="voice_learn_cancel">Cancelar</string>
+    <string name="voice_learn_saved">Guardado</string>
+    <string name="voice_alias_list_title_closed">Mis frases (%1$d) ▸</string>
+    <string name="voice_alias_list_title_open">Mis frases (%1$d) ▾</string>
+    <string name="voice_alias_list_empty">No hay frases guardadas</string>
+    <string name="voice_alias_remove">Eliminar</string>
+    <string name="voice_alias_error_language">Este idioma no admite el aprendizaje</string>
+    <string name="voice_alias_error_heard_empty">Nada que guardar: la frase está vacía</string>
+    <string name="voice_alias_error_heard_too_long">La frase es demasiado larga</string>
+    <string name="voice_alias_error_heard_command">Ya es un comando del asistente</string>
+    <string name="voice_alias_error_heard_automation">Ya es una frase de automatización</string>
+    <string name="voice_alias_error_heard_negated">La frase empieza con una negación</string>
+    <string name="voice_alias_error_heard_answer">Es una respuesta de sí o no, no un comando</string>
+    <string name="voice_alias_error_target_unknown">El asistente no conoce este comando</string>
+    <string name="voice_alias_error_duplicate">Esta frase ya está guardada</string>
+    <string name="voice_alias_error_limit">Se alcanzó el límite de frases guardadas</string>
+</resources>

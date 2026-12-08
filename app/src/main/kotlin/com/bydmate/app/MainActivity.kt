@@ -2,6 +2,7 @@ package com.bydmate.app
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -29,6 +30,7 @@ import com.bydmate.app.service.UpdateChecker
 import com.bydmate.app.ui.components.ConsumptionThresholds
 import com.bydmate.app.ui.components.LocalConsumptionThresholds
 import com.bydmate.app.ui.navigation.AppNavigation
+import com.bydmate.app.ui.navigation.ExternalRoute
 import com.bydmate.app.ui.restore.PostRestoreDialog
 import com.bydmate.app.ui.restore.PostRestoreViewModel
 import com.bydmate.app.ui.theme.BYDMateTheme
@@ -42,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var updateChecker: UpdateChecker
     private val postRestoreViewModel: PostRestoreViewModel by viewModels()
+    private var pendingRoute by mutableStateOf<String?>(null)
 
     companion object {
         private const val TAG = "MainActivity"
@@ -66,6 +69,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestPermissionsIfNeeded()
+        pendingRoute = ExternalRoute.routeFrom(intent)
 
         setContent {
             val thresholds by produceState(initialValue = ConsumptionThresholds.Default) {
@@ -124,11 +128,22 @@ class MainActivity : AppCompatActivity() {
                     AppNavigation(
                         settingsRepository = settingsRepository,
                         updateChecker = updateChecker,
+                        externalRoute = pendingRoute,
+                        onExternalRouteHandled = {
+                            intent.removeExtra(ExternalRoute.EXTRA_ROUTE)
+                            pendingRoute = null
+                        },
                     )
                     PostRestoreDialog(postRestoreViewModel)
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingRoute = ExternalRoute.routeFrom(intent)
     }
 
     private fun requestPermissionsIfNeeded() {

@@ -3,17 +3,20 @@
 Wersja z lokalnym rozpoznawaniem mowy PL/UA (NVIDIA Parakeet TDT 0.6b v3 INT8, sherpa-onnx),
 lokalną syntezą Supertonic 3 i deterministycznym słownikiem poleceń.
 PL/UA nie korzystają z agentów i TTS online, nawet przy zachowanych kluczach API.
-Nierozpoznana fraza nigdy nie trafia do agenta online (`VoiceController.refuseWithoutAgent`): odpowiedź „Nie rozumiem”.
+Nierozpoznana fraza nigdy nie trafia do agenta online (`VoiceController.refuseWithoutAgent`): odpowiedź „Nie rozumiem”,
+z dopiskiem „Powiedz: co mogę powiedzieć” najwyżej raz na 10 minut (`VoiceRefusalText.HintGate`).
 Po pierwszym pobraniu modelu ASR, VAD i TTS polecenia samochodu nie wymagają internetu.
-Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innych aplikacji i internetu — patrz „Funkcje online”.
+Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube, sklep z aplikacjami) wymagają innych aplikacji i internetu — patrz „Funkcje online”.
 
 ## Co działa głosowo (PL/UA)
 - Słowniki `pl_commands.txt` i `uk_commands.txt` (`app/src/main/resources/voice/`) opisują lokalne komendy.
   Komendy: okna, szyberdach i roleta (otwórz, zamknij, uchyl, połowa, procent, pozycja komfortowa, stop),
   fotele przednie i tylne (ogrzewanie), kierownica (poziomy 1-5), lusterka, klimatyzacja
   (auto, ręczna) i nawiew, światła (w tym awaryjne, ambient, DRL, tylne logo), lodówka, podgrzewanie baterii,
-  bagażnik i przedni bagażnik, zamki, HUD, tryby jazdy, głośność, multimedia (następny, poprzedni,
-  pauza, graj), nawigacja dom/praca.
+  bagażnik i przedni bagażnik, zamki, HUD, tryby jazdy (w tym skalny), głośność, multimedia (następny, poprzedni,
+  pauza, graj), nawigacja dom/praca; wycieraczki (serwis / powrót), lodówka z temperaturą, jasność ambientu 1-4,
+  masaż fotela kierowcy i pasażera, temperatura pasażera, tryb wartownika, ekran, hotspot, obraz na zegarach,
+  ekran główny, wstecz, podział ekranu, uruchamianie aplikacji, wyszukiwanie w sklepie, pomoc „co mogę powiedzieć”.
 - Słowniki mają sekcję „More ways to say it”: potoczne warianty istniejących komend, bez nowych funkcji auta:
 
 | Grupa | PL | UK |
@@ -38,6 +41,22 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 | Podgrzewanie baterii | „włącz podgrzewanie baterii” | „увімкни підігрів батареї” |
 | Szyberdach stop | „zatrzymaj szyberdach” | „зупини люк” |
 | Multimedia | „następny utwór”, „pauza”, „graj dalej” | „наступний трек”, „пауза” |
+| Wycieraczki (serwis / powrót) | „włącz tryb serwisowy wycieraczek”, „wyłącz tryb serwisowy wycieraczek” | „увімкни сервісний режим двірників”, „вимкни сервісний режим двірників” |
+| Tryb skalny | „tryb skalny” | „скельний режим” |
+| Lodówka z temperaturą | „ustaw lodówkę na 4 stopnie”, „podgrzej lodówkę do 40 stopni” | „постав холодильник на 4 градуси”, „підігрій холодильник до 40 градусів” |
+| Jasność ambientu (1-4) | „ustaw jasność ambientu na 3” | „постав яскравість підсвітки на 3” |
+| Masaż | „włącz masaż kierowcy”, „włącz masaż pasażera na 2”, „włącz masaż kierowcy w trybie fali”, „wyłącz masaż kierowcy” | „увімкни масаж водія”, „увімкни масаж пасажира на 2”, „увімкни масаж водія в режимі хвилі”, „вимкни масаж водія” |
+| Temperatura pasażera | „ustaw temperaturę pasażera na 22” | „постав температуру пасажира на 22” |
+| Tryb wartownika | „włącz tryb wartownika”, „wyłącz tryb wartownika” | „увімкни режим охорони”, „вимкни режим охорони” |
+| Ekran, hotspot | „wyłącz ekran”, „włącz hotspot” | „вимкни екран”, „увімкни хотспот” |
+| Obraz na zegarach | „pokaż mapę na zegarach” | „покажи мапу на панелі приладів” |
+| Ekran główny, podział ekranu | „przejdź do ekranu głównego”, „podziel ekran”, „wyłącz podział ekranu” | „перейди на головний екран”, „поділи екран”, „вимкни поділ екрана” |
+| Pomoc | „co mogę powiedzieć”, „lista komend” | „що я можу сказати”, „список команд” |
+
+- „wstecz” (np. „przycisk wstecz”) wykonuje powrót w systemie; w tabeli brak przykładu w `help_pl.txt`.
+- Niepotwierdzone w aucie (wpisy w `WriteAllowlist.kt`): masaż (wyjątki od blokady dev 1023 zatwierdzone przez właściciela forka 2026-12-08),
+  temperatura pasażera (`ac_temp_deputy`, dev 1000, 16-33), jasność ambientu poziomy 1-3 (poziom 4 to „włącz ambient”).
+  NIEPOTWIERDZONE w aucie.
 
 - Język wypowiedzi wybierany automatycznie: cyrylica → ukraiński, alfabet łaciński → polski.
   Odpowiedź w języku pytania.
@@ -86,6 +105,21 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 - Pytania o ostatnią podróż (`voice/VehicleQuestionTrip.kt`): dystans, zużycie, podsumowanie. Lokalnie z bazy podróży;
   brakujące pole jest pomijane, brak podróży → brak odpowiedzi z danymi.
   PL „podsumuj ostatnią podróż”, UK „підсумуй останню поїздку”.
+- Pytania o historię (`voice/VehicleQuestionHistory.kt`, lokalnie z bazy, brakująca wartość nie jest zmyślana):
+  przejechane km i koszt przejazdów za dzień / tydzień / miesiąc oraz ostatnie ładowanie (koszt, kiedy):
+
+| Pytanie | PL | UK |
+|---|---|---|
+| Dystans | „ile przejechałem dzisiaj”, „ile przejechałem w tym tygodniu” | „скільки проїхав сьогодні”, „скільки проїхав на цьому тижні” |
+| Koszt przejazdów | „ile kosztowały przejazdy w tym miesiącu” | „скільки коштували поїздки за місяць” |
+| Ostatnie ładowanie | „ile kosztowało ostatnie ładowanie”, „kiedy ostatnio ładowałem” | „скільки коштувало останнє заряджання”, „коли востаннє заряджав” |
+| Wydatki na ładowanie | „ile wydałem na ładowanie w tym miesiącu” | „скільки витратив на заряджання за місяць” |
+
+- Zwroty „Tym aplikacja nie steruje: …” (UK „Цим застосунок не керує: …”): słownik rozpoznaje funkcję, której aplikacja nie
+  steruje, i nic nie wysyła. Powód: brak komendy zapisu w aucie. Id w `voice/VoiceUnsupported.kt`: światła drogowe,
+  światła mijania, światła przeciwmgielne, kolor ambientu, klimatyzacja dwustrefowa, automatyczne światła dzienne.
+- Odmowy: gdy auto nie poda własnego powodu, asystent mówi ogólny („auto nie wykonało polecenia” / „авто не виконало команду”,
+  `VoiceRefusalText.noReason`).
 - „ile kilometrów zostało” / „скільки залишилося кілометрів” celowo nie jest pytaniem o zasięg (trasa).
 - Model mowy PL i UK: jeden wspólny Parakeet TDT 0.6b v3 (int8). Pobieranie 487 MB, na dysku ok. 640 MB,
   sprawdzana suma SHA-256. Zastąpił Whisper Base. Licencja CC-BY-4.0, autor wag: NVIDIA
@@ -96,7 +130,7 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
   Zachowanie w aucie niepotwierdzone.
 - Pomiar (głos syntetyczny, cisza, komputer x86, nie auto): Whisper Base 8/24 polskich zdań bezbłędnie,
   Parakeet 23/24 PL i 10/14 UK. Pamięć i szybkość na DiLink: niezmierzone, wymaga testu w aucie.
-  Nierozpoznana fraza daje „Nie rozumiem”.
+  Nierozpoznana fraza daje „Nie rozumiem” (z podpowiedzią raz na 10 min).
 - Słownik komend w pamięci (pomiar na JVM, nie w aucie): PL 37 MB, UK 41 MB (stan przy 236 719 / 264 067 kluczy; obecnie PL 244 639, UK 272 010 kluczy, MB nie zmierzono ponownie). Ładuje się tylko język z ustawień;
   drugi dociąga się przy pierwszej wypowiedzi w tym języku.
 - Korpus naturalnej mowy (test `NaturalSpeechCorpusPlUkTest`, sam tekst, bez mikrofonu): PL 649 wypowiedzi,
@@ -110,7 +144,8 @@ Funkcje z wolnym tekstem (nawigacja do miejsca, muzyka, YouTube) wymagają innyc
 Wymagają innych aplikacji i internetu. Rozpoznanie i interpretacja są lokalne
 (`voice/VoiceTailCommands.kt`, `VoiceTailPrefixes.kt`), wykonanie idzie przez intencje i deep linki
 (`voice/VoiceOnlineActions.kt`). Brak aplikacji → komunikat „Nie zainstalowano aplikacji …”, bez cichego zastępstwa.
-- Nawigacja do miejsca: czasownik × przyimek + wolny tekst (do 12 słów). PL: „nawiguj do Krakowa”,
+- Nawigacja do miejsca: czasownik × przyimek + wolny tekst (do 12 słów). Czasowniki m.in. PL „dawaj”, „lecimy”, „ruszamy”,
+  „kierunek”; UK „давай”, „гайда”, „рушаймо”, „рушаємо”. PL: „nawiguj do Krakowa”, „zabierz mnie do Gdyni”,
   „kieruj do Gdańska”, „prowadź na dworzec”, „jedź w stronę Łodzi”. UK: „навігуй до Львова”, „веди до Києва”,
   „їдь на вокзал”. Dom i praca działają z każdym czasownikiem („prowadź do domu”, „веди додому”).
   Literówka w prefiksie nawigacji jest tolerowana (tylko nawigacja). „Pokaż / znajdź na mapie” („покажи на карті”)
@@ -120,8 +155,24 @@ Wymagają innych aplikacji i internetu. Rozpoznanie i interpretacja są lokalne
   („… na Spotify”, „… na YouTube Music”). Bez nazwy: aplikacja z ustawień (`data/automation/MusicApps.kt`:
   Spotify, YouTube Music, Yandex Music, aktualny odtwarzacz), a gdy nie wybrano: Spotify → YouTube Music → aktualny
   odtwarzacz. Aktualny odtwarzacz nie szuka tytułu: asystent prosi o wybór aplikacji muzycznej.
-- YouTube: PL „znajdź na YouTube …”, UK „знайди на ютубі …”.
+- YouTube: PL „znajdź na YouTube …”, UK „знайди на ютубі …”. Muzyka „na YouTube”: PL „puść Kult na YouTube”,
+  UK „зіграй Скрябін на ютубі”.
+- Aplikacje (`voice/VoiceAppActions.kt`, `LauncherApps.kt`): PL „uruchom Spotify”, „odpal aplikację Waze”,
+  UK „запусти Спотіфай”, „відкрий застосунок Вейз”. Nazwa dopasowana do aplikacji z launchera; brak lub kilka trafień →
+  odmowa „Nie znalazłem aplikacji …”, bez zgadywania.
+- Sklep: PL „zainstaluj aplikację Spotify”, „znajdź w sklepie Spotify”, UK „встанови застосунок Спотіфай”,
+  „знайди в магазині Спотіфай”. Otwiera wyszukiwanie `market://search` (Aurora Store, jeśli zainstalowany, inaczej dowolny
+  handler `market://`; `data/automation/StoreSearchAction.kt`). Aplikacja sama niczego nie instaluje. Brak sklepu → „Nie zainstalowano sklepu z aplikacjami”.
 - Multimedia następny/poprzedni/pauza/graj działają lokalnie na aktualnym odtwarzaczu, bez internetu.
+
+## Nauka zwrotów i pomoc
+- Ekran „Co mogę powiedzieć” (`ui/voicehelp/`): przykłady z `help_pl.txt` / `help_uk.txt`, wyszukiwarka. Wejście: Ustawienia asystenta
+  albo głosem („co mogę powiedzieć”, „lista komend”).
+- Dziennik głosu (Ustawienia): przy nierozpoznanej wypowiedzi przycisk „Naucz” zapisuje własną frazę (alias) wskazującą
+  istniejącą komendę (`voice/VoiceAliasStore.kt`). Alias działa tylko na wypowiedź równą słowo w słowo; cel idzie zwykłą drogą z bramkami bezpieczeństwa.
+  Tylko PL/UK. Odrzucane: pusta fraza, ponad 20 słów, zawiera przeczenie, już jest komendą, już jest zwrotem automatyzacji,
+  odpowiedź tak/nie lub „jeszcze”, nieznany cel, duplikat. Limit 100 aliasów. „Moje zwroty” w Dzienniku: lista i usuwanie.
+  Aliasy są w kopii ustawień.
 
 ## Rozmowa telefoniczna i projekcja telefonu
 Strażnik (`voice/PhoneSessionGuard.kt`) rozpoznaje rozmowę (tryb audio) i aplikację projekcji na ekranie:
@@ -142,6 +193,15 @@ DiPlay `com.shihab.diplay`, fabryczny CarPlay `com.byd.carplay.ui` oraz własne 
 - Szablony komfortu (`ui/automation/RuleTemplates.kt`), wyłączone domyślnie: „Profil zimowy”, „Profil letni”,
   „Przeciw parowaniu”. Każdy startuje przyciskiem widżetu lub frazą głosową (np. „profil zimowy”).
 - Automatyzacje mają akcje multimedialne: następny i poprzedni utwór.
+- Dziennik automatyzacji (`data/automation/RuleJournal.kt`) zapisuje też pominięcia: cooldown, „tylko na P”, raz na podróż,
+  reguła już działa. Najwyżej jeden wpis na regułę i powód na 30 minut; tylko przy zmianie false→true.
+- Ustawienia mają wyszukiwarkę (od 2 znaków, `ui/settings/SettingsSearch.kt`): wynik przenosi do sekcji lub podstrony,
+  bez przewijania do wiersza.
+- Podróże i ładowania: własny zakres dat; filtr ładowań po miejscu (ładowania bez współrzędnych nie pasują do żadnego miejsca);
+  przycisk CSV zapisuje do „Pobrane” plik `bydmate_<rodzaj>_<data>.csv` (zajęta nazwa → `_2`, `_3`…).
+  Format (`data/export/CsvExport.kt`): UTF-8 z BOM, separator `;`, końce linii CRLF, czas ISO z offsetem, liczby z kropką.
+  Podróże: `start, end, distance_km, kwh, kwh_per_100km, cost, fuel_liters, fuel_cost, soc_start, soc_end`.
+  Ładowania: `start, end, type, kwh, cost, soc_start, soc_end, max_power_kw, lat, lon`.
 - Alerty jako gotowe reguły (`alertTemplates`), wyłączone domyślnie, progi do edycji. Akcje: mowa + powiadomienie.
   Najwyżej raz na 30 min (cooldown 1800 s). Odpalają tylko na przejściu przez próg (silnik reguł: false→true).
 
@@ -197,7 +257,7 @@ Po zielonych testach każdego pusha (`main`, `offline-pl-uk`) CI publikuje podpi
 6. Zmień język PL/UA i ponownie sprawdź rozpoznawanie oraz odpowiedź.
 7. Kontekst: „zimniej”, potem „jeszcze” (w ciągu 30 s); „ustaw temperaturę” i podaj liczbę.
 8. Z internetem i zainstalowanym Waze/Google Maps/Spotify/YouTube Music: nawigacja do miejsca, muzyka z tytułem
-   i nazwą aplikacji, YouTube. Odinstalowana aplikacja musi dać komunikat, nie inną aplikację.
+   i nazwą aplikacji, YouTube, uruchomienie aplikacji po nazwie, wyszukiwanie w sklepie. Odinstalowana aplikacja musi dać komunikat, nie inną aplikację.
 9. Projekcja i rozmowa: uruchom DiPlay lub CarPlay, naciśnij klawisz głosu (ma trafić do projekcji),
    sprawdź ukrycie widżetu i nakładek. Podczas rozmowy asystent i automatyzacje nie mówią.
    Sprawdź oba przełączniki w „Projekcja telefonu”.
@@ -205,6 +265,7 @@ Po zielonych testach każdego pusha (`main`, `offline-pl-uk`) CI publikuje podpi
     raz, przy przejściu przez próg, nie częściej niż co 30 min.
 11. Pytania o podróż: „podsumuj ostatnią podróż” / „підсумуй останню поїздку”; porównaj z listą podróży.
 12. Hybryda: karta „Przepływ energii” — porównaj tryb, kierunek mocy baterii i pracę silnika z ekranem pojazdu.
+13. Nowe zapisy: masaż fotela, temperatura pasażera, jasność ambientu 1-3 — NIEPOTWIERDZONE w aucie; sprawdzaj na postoju.
 
 Wszystko powyżej jest niepotwierdzone na fizycznym DiLink.
 Testy JVM nie potwierdzają działania bibliotek JNI, mikrofonu ani dostępu do danych

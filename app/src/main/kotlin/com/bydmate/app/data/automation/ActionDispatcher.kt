@@ -701,6 +701,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             "yandex_music" -> launchYandexMusic(action)
             "music_app" -> launchMusicApp(action)
             "youtube" -> launchYoutube(action)
+            StoreSearchAction.KIND -> launchStoreSearch(action)
             "go_home" -> goHome()
             "go_back" -> goBack()
             "delay" -> dispatchDelay(action)
@@ -1713,6 +1714,12 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         val result = tryStartActivity(intent, "youtube_$mode:$query")
         if (result.success) maybeMinimize(payload)
         return result
+    }
+
+    private fun launchStoreSearch(action: ActionDef): DispatchResult {
+        val query = parsePayload(action.payload)?.optString("query")?.takeIf(String::isNotBlank)
+            ?: return DispatchResult(false, appStrings.get(R.string.dispatch_query_missing))
+        return tryStartActivity(StoreSearchAction.intent(query, ::isPackageInstalled), "store_search")
     }
 
     private fun isPackageInstalled(pkg: String): Boolean =

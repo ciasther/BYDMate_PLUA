@@ -44,7 +44,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,7 +83,7 @@ import com.bydmate.app.voice.TtsVoiceCatalog
 import com.bydmate.app.voice.VoiceLanguage
 import com.bydmate.app.voice.online.OnlineVoiceCatalog
 
-private enum class AssistantPage { MAIN, LANGUAGE, CONNECTION, VOICE, BUTTON, MORE }
+internal enum class AssistantPage { MAIN, LANGUAGE, CONNECTION, VOICE, BUTTON, MORE }
 
 private data class KeyPillSpec(
     val icon: ImageVector,
@@ -105,16 +104,18 @@ internal fun VoiceSettingsContent(
     viewModel: SettingsViewModel,
     onNavigateToVoiceJournal: () -> Unit,
     onNavigateToAgentChat: () -> Unit,
+    page: AssistantPage,
+    onPageChange: (AssistantPage) -> Unit,
     onOpenAssistantSetup: () -> Unit = {},
+    onNavigateToVoiceHelp: () -> Unit = {},
     paneScrollState: ScrollState? = null,
 ) {
     val context = LocalContext.current
-    var page by rememberSaveable { mutableStateOf(AssistantPage.MAIN) }
 
     val openPage: (AssistantPage) -> Unit = { target ->
         if (page != target) {
             Trace.event(TraceArea.USER, "assistant_page", "page" to target.name)
-            page = target
+            onPageChange(target)
         }
     }
 
@@ -193,6 +194,7 @@ internal fun VoiceSettingsContent(
             viewModel = viewModel,
             onBack = { openPage(AssistantPage.MAIN) },
             onNavigateToVoiceJournal = onNavigateToVoiceJournal,
+            onNavigateToVoiceHelp = onNavigateToVoiceHelp,
             onNavigateToAgentChat = onNavigateToAgentChat,
         )
     }
