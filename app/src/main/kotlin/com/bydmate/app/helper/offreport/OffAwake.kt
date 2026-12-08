@@ -41,6 +41,7 @@ internal fun offUserActivity() = callPower("userActivity") { types ->
     }
 }
 
+@Suppress("SpreadOperator") // reflection varargs
 private fun callPower(name: String, args: (Array<Class<*>>) -> List<Any?>) {
     val pm = offPowerManager()
     val method = pm.javaClass.methods.firstOrNull {

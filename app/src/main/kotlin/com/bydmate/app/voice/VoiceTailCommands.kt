@@ -41,14 +41,16 @@ internal object VoiceTailCommands {
         val app = suffix?.app
         if (tail.isEmpty() || tail.size > MAX_TAIL_WORDS || refused(prefix, tail, pack, vocabulary)) return null
         val query = tail.joinToString(" ")
-        return when (prefix.kind) {
-            TailKind.NAVIGATE -> rules.homeWork[query]?.let { ParseResult.Navigate(it, prefix.go) }
-                ?: ParseResult.NavigateSearch(query, prefix.go)
-            TailKind.MUSIC -> if (app == YOUTUBE_SUFFIX_APP) ParseResult.YouTube(query) else ParseResult.PlayMusic(query, app)
-            TailKind.YOUTUBE -> ParseResult.YouTube(query)
-            TailKind.APP_LAUNCH -> ParseResult.AppLaunch(query)
-            TailKind.APP_INSTALL -> ParseResult.AppInstall(query)
-        }
+        return result(prefix, rules, query, app)
+    }
+
+    private fun result(prefix: TailPrefix, rules: TailRules, query: String, app: String?): ParseResult = when (prefix.kind) {
+        TailKind.NAVIGATE -> rules.homeWork[query]?.let { ParseResult.Navigate(it, prefix.go) }
+            ?: ParseResult.NavigateSearch(query, prefix.go)
+        TailKind.MUSIC -> if (app == YOUTUBE_SUFFIX_APP) ParseResult.YouTube(query) else ParseResult.PlayMusic(query, app)
+        TailKind.YOUTUBE -> ParseResult.YouTube(query)
+        TailKind.APP_LAUNCH -> ParseResult.AppLaunch(query)
+        TailKind.APP_INSTALL -> ParseResult.AppInstall(query)
     }
 
     /** A bare verb followed by a vehicle word is a garbled command; "dawaj" also never takes a number ("dawaj na 22"). */
@@ -95,7 +97,7 @@ internal object VoiceTailCommands {
 
     private fun String.isVehicleWord(pack: VoiceLangPack, vocabulary: Set<String>): Boolean =
         length >= MIN_VEHICLE_WORD_LENGTH && (this in vocabulary || this in pack.protectedWords)
-
-    private fun List<String>.endsWithSeq(seq: List<String>): Boolean =
-        size > seq.size && takeLast(seq.size) == seq
 }
+
+private fun List<String>.endsWithSeq(seq: List<String>): Boolean =
+    size > seq.size && takeLast(seq.size) == seq

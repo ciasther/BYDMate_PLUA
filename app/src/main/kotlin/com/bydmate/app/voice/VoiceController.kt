@@ -707,8 +707,8 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         cancelScheduledClear()
         Log.i(TAG, "Continuous session utterance: decodeMs=$decodeMs")
         // A leading agent name means the driver is addressing the agent, so that is not self-echo.
-        val heardNothing = transcript.isBlank() && identity.language.localOnly
-        if (!heardNothing && transcript == command && dropAsEcho(transcript, decodeMs, capturedAtMs, identity.language)) return
+        val selfEcho = transcript == command && !heardNothing(transcript, identity)
+        if (selfEcho && dropAsEcho(transcript, decodeMs, capturedAtMs, identity.language)) return
         // The driver goes on talking: a pending close stays off. After the echo check, or our own
         // voice heard back would cancel it; the play_music close is left as it always was.
         pendingClose?.takeIf { it.job.isActive && it.reason != REASON_PLAY_MUSIC }?.let {
@@ -722,6 +722,8 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
         resolveAndApply(command, decodeMs, identity.language,
             afterSuggestion = early || pending?.kind.let { it is PendingKind.Suggest || it is PendingKind.Choice })
     }
+
+    private fun heardNothing(transcript: String, identity: AgentIdentity) = transcript.isBlank() && identity.language.localOnly
 
     /** A live choice question that [command], recorded after it was spoken, answers with exactly one option:
      *  its labels are words of the question, so the echo filter must not take the answer for echo. */
@@ -1304,13 +1306,11 @@ class VoiceController @Inject @Suppress("LongParameterList") constructor( // Hil
     /** «co mogę powiedzieć»: opens the help screen; the activity start failing is reported like any failed action. */
     private suspend fun openHelp(transcript: String, decodeMs: Long) {
         val text = VoiceRefusalText.openingHelp(replyLanguage())
-        val opened = try {
-            context.startActivity(ExternalRoute.intent(context, ExternalRoute.VOICE_HELP))
-            true
-        } catch (e: Exception) {
-            Log.w(TAG, "open voice help failed: ${e.message}")
-            false
-        }
+        val opened = runCatching { context.startActivity(ExternalRoute.intent(context, ExternalRoute.VOICE_HELP)) }
+            .onFailure {
+                if (it is CancellationException) throw it
+                Log.w(TAG, "open voice help failed: ${it.message}")
+            }.isSuccess
         if (!opened) return report("help", "cmd=help", Failure("help screen not opened"), transcript, decodeMs)
         earcon.ok()
         _state.value = VoiceUiState.Done(transcript)

@@ -414,20 +414,7 @@ internal fun journalLine(
     val oneShot = snapshot.has(OneShotTrigger.KIND)
     val time = whenText(log.triggeredAt, lc, now, zone)
     val result = entryResult(log)
-    if (result != null) {
-        val entry = steps.optJSONObject(0)
-        val reason = skipReasonRes(result)?.let { lc.getString(it) } ?: entry?.optString("reason")?.ifEmpty { null }
-        val (kind, status) = when (result) {
-            "cancelled", "timeout" -> RuleStatusKind.CANCELLED to R.string.auto_ui_journal_cancelled
-            "expired" -> RuleStatusKind.SKIPPED to R.string.auto_ui_journal_expired
-            else -> RuleStatusKind.SKIPPED to R.string.auto_ui_journal_skipped
-        }
-        // An entry written before the journal kept the actions shows none.
-        val recorded = entry?.optJSONArray("actions")
-        val what = if (snapshot.optBoolean(TEST_RUN_KEY)) lc.getString(R.string.automation_test_run_button)
-            else recordedList((0 until (recorded?.length() ?: 0)).mapNotNull { recorded?.optJSONObject(it) }, lc)
-        return JournalLine(kind, lc.getString(status), time, what, reason)
-    }
+    if (result != null) return skippedLine(result, snapshot, steps, time, lc)
     val stepList = (0 until steps.length()).mapNotNull { steps.optJSONObject(it) }
     if (log.success) {
         val what = recordedList(stepList, lc)
@@ -440,6 +427,27 @@ internal fun journalLine(
         ?: recordedList(stepList, lc)
     val why = failed?.optString("reason")?.ifEmpty { null }
     return JournalLine(RuleStatusKind.ERROR, lc.getString(R.string.auto_ui_journal_error), time, capitalize(what, lc), why)
+}
+
+private fun skippedLine(
+    result: String,
+    snapshot: JSONObject,
+    steps: JSONArray,
+    time: String,
+    lc: Context,
+): JournalLine {
+    val entry = steps.optJSONObject(0)
+    val reason = skipReasonRes(result)?.let { lc.getString(it) } ?: entry?.optString("reason")?.ifEmpty { null }
+    val (kind, status) = when (result) {
+        "cancelled", "timeout" -> RuleStatusKind.CANCELLED to R.string.auto_ui_journal_cancelled
+        "expired" -> RuleStatusKind.SKIPPED to R.string.auto_ui_journal_expired
+        else -> RuleStatusKind.SKIPPED to R.string.auto_ui_journal_skipped
+    }
+    // An entry written before the journal kept the actions shows none.
+    val recorded = entry?.optJSONArray("actions")
+    val what = if (snapshot.optBoolean(TEST_RUN_KEY)) lc.getString(R.string.automation_test_run_button)
+        else recordedList((0 until (recorded?.length() ?: 0)).mapNotNull { recorded?.optJSONObject(it) }, lc)
+    return JournalLine(kind, lc.getString(status), time, what, reason)
 }
 
 /** Snapshot key of a journal entry written by «Тестовый запуск». */

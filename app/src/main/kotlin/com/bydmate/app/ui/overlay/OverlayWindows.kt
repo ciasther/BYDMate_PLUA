@@ -127,12 +127,10 @@ internal class OverlayWindows(
     }
 
     private fun push() {
-        try {
+        runCatching {
             wm.updateViewLayout(cardView, cardParams)
             wm.updateViewLayout(dialogView, dialogParams)
-        } catch (e: Exception) {
-            Log.w(TAG, "updateViewLayout failed: ${e.message}")
-        }
+        }.onFailure { Log.w(TAG, "updateViewLayout failed: ${it.message}") }
     }
 
     private fun drag(dx: Int, dy: Int) {

@@ -13,6 +13,7 @@ data class CsvExportMessage(val fileName: String?)
 object CsvExport {
     private const val SEPARATOR = ";"
     private const val NEWLINE = "\r\n"
+    private const val QUOTED_CHARS = ";\"\n\r"
     private val BOM = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
 
     fun build(headers: List<String>, rows: List<List<String>>): String =
@@ -23,7 +24,7 @@ object CsvExport {
     fun toBytes(csv: String): ByteArray = BOM + csv.toByteArray(Charsets.UTF_8)
 
     internal fun escape(field: String): String =
-        if (field.any { it == ';' || it == '"' || it == '\n' || it == '\r' }) {
+        if (field.any { it in QUOTED_CHARS }) {
             "\"" + field.replace("\"", "\"\"") + "\""
         } else {
             field

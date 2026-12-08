@@ -184,7 +184,21 @@ internal sealed interface CommandExpr {
         private val MEDIA_KEYS = setOf("play", "pause", "toggle", "next", "prev")
         internal val SLOT_REF = Regex("\\{([a-z0-9_]+)\\}")
 
-        fun parse(text: String, labels: Map<String, List<String>> = emptyMap()): CommandExpr = when {
+        fun parse(text: String, labels: Map<String, List<String>> = emptyMap()): CommandExpr = parseBuiltin(text) ?: when {
+            text.startsWith("NAVIGATE ") -> Navigate(text.removePrefix("NAVIGATE ").trim(), go = true)
+            text.startsWith("ROUTE ") -> Navigate(text.removePrefix("ROUTE ").trim(), go = false)
+            text.startsWith("VOL ") -> Vol(text.removePrefix("VOL ").trim())
+            text.startsWith("ASK ") -> text.removePrefix("ASK ").trim().let { id ->
+                Ask(requireNotNull(VehicleQuestion.of(id)) { "unknown question \"$id\" in \"$text\"" })
+            }
+            else -> Commands(text.split(" ? ").map { part ->
+                part.split(" + ").map { it.trim() }.onEach {
+                    require(it.isNotEmpty() && it.none(Char::isWhitespace)) { "bad command \"$it\" in \"$text\"" }
+                }
+            }, labels)
+        }
+
+        private fun parseBuiltin(text: String): CommandExpr? = when {
             text == "TEMP +1" -> Temp(1)
             text == "TEMP -1" -> Temp(-1)
             text == "MUSIC" -> Music
@@ -202,17 +216,7 @@ internal sealed interface CommandExpr {
                 require(key in MEDIA_KEYS) { "unknown media key \"$key\" in \"$text\"" }
                 Media(key)
             }
-            text.startsWith("NAVIGATE ") -> Navigate(text.removePrefix("NAVIGATE ").trim(), go = true)
-            text.startsWith("ROUTE ") -> Navigate(text.removePrefix("ROUTE ").trim(), go = false)
-            text.startsWith("VOL ") -> Vol(text.removePrefix("VOL ").trim())
-            text.startsWith("ASK ") -> text.removePrefix("ASK ").trim().let { id ->
-                Ask(requireNotNull(VehicleQuestion.of(id)) { "unknown question \"$id\" in \"$text\"" })
-            }
-            else -> Commands(text.split(" ? ").map { part ->
-                part.split(" + ").map { it.trim() }.onEach {
-                    require(it.isNotEmpty() && it.none(Char::isWhitespace)) { "bad command \"$it\" in \"$text\"" }
-                }
-            }, labels)
+            else -> null
         }
 
         /** [term] with each {slot} replaced by its value; a value "a,b" repeats the term per symbol. */

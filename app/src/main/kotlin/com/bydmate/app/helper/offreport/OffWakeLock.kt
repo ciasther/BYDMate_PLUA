@@ -13,6 +13,7 @@ internal const val OFF_SHELL_PACKAGE = "com.android.shell"
  * The method is found by name and filled by parameter type, as its arity differs between Android
  * versions. Null = unavailable (logged `wakelock_unavailable`); closing releases it.
  */
+@Suppress("SpreadOperator") // reflection varargs
 internal fun acquireOffWakeLock(tag: String): AutoCloseable? = runCatching {
     val pm = offPowerManager()
     val acquire = pm.javaClass.methods.firstOrNull {

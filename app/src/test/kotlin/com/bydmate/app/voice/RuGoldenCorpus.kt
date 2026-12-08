@@ -44,15 +44,17 @@ object RuGoldenCorpus {
     private fun renderOnline(result: ParseResult): String = when (result) {
         is ParseResult.Media -> "MEDIA:" + result.key
         is ParseResult.NavigateSearch -> "SEARCH:" + result.query
-        is ParseResult.PlayMusic -> "PLAY:" + result.query + (result.app?.let { "@$it" } ?: "")
+        is ParseResult.PlayMusic -> "PLAY:" + result.query + optional("@", result.app)
         is ParseResult.YouTube -> "YOUTUBE:" + result.query
         is ParseResult.AppLaunch -> "APP_LAUNCH:" + result.name
         is ParseResult.AppInstall -> "APP_INSTALL:" + result.query
         is ParseResult.Unsupported -> "UNSUPPORTED:" + result.id
-        is ParseResult.AppAction -> "ACTION:" + result.action.kind + (result.action.payload?.let { ":$it" } ?: "")
+        is ParseResult.AppAction -> "ACTION:" + result.action.kind + optional(":", result.action.payload)
         ParseResult.Help -> "HELP"
         else -> error("not an online result: $result")
     }
+
+    private fun optional(prefix: String, value: String?): String = value?.let { prefix + it }.orEmpty()
 
     fun actual(row: Row): String = render(NluParser.parse(row.utterance))
 

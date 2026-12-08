@@ -70,7 +70,7 @@ class VoiceControllerPluaQolTest {
             "zmień kolor ambientu" to "ambient_color", "włącz klimatyzację dwustrefową" to "dual_zone",
             "włącz automatyczne światła dzienne" to "drl_auto",
         )
-        for ((text, id) in phrases) r.say(text)
+        for (text in phrases.keys) r.say(text)
         assertTrue(r.actions.isEmpty())
         assertEquals(phrases.values.map { "unsupported:$it" }, r.journal.entries.value.reversed().map { it.refusal })
     }

@@ -22,20 +22,19 @@ class VoiceAppActionsTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    private fun launcherInfo(label: String, pkg: String) = ResolveInfo().apply {
+        nonLocalizedLabel = label
+        activityInfo = ActivityInfo().apply {
+            packageName = pkg
+            name = "$pkg.Main"
+            applicationInfo = ApplicationInfo().apply { packageName = pkg }
+        }
+    }
+
     private fun install(vararg apps: Pair<String, String>): VoiceAppActions {
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val pm = shadowOf(context.packageManager)
-        for ((label, pkg) in apps) {
-            val info = ResolveInfo().apply {
-                nonLocalizedLabel = label
-                activityInfo = ActivityInfo().apply {
-                    packageName = pkg
-                    name = "$pkg.Main"
-                    applicationInfo = ApplicationInfo().apply { packageName = pkg }
-                }
-            }
-            pm.addResolveInfoForIntent(launcher, info)
-        }
+        for ((label, pkg) in apps) pm.addResolveInfoForIntent(launcher, launcherInfo(label, pkg))
         return VoiceAppActions(context)
     }
 

@@ -83,8 +83,6 @@ import com.bydmate.app.voice.TtsVoiceCatalog
 import com.bydmate.app.voice.VoiceLanguage
 import com.bydmate.app.voice.online.OnlineVoiceCatalog
 
-internal enum class AssistantPage { MAIN, LANGUAGE, CONNECTION, VOICE, BUTTON, MORE }
-
 private data class KeyPillSpec(
     val icon: ImageVector,
     val iconTint: Color,

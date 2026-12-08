@@ -435,28 +435,30 @@ class LocalVoicePlUkTest {
     }
 }
 
-private fun outputs(dictionary: VoiceDictionary): Set<String> {
-    val out = HashSet<String>()
-    dictionary.phrases().forEach { (_, r) ->
-        when (r) {
-            is ParseResult.Command -> r.commands.forEach { out.add("cmd:$it") }
-            is ParseResult.RelativeTemp -> out.add("temp:${r.sign}")
-            is ParseResult.Volume -> out.add("vol:${r.payload}")
-            is ParseResult.Navigate -> out.add("nav:${r.shortcut}:${r.go}")
-            is ParseResult.Ask -> out.add("ask:${r.question}")
-            ParseResult.OpenNavigator -> out.add("openNavigator")
-            ParseResult.Music -> out.add("music")
-            is ParseResult.Media -> out.add("media:${r.key}")
-            is ParseResult.NavigateSearch, is ParseResult.PlayMusic, is ParseResult.YouTube -> out.add("tail:${r::class.simpleName}")
-            is ParseResult.AppLaunch, is ParseResult.AppInstall -> out.add("app:${r::class.simpleName}")
-            is ParseResult.Unsupported -> out.add("unsupported:${r.id}")
-            is ParseResult.AppAction -> out.add("action:${r.action.kind}:${r.action.payload}")
-            ParseResult.Help -> out.add("help")
-            is ParseResult.Choice -> out.add("choice:" + r.options.joinToString("|") { it.commands.joinToString("+") })
-            ParseResult.Unrecognized -> out.add("unrecognized")
-        }
-    }
-    return out
+private fun outputs(dictionary: VoiceDictionary): Set<String> = dictionary.phrases().flatMapTo(HashSet()) { (_, r) ->
+    if (r is ParseResult.Command) r.commands.map { "cmd:$it" } else listOf(outputOfNonCommand(r))
+}
+
+private fun outputOfNonCommand(r: ParseResult): String = when (r) {
+    is ParseResult.RelativeTemp -> "temp:${r.sign}"
+    is ParseResult.Volume -> "vol:${r.payload}"
+    is ParseResult.Navigate -> "nav:${r.shortcut}:${r.go}"
+    is ParseResult.Ask -> "ask:${r.question}"
+    ParseResult.OpenNavigator -> "openNavigator"
+    ParseResult.Music -> "music"
+    is ParseResult.Media -> "media:${r.key}"
+    else -> outputOfOnline(r)
+}
+
+private fun outputOfOnline(r: ParseResult): String = when (r) {
+    is ParseResult.NavigateSearch, is ParseResult.PlayMusic, is ParseResult.YouTube -> "tail:${r::class.simpleName}"
+    is ParseResult.AppLaunch, is ParseResult.AppInstall -> "app:${r::class.simpleName}"
+    is ParseResult.Unsupported -> "unsupported:${r.id}"
+    is ParseResult.AppAction -> "action:${r.action.kind}:${r.action.payload}"
+    ParseResult.Help -> "help"
+    is ParseResult.Choice -> "choice:" + r.options.joinToString("|") { it.commands.joinToString("+") }
+    ParseResult.Unrecognized -> "unrecognized"
+    else -> error("unexpected result: $r")
 }
 
 private object Parity {

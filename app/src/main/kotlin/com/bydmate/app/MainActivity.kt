@@ -100,12 +100,7 @@ class MainActivity : AppCompatActivity() {
                     if (key == LocalePreferences.KEY_LANG) {
                         val newLang = p.getString(key, DEFAULT_LANG) ?: DEFAULT_LANG
                         if (newLang != lang) {
-                            val locale = Locale.forLanguageTag(newLang)
-                            Locale.setDefault(locale)
-                            val res = resources
-                            val cfg = Configuration(res.configuration).apply { setLocale(locale) }
-                            @Suppress("DEPRECATION")
-                            res.updateConfiguration(cfg, res.displayMetrics)
+                            applyLocale(newLang)
                             lang = newLang
                         }
                     }
@@ -138,6 +133,15 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun applyLocale(languageTag: String) {
+        val locale = Locale.forLanguageTag(languageTag)
+        Locale.setDefault(locale)
+        val res = resources
+        val cfg = Configuration(res.configuration).apply { setLocale(locale) }
+        @Suppress("DEPRECATION")
+        res.updateConfiguration(cfg, res.displayMetrics)
     }
 
     override fun onNewIntent(intent: Intent) {
