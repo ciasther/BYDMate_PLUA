@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: [self-hosted, linux, bydmate-ci]
+    runs-on: [self-hosted, linux, gmktec, bydmate-ci]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -38,7 +38,7 @@ jobs:
   release:
     needs: test
     if: github.event_name == 'push'
-    runs-on: [self-hosted, linux, bydmate-ci]
+    runs-on: [self-hosted, linux, gmktec, bydmate-ci]
     timeout-minutes: 45
     permissions:
       contents: write
