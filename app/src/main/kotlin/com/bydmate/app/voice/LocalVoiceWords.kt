@@ -14,12 +14,17 @@ internal object LocalVoiceWords {
         words("двадцять тридцять сорок п'ятдесят шістдесят сімдесят вісімдесят дев'яносто", 20, 10) +
         mapOf("сто" to 100, "одна" to 1, "дві" to 2)
 
+    private val plNumbers = pl.mapKeys { (word) -> VoiceText.fold(word) }
+    private val ukNumbers = uk.mapKeys { (word) -> VoiceText.fold(word) }
+    private val NEGATIVE = Regex("""[-−]\s*(?=\d)""")
+    private val DEGREE_SIGN = Regex("°[cC]?")
+
     fun tokens(text: String, language: VoiceLanguage): List<String> {
         val degree = if (language == VoiceLanguage.PL) "stopni" else "градусів"
         val percent = if (language == VoiceLanguage.PL) "procent" else "відсотків"
         val minus = if (language == VoiceLanguage.PL) "minus" else "мінус"
-        val prepared = text.replace(Regex("""[-−]\s*(?=\d)"""), " $minus ")
-            .replace(Regex("°[cC]?"), " $degree ").replace("%", " $percent ")
+        val prepared = text.replace(NEGATIVE, " $minus ")
+            .replace(DEGREE_SIGN, " $degree ").replace("%", " $percent ")
         val folded = VoiceText.fold(prepared)
         // The recognizer writes Ukrainian speech with Russian spelling: letters Ukrainian lacks fold to its own.
         return (if (language == VoiceLanguage.UK) folded.replace('ы', 'и').replace('э', 'е').replace("ъ", "") else folded)
@@ -27,7 +32,7 @@ internal object LocalVoiceWords {
     }
 
     fun digits(tokens: List<String>, language: VoiceLanguage): List<String> {
-        val numbers = (if (language == VoiceLanguage.PL) pl else uk).mapKeys { VoiceText.fold(it.key) }
+        val numbers = if (language == VoiceLanguage.PL) plNumbers else ukNumbers
         val out = mutableListOf<String>()
         var i = 0
         while (i < tokens.size) {

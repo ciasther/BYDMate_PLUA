@@ -2,6 +2,8 @@ package com.bydmate.app.ui.automation
 
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.RuleDraftValidator
+import com.bydmate.app.data.automation.SharedRule
+import com.bydmate.app.data.automation.SpeechPlaceholder
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.TriggerDef
 import com.bydmate.app.data.vehicle.CommandTranslator
@@ -85,7 +87,7 @@ class StarterTemplatesTest {
         val en = starterTemplates("en")
         for (lang in listOf("pl", "uk")) {
             val localized = starterTemplates(lang)
-            assertEquals(lang, en.size, localized.size)
+            assertEquals("$lang: only the spoken alerts come on top", en.size + spokenAlertTemplates(lang).size, localized.size)
             en.zip(localized).forEach { (e, l) -> assertNotEquals("$lang: ${e.name}", e.name, l.name) }
             assertEquals("$lang: names must be unique", localized.size, localized.map { it.name }.toSet().size)
         }
@@ -379,6 +381,75 @@ class StarterTemplatesTest {
                 assertEquals("$lang ${rule.name}", 1, all.count { it.name == rule.name })
             }
             assertEquals("$lang: names must be unique", all.size, all.map { it.name }.toSet().size)
+        }
+    }
+
+    @Test fun `the rear window heat has one name in every ready rule that uses it`() {
+        val names = mapOf("en" to "Rear Defrost On", "pl" to "Odmrażanie tylnej szyby wł.", "uk" to "Обігрів заднього скла увімк.")
+        for ((lang, name) in names) {
+            val used = starterTemplates(lang).flatMap { ActionDef.listFromJson(it.actions) }.filter { it.command == "后视镜加热" }
+            assertTrue(lang, used.isNotEmpty())
+            assertEquals(lang, setOf(name), used.map { it.displayName }.toSet())
+        }
+    }
+
+    // --- Spoken alerts: Polish and Ukrainian only ---
+
+    private val spokenLangs = listOf("pl", "uk")
+
+    @Test fun `spoken alerts exist in Polish and Ukrainian only`() {
+        for (lang in comfortLangs - spokenLangs.toSet()) assertTrue(lang, spokenAlertTemplates(lang).isEmpty())
+        for (lang in spokenLangs) {
+            val names = spokenAlertTemplates(lang).map { it.name }
+            assertEquals(lang, 7, names.size)
+            assertTrue("$lang: in the starter set", starterTemplates(lang).map { it.name }.containsAll(names))
+        }
+        assertTrue(spokenAlertTemplates("pl").zip(spokenAlertTemplates("uk")).none { (pl, uk) -> pl.name == uk.name || spoken(pl) == spoken(uk) })
+    }
+
+    @Test fun `the alerts about windows and the trunk say what is open, none speaks of a finished charge`() {
+        val expected = mapOf(
+            "pl" to listOf(
+                "Deszcz, a okna otwarte" to "Pada deszcz, a otwarte: {okna}.",
+                "Otwarte okna na postoju" to "Uwaga, otwarte: {okna}.",
+                "Otwarty bagażnik na postoju" to "Bagażnik jest otwarty.",
+            ),
+            "uk" to listOf(
+                "Дощ, а вікна відчинені" to "Іде дощ, а відчинено: {вікна}.",
+                "Відчинені вікна на стоянці" to "Увага, відчинено: {вікна}.",
+                "Відчинений багажник на стоянці" to "Багажник відчинений.",
+            ),
+        )
+        for ((lang, alerts) in expected) {
+            assertEquals(lang, alerts, spokenAlertTemplates(lang).take(3).map { it.name to spoken(it) })
+            val charge = Regex("ładowan|заряджан", RegexOption.IGNORE_CASE)
+            assertTrue(lang, spokenAlertTemplates(lang).none { charge.containsMatchIn(it.name + spoken(it)) })
+        }
+    }
+
+    @Test fun `spoken alerts ship disabled, repeat no sooner than two minutes and only speak`() {
+        for (lang in spokenLangs) for (r in spokenAlertTemplates(lang)) {
+            assertFalse("$lang ${r.name} enabled", r.enabled)
+            assertTrue("$lang ${r.name} cooldown ${r.cooldownSeconds}", r.cooldownSeconds >= 120)
+            assertEquals("$lang ${r.name}", listOf("speak"), alertActions(r).map { it.kind })
+            assertTrue("$lang ${r.name}", alertActions(r).all { it.command.isEmpty() })
+        }
+    }
+
+    @Test fun `every spoken alert passes the import and the editor checks`() {
+        for (lang in spokenLangs) for (r in spokenAlertTemplates(lang)) {
+            assertNull("$lang ${r.name}", importProblem(SharedRule.fromEntity(r)))
+            assertNull("$lang ${r.name}", RuleDraftValidator.validateActions(alertActions(r)))
+        }
+    }
+
+    @Test fun `every marker of a spoken alert is one the car can fill`() {
+        val marker = Regex("\\{([^{}]+)\\}")
+        for (lang in spokenLangs) {
+            val used = spokenAlertTemplates(lang).flatMap { r -> marker.findAll(spoken(r)).map { it.groupValues[1] } }
+            val known = SpeechPlaceholder.entries.map { if (lang == "uk") it.uk else it.pl }
+            assertTrue("$lang uses markers", used.isNotEmpty())
+            assertTrue("$lang unknown: ${used - known.toSet()}", known.containsAll(used))
         }
     }
 }

@@ -225,6 +225,7 @@ fun AutomationScreen(
     ) {
         EditorDialog(
             editing = state.editing,
+            original = state.editingOriginal,
             places = state.places,
             tgBotConnected = state.tgBotConnected,
             editorError = state.editorError,

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk_button_speak">Falar</string>
+    <string name="talk_button_setup">Preparar o assistente</string>
+    <string name="talk_setup_title">O assistente ainda não está pronto</string>
+    <string name="talk_setup_text">Ative-o e baixe a voz; depois é só falar</string>
+    <string name="talk_state_idle">Toque e fale</string>
+    <string name="talk_help_intro">Fale do seu jeito – são só exemplos. Toque em uma frase com seta para executá-la.</string>
+    <string name="talk_journal_clear">Limpar</string>
+    <string name="talk_journal_empty">Nada foi dito ainda</string>
+    <string name="talk_heard">Ouvido: %1$s</string>
+    <string name="talk_verdict_done">Feito</string>
+    <string name="talk_verdict_asked">Perguntado</string>
+    <string name="talk_verdict_not_understood">Não entendido</string>
+    <string name="talk_verdict_failed">Não feito</string>
+    <string name="talk_note_rule">Automação: %1$s</string>
+    <string name="talk_reason_unknown">Tente dizer de outro jeito</string>
+    <string name="talk_reason_no_value">O carro não informou esse dado</string>
+    <string name="talk_reason_silence">Não foi possível ouvir palavras</string>
+    <string name="talk_reason_recognition">O reconhecimento de voz falhou – tente de novo</string>
+    <string name="talk_reason_setup">Faltam os arquivos de voz – prepare o assistente</string>
+    <string name="talk_reason_echo">O assistente ouviu a própria voz</string>
+    <string name="talk_reason_stopped">A conversa foi interrompida</string>
+    <string name="talk_reason_speed">A velocidade do carro é desconhecida; por segurança nada foi feito</string>
+    <string name="talk_reason_park">Isso só funciona com o carro estacionado</string>
+    <string name="talk_reason_temperature">O carro não informou a temperatura definida</string>
+    <string name="talk_reason_car">O carro não executou</string>
+    <string name="talk_reason_internal">Algo deu errado – tente de novo</string>
+    <string name="talk_shortcut_short">Falar com o carro</string>
+    <string name="talk_tile_label">Assistente</string>
+    <string name="hud_remaining_time">%1$s min</string>
+    <string name="update_error_server">O servidor de atualizações respondeu com o erro %1$d</string>
+    <string name="update_error_empty">O servidor de atualizações enviou uma resposta vazia</string>
+    <string name="update_error_no_version">O servidor de atualizações não informou a versão</string>
+    <string name="update_error_no_file">A versão %1$s não tem arquivo para instalar</string>
+    <string name="update_download_failed">Não foi possível baixar a atualização</string>
+    <string name="backup_file_caption">BYDMate: backup %1$s, %2$s MB</string>
+    <string name="talk_left_tap_mode">Falar com o assistente</string>
+    <string name="talk_help_own_rules">Suas automações</string>
+    <string name="talk_help_own_places">Seus lugares</string>
+</resources>

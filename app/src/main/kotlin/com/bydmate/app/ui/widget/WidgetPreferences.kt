@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
 /** What the left-third tap should do when zoning is enabled. */
-enum class LeftTapMode { APP, SPLIT }
+enum class LeftTapMode { APP, SPLIT, TALK }
 
 /**
  * Thin wrapper around the "bydmate_widget" SharedPreferences file.
@@ -128,6 +128,13 @@ class WidgetPreferences(private val prefs: SharedPreferences) {
     fun setLeftTapMode(mode: LeftTapMode) {
         prefs.edit().putString(KEY_LEFT_TAP_MODE, mode.name)
             .remove(KEY_SPLIT_TAP_PREV_ZONING).remove(KEY_SPLIT_TAP_PREV_MODE).apply()
+    }
+
+    /** A new PL/UK install: the left tap, once switched on, talks to the assistant instead of opening
+     *  Yandex. Anything already chosen stays. */
+    fun seedTalkLeftTap() {
+        if (prefs.contains(KEY_LEFT_TAP_MODE) || prefs.contains(KEY_LEFT_TAP_ZONING) || prefs.contains(KEY_LEFT_TAP_APP_PKG)) return
+        prefs.edit().putString(KEY_LEFT_TAP_MODE, LeftTapMode.TALK.name).apply()
     }
 
     /** Left tap currently opens an app (zoning on, APP mode): turning the split tap on replaces it. */

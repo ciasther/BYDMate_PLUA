@@ -4,6 +4,8 @@ import android.content.Context
 import com.bydmate.app.data.vehicle.HelperBootstrap
 import com.bydmate.app.data.vehicle.HelperClient
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,6 +34,12 @@ class ClusterVoiceControl @Inject constructor(
     fun apply(on: Boolean) = ClusterProjectionManager.setMode(
         context, if (on) ClusterMode.FULLSCREEN else ClusterMode.OFF,
         helperClient, helperBootstrap, reason = "voice")
+
+    /** Takes [pkg] off the cluster before it is stopped, or the projection would go on with nothing in it; false when it
+     *  is not there. Runs to its end once begun: a teardown cut in half leaves the cluster empty too. */
+    suspend fun endProjectionOf(pkg: String): Boolean = withContext(NonCancellable) {
+        ClusterProjectionManager.endProjectionForPkg(pkg, context, helperClient, helperBootstrap, reason = "app_close")
+    }
 
     /** Why the last FULLSCREEN attempt failed; null after success/OFF. See [ClusterProjectionManager.lastFailure]. */
     fun lastFailure(): String? = ClusterProjectionManager.lastFailure

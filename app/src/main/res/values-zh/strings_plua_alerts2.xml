@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dispatch_speak_no_data">未播报：没有车辆最新数据</string>
+    <string name="automation_speak_placeholders_hint">点按插入车辆数值（波兰语或乌克兰语）：</string>
+</resources>

@@ -25,7 +25,7 @@ class SocGaugeFontScaleTest {
         val rows = buildList {
             if (charging) add(GaugeContentRow(18f, 0f, 18f, 18f))
             add(textRow(scale, 32f, chars = 3, advanceEm = 0.6f))  // «100»
-            add(textRow(scale, 12f, chars = 5, advanceEm = 0.55f)) // «SOC %»
+            add(textRow(scale, 14f, chars = 5, advanceEm = 0.55f)) // «SOC %»
         }
         return socGaugeMinSizePx(rows, stroke)
     }

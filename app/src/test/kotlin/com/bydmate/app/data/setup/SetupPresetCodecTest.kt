@@ -99,6 +99,17 @@ class SetupPresetCodecTest {
         assertEquals(text, SetupPresetParseResult.Invalid, SetupPresetCodec.parse(text))
     }
 
+    @Test fun `every left tap mode round-trips, an unknown one is refused`() {
+        fun preset(mode: String) = singleSectionJson(SetupField.WIDGET_LEFT_TAP_MODE.section) {
+            put(SetupField.WIDGET_LEFT_TAP_MODE.jsonKey, mode)
+        }
+        for (mode in com.bydmate.app.ui.widget.LeftTapMode.entries) {
+            val parsed = SetupPresetCodec.parse(preset(mode.name)) as SetupPresetParseResult.Ok
+            assertEquals(mode.name, SetupValue.Str(mode.name), parsed.preset.values[SetupField.WIDGET_LEFT_TAP_MODE])
+        }
+        assertInvalid(preset("DANCE"))
+    }
+
     // --- Export & Round-trip ---
 
     @Test fun `export header and full 60-field round-trip`() {

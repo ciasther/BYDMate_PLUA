@@ -11,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -55,5 +56,13 @@ class ActionDispatcherVolumeTest {
         every { audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) } returns 10
         assertTrue(dispatcher.dispatch(volume("+3"), null).success)
         verify(exactly = 1) { audioCapture.applyExplicitVolume(13) }
+    }
+
+    @Test fun `percent sets a share of the car's scale, a bad percent changes nothing`() = runBlocking {
+        assertTrue(dispatcher.dispatch(volume("50%"), null).success)
+        verify(exactly = 1) { audioCapture.applyExplicitVolume(20) }
+
+        assertFalse(dispatcher.dispatch(volume("150%"), null).success)
+        verify(exactly = 1) { audioCapture.applyExplicitVolume(any()) }
     }
 }

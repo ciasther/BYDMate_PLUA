@@ -1,0 +1,39 @@
+# Read by voice/free/AfterCommandTest.kt. command / what is said next (one or more turns) / a plain sentence that means the same after that command.
+# Instead of the sentence: WIDER or NARROWER (every opening moved further that way), "-" (nothing is done), RUN before a result code as in RuGoldenCorpus.render.
+otwórz okno / stop / cofnij
+podgrzej fotel / jednak nie / cofnij
+otwórz okno do połowy / trochę bardziej / WIDER
+otwórz szyberdach / wystarczy / zatrzymaj szyberdach
+podgrzej fotel / za gorąco / zmniejsz ogrzewanie fotela
+uchyl okno pasażera / jeszcze trochę / RUN 副驾半开
+otwórz okno pasażera do połowy / trochę bardziej / RUN 副驾打开75
+otwórz okno pasażera / za dużo / RUN 副驾半开
+otwórz szyberdach / za dużo / RUN 天窗打开50
+zamknij okno / wszystkie / zamknij okna
+zamknij okna / stop / RUN UNDO
+zamknij okna / czekaj / RUN UNDO
+zamknij szyberdach / dość / RUN 天窗停止
+odsłoń roletę / wystarczy / RUN 遮阳帘停止
+ścisz muzykę / wystarczy / RUN END
+puść muzykę / stop / RUN MEDIA:pause
+jedź do pracy / stop / RUN UNDO
+włącz klimę / anuluj / RUN UNDO
+włącz masaż / jednak nie / RUN UNDO
+włącz masaż / zostaw tak / RUN CANCEL
+podgrzej kierownicę / za gorąco / RUN STEP:wheel_heat:-1
+podgrzej fotel pasażera / za ciepło / RUN STEP:seat_heat:副驾:-1
+zrób cieplej / za gorąco / RUN TEMP:-1
+jaka jest temperatura na zewnątrz / a w środku / RUN ASK:cabin_temp
+podgrzej fotel / drugi też / podgrzej fotel pasażera
+otwórz okno / drugie też / otwórz okno pasażera
+jaka jest temperatura / a na zewnątrz / jaka jest temperatura na zewnątrz
+ile mam zasięgu / a baterii / ile mam baterii
+włącz nawiew na nogi / na szybę też / RUN 吹脚除霜
+jedź do domu / nie, do pracy / jedź do pracy
+zrób cieplej / nadal zimno / zrób cieplej
+zrób cieplej / jeszcze raz / zrób cieplej
+włącz nawiew / nie tak mocno / RUN STEP:fan:-1
+otwórz szyberdach / stop / zamknij go / RUN 天窗打开0
+zasłoń roletę / dość / odsłoń ją / RUN 遮阳帘打开
+włącz masaż / pasażerowi też / wyłącz oba / RUN 主驾按摩关闭+副驾按摩关闭
+włącz klimę i otwórz okna / stop / -

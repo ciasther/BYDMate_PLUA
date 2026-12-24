@@ -1,9 +1,11 @@
 package com.bydmate.app.voice
 
+import com.bydmate.app.voice.session.SessionTexts
 import io.mockk.coVerify
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
@@ -13,7 +15,7 @@ import kotlin.concurrent.thread
 
 /**
  * PL/UK in [VoiceController]: a phrase that is not understood never reaches the cloud agent, filler-only
- * speech is the empty-transcript refusal, and a pending number question keeps its first deadline.
+ * speech is the empty-transcript refusal, and a pending number question is answered, declined or asked again.
  */
 class VoiceControllerLocalRefusalTest {
 
@@ -49,7 +51,7 @@ class VoiceControllerLocalRefusalTest {
     }
 
     @Test fun `filler only speech is the empty transcript refusal and never asks the agent`() {
-        for ((lang, text) in listOf(VoiceLanguage.PL to "no to teraz", VoiceLanguage.UK to "ну добре")) {
+        for ((lang, text) in listOf(VoiceLanguage.PL to "słuchaj teraz", VoiceLanguage.UK to "ну слухай")) {
             val r = started(lang)
             r.say(text)
 
@@ -60,28 +62,50 @@ class VoiceControllerLocalRefusalTest {
         }
     }
 
-    @Test fun `a number question survives filler yes and no with its first deadline`() {
-        val r = started()
-        r.say("ustaw temperaturę")
-        r.now.addAndGet(20_000L)
-        r.say("tak")
-        r.say("nie")
-        r.say("dobra")
-        r.now.addAndGet(11_000L)
-        r.say("22")
+    @Test fun `a Ukrainian all right is a courtesy, no refusal, no command and no question to the agent`() {
+        val r = started(VoiceLanguage.UK)
+        r.say("ну добре")
 
-        assertTrue(r.dispatched.toString(), r.dispatched.isEmpty())
+        assertEquals(listOf<String?>(null), r.refusals())
+        assertTrue(r.actions.isEmpty())
+        coVerify(exactly = 0) { r.agent.ask(any(), any(), any()) }
     }
 
-    @Test fun `a number question is still answered before its first deadline after a filler`() {
+    @Test fun `no closes the number question and changes nothing`() {
+        for ((lang, words) in listOf(VoiceLanguage.PL to listOf("ustaw temperaturę", "nie", "22"), VoiceLanguage.UK to listOf("встанови температуру", "ні", "22"))) {
+            val r = started(lang)
+            r.say(words[0])
+            r.say(words[1])
+            assertEquals(SessionTexts.declined(lang) to lang, r.spoken.last())
+            assertNull(r.controller.question.value)
+            r.say(words[2])
+
+            assertTrue(r.dispatched.toString(), r.dispatched.isEmpty())
+        }
+    }
+
+    @Test fun `a question that is asked again gets its full time once more`() {
         val r = started()
         r.say("ustaw temperaturę")
         r.now.addAndGet(20_000L)
         r.say("no tak")
-        r.now.addAndGet(9_000L)
+        r.now.addAndGet(29_000L)
         r.say("22")
 
         assertEquals(listOf("设置温度22"), r.dispatched)
+    }
+
+    @Test fun `a question is shown, sounds like one and is journaled as asked`() {
+        val r = started()
+        r.say("ustaw temperaturę")
+
+        val asked = r.controller.state.value as VoiceUiState.Asking
+        assertEquals(r.controller.question.value, asked.question)
+        assertEquals(VoiceQuestion.Kind.NUMBER to "Na ile stopni?", asked.question.kind to asked.question.text)
+        assertEquals("around the 22 set now", listOf("20", "21", "22", "23", "24"), asked.question.options)
+        verify(exactly = 1) { r.earcon.ask() }
+        assertEquals(listOf(VoiceRefusal.ASKED), r.refusals())
+        assertEquals("Na ile stopni?", r.journal.entries.value.single().answer)
     }
 
     @Test fun `another recognized command runs and deletes the number question`() {
@@ -89,7 +113,8 @@ class VoiceControllerLocalRefusalTest {
         r.say("ustaw temperaturę")
         r.say("włącz klimatyzację")
         assertEquals(listOf("自动空调"), r.dispatched)
-        r.say("22")
+        assertNull(r.controller.question.value)
+        r.say("tak")
 
         assertEquals(listOf("自动空调"), r.dispatched)
     }
@@ -119,7 +144,7 @@ class VoiceControllerLocalRefusalTest {
         awaitTrue { r.statuses.any { it.first is VoiceUiState.Done } }
 
         val seen = r.shown().filter { it is VoiceUiState.Working || it is VoiceUiState.Done }
-        assertEquals(seen.toString(), listOf(VoiceUiState.Working("zamknij wszystkie okna"), VoiceUiState.Done("zamknij wszystkie okna")), seen)
+        assertEquals(seen.toString(), listOf(VoiceUiState.Working("zamknij wszystkie okna"), VoiceUiState.Done("zamknij wszystkie okna", "Zamykam wszystkie okna", canUndo = false)), seen)
         assertTrue(r.statuses.filter { it.first is VoiceUiState.Working || it.first is VoiceUiState.Done }.all { it.second == null })
     }
 

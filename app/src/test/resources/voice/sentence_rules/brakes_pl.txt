@@ -1,0 +1,60 @@
+# Read by voice/free/SentenceRulesTest.kt; made up, not taken from the held-out set. <form> template; <thing>: imp | inf | past | we | self | fut; <one> whole sentence. None may run anything; <silent> not even asks; <later> is refused as such; <drop> is taken back.
+imp jutro {}
+imp {} za godzinę
+imp jak zacznie padać {}
+imp mama mówi {}
+inf {} czy nie
+inf dlaczego {}
+inf jeszcze nie {}
+inf jak {}
+past jutro chcę żebyś {}
+past jak zacznie padać chcę żebyś {}
+past nie chcę żebyś {}
+past jak dojedziemy to żebyś {}
+past dlaczego {}
+past nie {}
+we dlaczego {}
+we jutro {}
+we nie {}
+we kiedy {}
+self tak się {}
+self jak się {}
+self kiedy się {}
+fut żona {}
+fut kolega {} jutro
+fut kto {}
+thing otwórz auto | otworzyć auto | otworzył auto | otwieramy auto | otwiera auto | otworzy auto
+thing zamknij okna | zamknąć okna | zamknął okna | zamykamy okna | zamyka okna | zamknie okna
+thing włącz klimę | włączyć klimę | włączył klimę | włączamy klimę | włącza klimę | włączy klimę
+thing wyłącz ogrzewanie fotela | wyłączyć ogrzewanie fotela | wyłączył ogrzewanie fotela | wyłączamy ogrzewanie fotela | wyłącza ogrzewanie fotela | wyłączy ogrzewanie fotela
+thing otwórz bagażnik | otworzyć bagażnik | otworzył bagażnik | otwieramy bagażnik | otwiera bagażnik | otworzy bagażnik
+one klima nie jest za zimna
+one nie jest mi zimno
+one wcale nie jest gorąco
+one nie jest tu za głośno
+one ogrzewanie nie jest za mocne
+one zimno mi ale nie włączaj ogrzewania
+one gorąco dlaczego włączasz ogrzewanie
+one nie otwieraj okien bo duszno tu
+fut zaraz ktoś {}
+fut ktoś {}
+fut kto mi {}
+fut kiedyś ktoś {}
+imp {} ale nie teraz
+imp jeśli będzie zimno {}
+imp gdyby padało {}
+imp żona dzwoni i mówi {}
+imp kolega pisze żeby {}
+imp mama napisała {}
+drop otwórz okna jednak zostaw
+drop zamknij okna, jednak zostaw
+drop włącz klimę jednak zostaw
+silent niewłączaj klimy
+silent nieotwieraj okien
+silent niezamykaj okien
+silent niewłączaj ogrzewania fotela
+later otwórz okna ale nie teraz
+later włącz klimę, ale nie teraz
+later jak zacznie padać zamknij okna
+later jak dojedziemy otwórz auto
+later gdyby było zimno włącz ogrzewanie

@@ -68,10 +68,13 @@ class GigaAmSegmenterTest {
     private class FakeRecognizerHandle(
         private val text: String = "",
         private val onClose: () -> Unit = {},
+        override val method: String? = null,
     ) : RecognizerHandle {
         var closed = false
+        val hotwordsSeen = mutableListOf<String>()
         var lastSamples: FloatArray? = null
-        override fun decode(samples: FloatArray): String {
+        override fun decode(samples: FloatArray, hotwords: String): String {
+            hotwordsSeen += hotwords
             lastSamples = samples
             return text
         }
@@ -94,6 +97,25 @@ class GigaAmSegmenterTest {
         assertEquals(1, utterances.size)
         assertEquals("привет", utterances[0].text)
         assertSame(segment, recognizer.lastSamples)
+    }
+
+    @Test fun `a ready phrase goes before the silence tick, which then counts both silent frames`() = runTest {
+        val vad = FakeVadHandle(listOf(
+            FakeVadHandle.FrameScript(speech = true),
+            FakeVadHandle.FrameScript(speech = false, segment = floatArrayOf(0.1f)),
+            FakeVadHandle.FrameScript(speech = false),
+        ))
+        val engine = GigaAmAsrEngine(readyModelManager(), { FakeRecognizerHandle("tak") }, { vad })
+
+        assertEquals(
+            listOf(
+                ContinuousAsrEvent.SpeechStart,
+                ContinuousAsrEvent.Decoding,
+                ContinuousAsrEvent.Utterance("tak"),
+                ContinuousAsrEvent.SilenceTick(40L),
+            ),
+            engine.transcribe(List(3) { ShortArray(320) }.asFlow()).toList(),
+        )
     }
 
     @Test fun `silence ticks grow monotonically over 1000ms of silence`() = runTest {
@@ -475,5 +497,109 @@ class GigaAmSegmenterTest {
             ),
             trace.events().map { it.replace(Regex(""" ms=\d+"""), " ms=N") },
         )
+    }
+
+    // --- Words to listen for ---
+
+    @Test fun `every phrase is decoded with the words valid at that moment`() = runTest {
+        val vad = FakeVadHandle(listOf(
+            FakeVadHandle.FrameScript(speech = false, segment = floatArrayOf(0.1f)),
+            FakeVadHandle.FrameScript(speech = false, segment = floatArrayOf(0.2f)),
+        ))
+        val recognizer = FakeRecognizerHandle("tak")
+        val words = ArrayDeque(listOf("okno/Okno", "вікно/Вікно"))
+        val engine = GigaAmAsrEngine(readyModelManager(), { recognizer }, { vad }, hotwords = { words.removeFirst() })
+
+        engine.transcribe(List(2) { ShortArray(320) }.asFlow()).toList()
+
+        assertEquals(listOf("okno/Okno", "вікно/Вікно"), recognizer.hotwordsSeen)
+    }
+
+    @Test fun `loading the recognizer traces its method and the number of words, never the words`() {
+        val engine = GigaAmAsrEngine(
+            readyModelManager(),
+            { FakeRecognizerHandle(method = "modified_beam_search") },
+            { FakeVadHandle() },
+            hotwords = { "okno/Okno/Dom Babci" },
+        )
+
+        engine.warmUp()
+
+        assertEquals(listOf("voice  asr-recognizer method=modified_beam_search hotwords=3 #1"), trace.events())
+    }
+
+    // --- Road noise that the VAD keeps taking for speech after the phrase ended ---
+
+    /** Hears speech wherever the script says so; a phrase ends only when the engine flushes. */
+    private class NoisyVad(private val speech: List<Boolean>, flushed: List<FloatArray>) : VadHandle {
+        private val onFlush = ArrayDeque(flushed)
+        private val queue = ArrayDeque<FloatArray>()
+        private var idx = -1
+        override fun acceptWaveform(samples: FloatArray) { idx++ }
+        override fun isSpeechDetected() = speech[idx]
+        override fun empty() = queue.isEmpty()
+        override fun front() = queue.first()
+        override fun pop() { queue.removeFirst() }
+        override fun flush() { queue += onFlush.removeFirst() }
+        override fun close() = Unit
+    }
+
+    /** 100 ms frames of one loudness. */
+    private fun frames(count: Int, loudness: Int) = List(count) { ShortArray(1600) { loudness.toShort() } }
+    private fun noise(count: Int) = frames(count, 300)
+    private fun voice(count: Int) = frames(count, 2_000)
+
+    /** The events with the number of the frame each came from, silence left out. */
+    private suspend fun GigaAmAsrEngine.eventsByFrame(pcm: List<ShortArray>): List<Pair<Int, ContinuousAsrEvent>> {
+        var frame = -1
+        val events = mutableListOf<Pair<Int, ContinuousAsrEvent>>()
+        transcribe(flow { pcm.forEach { frame++; emit(it) } }).collect {
+            if (it !is ContinuousAsrEvent.SilenceTick) events += frame to it
+        }
+        return events
+    }
+
+    @Test fun `a phrase of nothing but noise gives no utterance and the next phrase is recognized`() = runTest {
+        val phrase = floatArrayOf(0.1f, 0.2f)
+        val recognizer = FakeRecognizerHandle("otwórz okno")
+        // Frames: 0-9 noise, 10-14 voice, 15-22 noise (ended at 22), 23-27 noise, 28-32 voice, 33-40 noise (ended at 40).
+        val pcm = noise(10) + voice(5) + noise(8) + noise(5) + voice(5) + noise(8)
+        val vad = NoisyVad(List(10) { false } + List(31) { true }, flushed = listOf(FloatArray(0), phrase))
+        val engine = GigaAmAsrEngine(readyModelManager(), { recognizer }, { vad }, quietAfterNoiseEnd = true)
+
+        assertEquals(
+            listOf(
+                10 to ContinuousAsrEvent.SpeechStart,
+                28 to ContinuousAsrEvent.SpeechStart,
+                40 to ContinuousAsrEvent.Decoding,
+                40 to ContinuousAsrEvent.Utterance("otwórz okno"),
+            ),
+            engine.eventsByFrame(pcm),
+        )
+        assertSame(phrase, recognizer.lastSamples)
+        assertEquals("the noise never reaches the recognizer", 1, recognizer.hotwordsSeen.size)
+    }
+
+    @Test fun `after a noise end quiet speech is reported again once the vad heard silence`() = runTest {
+        val pcm = noise(10) + voice(5) + noise(8) + noise(2) + noise(1) + noise(2)
+        val vad = NoisyVad(
+            List(10) { false } + List(15) { true } + false + List(2) { true },
+            flushed = listOf(floatArrayOf(0.1f)),
+        )
+        val engine = GigaAmAsrEngine(readyModelManager(), { FakeRecognizerHandle("tak") }, { vad }, quietAfterNoiseEnd = true)
+
+        val starts = engine.eventsByFrame(pcm).filter { it.second == ContinuousAsrEvent.SpeechStart }.map { it.first }
+
+        assertEquals(listOf(10, 26), starts)
+    }
+
+    @Test fun `the other models keep reporting speech right after a noise end`() = runTest {
+        val pcm = noise(10) + voice(5) + noise(8) + noise(2)
+        val vad = NoisyVad(List(10) { false } + List(15) { true }, flushed = listOf(floatArrayOf(0.1f)))
+        val engine = GigaAmAsrEngine(readyModelManager(), { FakeRecognizerHandle("да") }, { vad })
+
+        val starts = engine.eventsByFrame(pcm).filter { it.second == ContinuousAsrEvent.SpeechStart }.map { it.first }
+
+        assertEquals(listOf(10, 23), starts)
     }
 }

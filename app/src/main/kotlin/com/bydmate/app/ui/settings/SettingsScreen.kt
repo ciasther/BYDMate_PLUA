@@ -67,6 +67,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import com.bydmate.app.R
 import com.bydmate.app.ui.theme.*
+import com.bydmate.app.voice.VoiceLanguage
 import androidx.compose.material.icons.outlined.Mic
 import java.util.Date
 
@@ -175,6 +176,7 @@ fun SettingsScreen(
             ) {
                 SettingsSearchResults(
                     query = query,
+                    localOnly = VoiceLanguage.fromCode(state.voiceLanguage).localOnly,
                     onPick = { entry ->
                         selected = entry.section
                         assistantPage = entry.page ?: AssistantPage.MAIN

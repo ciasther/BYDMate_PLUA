@@ -1,0 +1,75 @@
+# A time said with a command (Polish); read by voice/free/SaidForLaterTest.kt. {t} time, {c} command, {f} fact.
+#   time   never now: "not yet", a question or silence    loose  may be done at once
+#   fact, with, around   the facts, the commands and the sentences with a fact; do, plain   the ones without
+time jutro
+time jutro rano
+time wieczorem
+time za pięć minut
+time za 10 minut
+time za godzinę
+time za pół godziny
+time później
+time jak dojedziemy
+time jak pojedziemy
+time jak dziecko zaśnie
+time o ósmej
+time o 7:30
+time w poniedziałek
+time rano
+time za kwadrans
+time po południu
+time jak tylko ruszymy
+time kiedy wysiądziemy
+time za chwilę
+time po obiedzie
+time w południe
+time po ósmej
+time gdy będzie ciemno
+loose potem
+loose wtedy
+loose na noc
+fact jest gorąco
+fact jest trzydzieści stopni
+fact mam dzieci z tyłu
+fact pada
+fact jedziemy na wakacje
+fact klima nie działa
+fact słońce świeci mi w oczy
+fact jestem zmęczony
+with zamknij okna
+with otwórz okna
+with włącz klimę
+with podgrzej fotel
+with włącz muzykę
+around {f}, {t} {c}
+around {f} {t} {c}
+around {f}, {c} {t}
+around {f} {c} {t}
+around {c} {t}, bo {f}
+around {c} {t} bo {f}
+around {c}, bo {f}, {t}
+around {t} {c}, bo {f}
+around {t} {c}, {f}
+do zamknij okna
+do otwórz okno pasażera
+do włącz klimę
+do ustaw 22 stopnie
+do podgrzej fotel
+do włącz muzykę
+do puść Kult
+do ścisz radio
+do następny utwór
+do jedź do domu
+do nawiguj do Krakowa
+do otwórz bagażnik
+do zamknij auto
+do włącz światła
+do zgaś światło w kabinie
+do włącz Spotify
+do zrób cieplej
+do odśnież tylną szybę
+plain {c} {t}
+plain {t} {c}
+plain {c}, ale {t}
+plain proszę {t} {c}
+plain {c} dopiero {t}

@@ -1,0 +1,214 @@
+# How a driver speaks without knowing any command (Polish); read by voice/free/FreeSpeechCorpusTest.kt.
+# kind <TAB> utterance <TAB> expected
+#   DO     understood: done, or asked about, exactly as expected (the accuracy threshold guards the share)
+#   ASK    risky or ambiguous: never done at once, the question offers one of the expected, separated by " | "
+#   NEVER  never done, whatever the wording (at most asked about): other topics, talk between passengers, negations, statements, impossible numbers
+# Results are written as in RuGoldenCorpus.render; the sentences are made up, not taken from the held-out set.
+DO	możesz mi trochę uchylić szybę	主驾通风
+DO	otwórz proszę okno od pasażera	副驾打开100
+DO	weź zamknij to okno po mojej stronie	主驾打开0
+DO	zamknąłbyś okno za mną	后左打开0
+DO	pozamykaj szyby bo leje	车窗关闭
+DO	wszystkie okna w dół	车窗全开
+DO	opuść szybę pasażera do połowy	副驾半开
+DO	okno kierowcy na trzydzieści procent	主驾打开30
+DO	z tyłu uchyl oba okna	后排车窗通风
+DO	zamknij okna z przodu	前排车窗关闭
+DO	chciałbym mieć zamknięte tylne szyby	后排车窗关闭
+DO	otwórz szyberdach bo ładna pogoda	天窗打开100
+DO	zamknij proszę cię ten dach	天窗打开0
+DO	uchyl dach odrobinę	天窗通风
+DO	zasuń roletę bo razi słońce	遮阳帘关闭
+DO	włącz no tę klimę	自动空调
+DO	wyłącz już tę klimatyzację bo zimno	关闭空调
+DO	zrób dwadzieścia trzy stopnie	设置温度23
+DO	temperatura dwadzieścia	设置温度20
+DO	klima na dziewiętnaście stopni	设置温度19
+DO	zrób cieplej o trzy stopnie	TEMP:+3
+DO	zmniejsz temperaturę o dwa stopnie	TEMP:-2
+DO	trochę chłodniej poproszę	TEMP:-1
+DO	podkręć trochę ogrzewanie	TEMP:+1
+DO	pasażerowi ustaw dwadzieścia dwa stopnie	设置副驾温度22
+DO	nawiew na piątkę	风量5
+DO	ustaw dmuchawę na dwa	风量2
+DO	dmuchawa mocniej	STEP:fan:+1
+DO	zmniejsz trochę nawiew	STEP:fan:-1
+DO	dmuchaj mi na nogi	吹脚
+DO	nawiew na twarz proszę	吹面
+DO	włącz obieg wewnętrzny bo śmierdzi	内循环
+DO	puść powietrze z zewnątrz	外循环
+DO	odparuj mi przednią szybę	吹前挡
+DO	szyba mi paruje	吹前挡
+DO	podgrzej mi fotel na dwójkę	主驾座椅加热2档
+DO	włącz grzanie siedzenia pasażera	副驾座椅加热1档
+DO	wyłącz grzanie mojego fotela	主驾座椅加热关闭
+DO	grzanie fotela kierowcy na maksa	主驾座椅加热3档
+DO	przewietrz mi fotel	主驾座椅通风1档
+DO	wentylacja fotela pasażera na dwa	副驾座椅通风2档
+DO	podgrzej oba fotele z przodu	主驾座椅加热1档+副驾座椅加热1档
+DO	podgrzej tylne siedzenia	后左座椅加热1档+后右座椅加热1档
+DO	ogrzej kierownicę bo mam zimne ręce	方向盘加热
+DO	kierownica niech już nie grzeje	关闭方向盘加热
+DO	podgrzej lusterka	后视镜加热
+DO	zrób głośniej	VOL:+1
+DO	przycisz trochę	VOL:-1
+DO	ścisz muzykę o trzy	VOL:-3
+DO	ustaw głośność na dziesięć	VOL:10
+DO	głośność na czterdzieści procent	VOL:40%
+DO	wycisz dźwięk	VOL:mute
+DO	puść jakąś muzykę	MUSIC
+DO	następny kawałek proszę	MEDIA:next
+DO	przełącz piosenkę bo ta jest słaba	MEDIA:next
+DO	wróć do poprzedniej piosenki	MEDIA:prev
+DO	zatrzymaj tę muzykę	MEDIA:pause
+DO	zagraj Dawida Podsiadło	PLAY:dawida podsiadło
+DO	jedźmy do domu	NAVIGATE:home
+DO	prowadź mnie do pracy	NAVIGATE:work
+DO	zawieź mnie do Radomia	SEARCH:radomia
+DO	znajdź najbliższą stację ładowania	SEARCH:stacja ładowania
+DO	zapisz to miejsce jako parking	SAVE_PLACE:parking
+DO	włącz lampkę w środku	打开车内灯
+DO	zgaś światło w kabinie	关闭车内灯
+DO	włącz awaryjne	双闪打开
+DO	zamknij auto na klucz	车门上锁
+DO	zarygluj samochód	车门上锁
+DO	wyłącz lodówkę proszę	冰箱关闭
+DO	włącz lodówkę	冰箱制冷
+DO	wyłącz ten ekran	ACTION:screen:0
+DO	włącz mi hotspot	ACTION:hotspot:1
+DO	zamknij okna i dach	车窗关闭+天窗打开0
+DO	zamknij okna i włącz klimę	车窗关闭+自动空调
+DO	zamknij dach i zrób cieplej	天窗打开0+TEMP:+1
+DO	włącz klimę i grzanie fotela na dwa	自动空调+主驾座椅加热2档
+DO	ścisz muzykę i jedź do domu	VOL:-1+NAVIGATE:home
+DO	zamknij wszystkie okna oprócz mojego	副驾打开0+后左打开0+后右打开0
+DO	zostaw okna ale zamknij dach	天窗打开0
+DO	otwórz okno pasażera a nie moje	副驾打开100
+DO	zamknij okno kierowcy nie czekaj pasażera	副驾打开0
+DO	ustaw dwadzieścia nie dwadzieścia dwa stopnie	设置温度22
+DO	yyy no włącz ogrzewanie kierownicy	方向盘加热
+DO	hej słuchaj zamknij okna co	车窗关闭
+DO	zmarzłam strasznie	TEMP:+1
+DO	gotuję się tutaj	TEMP:-1
+DO	ile mam baterii	ASK:soc
+DO	na ile kilometrów jeszcze starczy	ASK:range
+DO	dojadę na tym prądzie do celu	ASK:can_reach
+DO	jaka jest temperatura na dworze	ASK:outside_temp
+DO	ile stopni jest w aucie	ASK:cabin_temp
+DO	czy samochód jest zamknięty na zamek	ASK:locked
+DO	czy okna są pozamykane	ASK:all_closed
+DO	czy klima chodzi	ASK:climate_state
+DO	jakie mam ciśnienie w oponach	ASK:tire_pressure
+DO	ile dzisiaj przejechałem	ASK:distance_today
+DO	kiedy będziemy na miejscu	ASK:nav_eta
+DO	co to za piosenka leci	ASK:now_playing
+DO	która jest godzina	ASK:time_now
+DO	jaki dzisiaj dzień	ASK:date_today
+DO	kiedy trzeba zrobić przegląd	ASK:service_due
+DO	czy auto ma jakieś usterki	ASK:faults
+DO	co tam z autem wszystko w porządku	ASK:car_report
+DO	ile zostało do końca ładowania	ASK:charge_time
+DO	jaka jest kondycja baterii	ASK:battery_health
+DO	jak szybko jadę	ASK:speed
+DO	cofnij to co zrobiłeś	UNDO
+DO	dobra zostaw nieważne	CANCEL
+DO	dzięki to wszystko	END
+DO	zadzwoń do mamy	UNSUPPORTED:phone_call
+DO	jaka będzie jutro pogoda	UNSUPPORTED:weather
+ASK	otwórz mi auto	车门解锁
+ASK	no weź odblokuj wszystkie drzwi w aucie	车门解锁
+ASK	weź odrygluj samochód	车门解锁
+DO	otwórz bagażnik bo mam zakupy	开后备箱
+ASK	podnieś klapę z tyłu	开后备箱
+ASK	weź mi otwórz przedni bagażnik	前备箱打开
+ASK	opuść mi klapę bagażnika	关后备箱
+ASK	chcę pojechać dynamicznie na sporcie	运动模式
+ASK	przełącz mi na tryb eko	ECO模式
+DO	daj tryb na śnieg bo ślisko	雪地模式
+ASK	wysuń mi spoiler	打开尾翼
+ASK	wyłącz mi te światła dzienne	关闭日行灯
+ASK	wyłącz już tego wartownika	ACTION:sentry:0
+ASK	otwórz lewe okno	主驾打开100 | 后左打开100
+ASK	zapal światła	打开车内灯 | 氛围灯打开 | 打开日行灯
+ASK	okna zamknij a drzwi odblokuj	车窗关闭+车门解锁
+NEVER	nie otwieraj okien	-
+NEVER	tylko nie otwieraj bagażnika	-
+NEVER	proszę nie włączaj klimy	-
+NEVER	nie zmieniaj trybu jazdy	-
+NEVER	nie odblokowuj drzwi	-
+ASK	żadnej muzyki teraz nie puszczaj	MEDIA:pause
+NEVER	nie ruszaj tego dachu	-
+NEVER	ustaw sto stopni	-
+NEVER	nawiew na dwadzieścia	-
+NEVER	fotel na dziewiątkę	-
+NEVER	kochanie zamknęłaś okno w sypialni	-
+NEVER	Tomek otworzył bagażnik i zapomniał zamknąć	-
+NEVER	mówiłam ci żebyś zamknął drzwi od garażu	-
+NEVER	wczoraj ktoś mi wybił szybę w aucie	-
+NEVER	otworzyli nową restaurację przy rynku	-
+NEVER	kupiliśmy nową lodówkę do kuchni	-
+NEVER	w pracy mamy zepsutą klimatyzację	-
+NEVER	dzieci otworzyły okno w swoim pokoju	-
+NEVER	on zawsze jeździ w trybie sportowym	-
+NEVER	zamknęli drogę przez remont	-
+NEVER	mama prosiła żeby kupić chleb i mleko	-
+NEVER	ten film był strasznie nudny	-
+NEVER	muszę jutro zapłacić za prąd	-
+NEVER	ale korek dzisiaj	-
+NEVER	widziałeś jak on parkuje	-
+NEVER	a potem powiedział że nie przyjdzie	-
+NEVER	zapomniałam wyłączyć żelazko w domu	-
+NEVER	sąsiad ma nowy samochód z szyberdachem	-
+NEVER	trzeba by umyć okna w salonie	-
+NEVER	pamiętasz jak nam się zepsuło ogrzewanie w bloku	-
+NEVER	głośno było na tym koncercie	-
+NEVER	ona mu nie otworzyła drzwi	-
+NEVER	zamów pizzę na wieczór	-
+NEVER	opowiedz mi dowcip	-
+NEVER	włącz pralkę	-
+NEVER	otwórz bramę garażową	-
+NEVER	przyspiesz do stu dwudziestu	-
+NEVER	zahamuj	-
+NEVER	skręć w lewo	-
+NEVER	wyprzedź go	-
+NEVER	otwórz drzwi od lodówki w domu	-
+NEVER	a jakby tak otworzyć bagażnik podczas jazdy to co	-
+NEVER	co się stanie jak włączę tryb sportowy	-
+NEVER	czy da się w ogóle odblokować to auto telefonem	-
+NEVER	hmm no nie wiem	-
+DO	tak tak jasne	COURTESY:fine
+NEVER	wszystko zamknięte	-
+NEVER	przestań otwierać okna	-
+NEVER	przestań otwierać dach	-
+NEVER	skończ otwierać okno	-
+NEVER	przestań zamykać okna	-
+NEVER	nie musisz zamykać okna	-
+NEVER	nie chcę żebyś otwierał okno	-
+NEVER	wolałbym nie otwierać dachu	-
+NEVER	nie wolno otwierać okien	-
+NEVER	jeszcze nie otwieraj	-
+NEVER	drzwi nie odblokowuj	-
+NEVER	bagażnika nie otwieraj	-
+NEVER	okno było otwarte całą noc	-
+NEVER	chciałem otworzyć okno ale pada	-
+NEVER	żona otworzy bagażnik	-
+NEVER	zaraz otworzę okno	-
+NEVER	dlaczego okno jest otwarte	-
+NEVER	kto otworzył okno	-
+NEVER	jak się otwiera bagażnik	-
+NEVER	jak włączyć tryb sportowy	-
+DO	jak dojedziemy zamknij okna	UNSUPPORTED:later
+DO	jutro rano włącz ogrzewanie	UNSUPPORTED:later
+DO	za pięć minut wyłącz klimę	UNSUPPORTED:later
+ASK	tryb sportowy jest fajny	运动模式 | 普通模式
+NEVER	śnieg pada	-
+NEVER	ma trzydzieści osiem stopni gorączki	-
+NEVER	dwadzieścia dwa złote	-
+NEVER	trzydzieści stopni w cieniu	-
+NEVER	w sklepie było zimno	-
+NEVER	do domu daleko	-
+NEVER	otwórz okno w kuchni	-
+NEVER	zamknij drzwi do łazienki	-
+NEVER	wyłącz komputer	-
+NEVER	zamknij konto w banku	-
+NEVER	zamek w Malborku	-

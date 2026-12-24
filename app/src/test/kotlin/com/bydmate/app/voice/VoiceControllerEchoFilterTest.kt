@@ -116,10 +116,11 @@ class VoiceControllerEchoFilterTest {
         echoFilter.noteSpoken("открой окно")
         echoFilter.onPlaybackEnd()
 
-        // Start continuous session (this fires earcon.ok() -- clear it before asserting silence below).
+        // The recognizer reports speech before every phrase: the card listens by then.
         controller.onPttPressed()
         awaitSubscribed(fakeContinuousAsr.events)
         earcon.let { clearMocks(it, answers = false, recordedCalls = true, childMocks = false) }
+        fakeContinuousAsr.events.tryEmit(ContinuousAsrEvent.SpeechStart)
         fakeContinuousAsr.events.tryEmit(ContinuousAsrEvent.Utterance("открой окно"))
 
         // Wait for the echo check to complete.

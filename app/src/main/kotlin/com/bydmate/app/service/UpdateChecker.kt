@@ -77,23 +77,23 @@ class UpdateChecker @Inject constructor(
         val body = httpClient.newCall(request).execute().use { response ->
             if (response.code == 404) return@withContext null // fork has no published release yet
             if (!response.isSuccessful) {
-                throw Exception("GitHub API: HTTP ${response.code}")
+                error(appStrings.get(R.string.update_error_server, response.code))
             }
-            response.body?.string() ?: throw Exception("Пустой ответ от GitHub")
+            response.body?.string() ?: error(appStrings.get(R.string.update_error_empty))
         }
 
         val json = JSONObject(body)
         val tagName = json.optString("tag_name", "").removePrefix("v")
         val currentVersion = getAppVersion(context)
 
-        if (tagName.isEmpty()) throw Exception("Нет tag_name в ответе GitHub")
+        if (tagName.isEmpty()) error(appStrings.get(R.string.update_error_no_version))
         if (tagName == currentVersion || !isNewer(tagName, currentVersion)) {
             return@withContext null // genuinely up to date
         }
 
         val assets = json.optJSONArray("assets")
-            ?: throw Exception("Нет assets в релизе $tagName")
-        val apkUrl = findApkUrl(assets) ?: throw Exception("Нет APK в релизе $tagName")
+            ?: error(appStrings.get(R.string.update_error_no_file, tagName))
+        val apkUrl = findApkUrl(assets) ?: error(appStrings.get(R.string.update_error_no_file, tagName))
 
         UpdateInfo(
             version = tagName,

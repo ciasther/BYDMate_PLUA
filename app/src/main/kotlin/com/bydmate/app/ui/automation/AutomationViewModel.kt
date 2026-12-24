@@ -159,6 +159,8 @@ data class AutomationUiState(
     val showEditor: Boolean = false,
     val showJournal: Boolean = false,
     val editing: EditingRule = EditingRule(),
+    /** [editing] as the editor opened. Kept here so it outlives a recreated screen (split screen resize). */
+    val editingOriginal: EditingRule = EditingRule(),
     val showDeleteConfirm: Long? = null,
     val places: List<PlaceEntity> = emptyList(),
     val editorError: String? = null,
@@ -347,10 +349,8 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
         _uiState.update {
             it.copy(
                 showEditor = true,
-                editing = EditingRule(
-                    triggers = emptyList(),
-                    actions = emptyList()
-                )
+                editing = EditingRule(),
+                editingOriginal = EditingRule(),
             )
         }
         loadRearSeats()
@@ -358,25 +358,21 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
 
     fun openEditRule(rule: RuleEntity) {
         editorSession++
-        _uiState.update {
-            it.copy(
-                showEditor = true,
-                editing = EditingRule(
-                    id = rule.id,
-                    name = rule.name,
-                    triggerLogic = rule.triggerLogic,
-                    triggers = TriggerDef.listFromJson(rule.triggers),
-                    actions = ActionDef.listFromJson(rule.actions),
-                    cooldownSeconds = rule.cooldownSeconds,
-                    requirePark = rule.requirePark,
-                    confirmBeforeExecute = rule.confirmBeforeExecute,
-                    fireOncePerTrip = rule.fireOncePerTrip,
-                    playSound = rule.playSound,
-                    isNew = false,
-                    enabled = rule.enabled,
-                )
-            )
-        }
+        val draft = EditingRule(
+            id = rule.id,
+            name = rule.name,
+            triggerLogic = rule.triggerLogic,
+            triggers = TriggerDef.listFromJson(rule.triggers),
+            actions = ActionDef.listFromJson(rule.actions),
+            cooldownSeconds = rule.cooldownSeconds,
+            requirePark = rule.requirePark,
+            confirmBeforeExecute = rule.confirmBeforeExecute,
+            fireOncePerTrip = rule.fireOncePerTrip,
+            playSound = rule.playSound,
+            isNew = false,
+            enabled = rule.enabled,
+        )
+        _uiState.update { it.copy(showEditor = true, editing = draft, editingOriginal = draft) }
         loadRearSeats()
     }
 
@@ -1034,6 +1030,7 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
                 .putBoolean(WIPER_OFF_TEMPLATE_KEY, true)
                 .putBoolean(COMFORT_TEMPLATES_KEY, true)
                 .putBoolean(ALERT_TEMPLATES_KEY, true)
+                .putBoolean(SPOKEN_TEMPLATES_KEY, spokenAlertTemplates(lang).isNotEmpty())
                 .apply()
             return
         }
@@ -1060,6 +1057,13 @@ class AutomationViewModel @Inject @Suppress("LongParameterList") constructor( //
             Log.i("AutomationViewModel", "alert templates: added=${ids != null} (limit $MAX_RULES rules)")
             prefs.edit().putBoolean(ALERT_TEMPLATES_KEY, true).apply()
         }
+        // Not marked done while the language has none, so a later switch to PL/UK still adds them.
+        val spoken = spokenAlertTemplates(lang)
+        if (spoken.isNotEmpty() && !prefs.getBoolean(SPOKEN_TEMPLATES_KEY, false)) {
+            val ids = RuleInserts.insertAllWithinLimit(ruleDao, spoken, MAX_RULES)
+            Log.i("AutomationViewModel", "spoken alert templates: added=${ids != null} (limit $MAX_RULES rules)")
+            prefs.edit().putBoolean(SPOKEN_TEMPLATES_KEY, true).apply()
+        }
     }
 }
 
@@ -1082,25 +1086,24 @@ private const val TG_TEMPLATES_KEY = "templates_tg_report_inserted"
 private const val WIPER_OFF_TEMPLATE_KEY = "templates_wiper_off_inserted"
 private const val COMFORT_TEMPLATES_KEY = "templates_comfort_inserted"
 private const val ALERT_TEMPLATES_KEY = "templates_alerts_inserted"
+private const val SPOKEN_TEMPLATES_KEY = "templates_spoken_inserted"
 
 /** How old the telemetry snapshot may be for a test run to send a speed-gated action. */
 internal const val TEST_RUN_MAX_SNAPSHOT_AGE_MS = 10_000L
 
-/** Toggle targets that can resolve to a speed-gated command: sunroof open, frunk open, unlock. */
+/** Toggle targets that can resolve to a speed-gated command: sunroof, front or rear trunk open, unlock. */
 private val SPEED_GATED_TOGGLES = setOf(
-    ActionDispatcher.TOGGLE_SUNROOF, ActionDispatcher.TOGGLE_FRONT_TRUNK, ActionDispatcher.TOGGLE_LOCKS,
+    ActionDispatcher.TOGGLE_SUNROOF, ActionDispatcher.TOGGLE_FRONT_TRUNK, ActionDispatcher.TOGGLE_TRUNK,
+    ActionDispatcher.TOGGLE_LOCKS,
 )
 
 /**
- * True when [action] can open a window, the sunroof or the frunk, or unlock the doors: the
- * commands ActionDispatcher gates by speed, detected with its own predicates. A toggle counts
- * by target, since which way it flips is only known against the live state.
+ * True when [action] sends a command ActionDispatcher gates by speed ([ActionDispatcher.isSpeedGated]):
+ * opening a window, the sunroof, the front or the rear trunk, unlocking, a terrain drive mode. A toggle
+ * counts by target, since which way it flips is only known against the live state.
  */
 internal fun isSpeedGatedAction(action: ActionDef): Boolean = when (action.kind) {
-    "param" -> ActionDispatcher.isWindowOpenCommand(action.command) ||
-        ActionDispatcher.isSunroofOpenCommand(action.command) ||
-        ActionDispatcher.isFrontTrunkOpenCommand(action.command) ||
-        ActionDispatcher.isDoorUnlockCommand(action.command)
+    "param" -> ActionDispatcher.isSpeedGated(action.command)
     "toggle" -> action.payload in SPEED_GATED_TOGGLES
     else -> false
 }

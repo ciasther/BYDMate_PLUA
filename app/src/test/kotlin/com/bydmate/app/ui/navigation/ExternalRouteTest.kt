@@ -17,11 +17,15 @@ class ExternalRouteTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
-    @Test fun `an intent built for the help route is read back`() {
-        val i = ExternalRoute.intent(context, ExternalRoute.VOICE_HELP)
+    @Test fun `an intent built for the help or the assistant setup is read back`() {
+        for (route in listOf(ExternalRoute.VOICE_HELP, ExternalRoute.ASSISTANT_SETUP)) checkRoundTrip(route)
+    }
+
+    private fun checkRoundTrip(route: String) {
+        val i = ExternalRoute.intent(context, route)
         assertEquals(MainActivity::class.java.name, i.component?.className)
         assertTrue(i.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
-        assertEquals(ExternalRoute.VOICE_HELP, ExternalRoute.routeFrom(i))
+        assertEquals(route, ExternalRoute.routeFrom(i))
     }
 
     @Test fun `null intent and a missing extra give no route`() {

@@ -201,7 +201,7 @@ fun KeyEntryPanel(
                         {
                             IconButton(
                                 onClick = { keyRevealed = !keyRevealed },
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(64.dp),
                             ) {
                                 Icon(
                                     imageVector = if (keyRevealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
@@ -217,7 +217,7 @@ fun KeyEntryPanel(
                     } else null,
                     shape = RoundedCornerShape(10.dp),
                     colors = keyFieldColors(),
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 64.dp),
                 )
 
                 SetupSecondaryButton(
@@ -299,8 +299,8 @@ private fun KeyQrColumn(
                         Text(
                             text = stringResource(R.string.setup_key_no_wifi),
                             color = TextSecondary,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 22.sp,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -314,15 +314,15 @@ private fun KeyQrColumn(
                 Text(
                     text = stringResource(R.string.setup_key_wifi_caption),
                     color = TextSecondary,
-                    fontSize = 14.sp,
-                    lineHeight = 19.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
                     textAlign = TextAlign.Center,
                 )
                 Text(
                     text = stringResource(R.string.setup_key_qr_troubleshoot_hint),
                     color = TextMuted,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -371,8 +371,8 @@ private fun KeyQrColumn(
                         Text(
                             text = endedText,
                             color = TextSecondary,
-                            fontSize = 14.sp,
-                            lineHeight = 19.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 22.sp,
                             textAlign = TextAlign.Center,
                         )
                         SetupSecondaryButton(
@@ -411,7 +411,7 @@ private fun KeyStatusBlock(
                 Text(
                     text = stringResource(R.string.setup_key_checking),
                     color = TextSecondary,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                 )
             }
         }
@@ -471,7 +471,7 @@ private fun KeyStatusBlock(
                 Text(
                     text = stringResource(R.string.setup_key_waiting),
                     color = TextSecondary,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                 )
             }
         }
@@ -495,7 +495,7 @@ private fun KeyPanelTextField(
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         shape = RoundedCornerShape(10.dp),
         colors = keyFieldColors(),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
     )
 }
 

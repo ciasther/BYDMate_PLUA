@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -26,25 +28,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.R
-import com.bydmate.app.voice.VoiceJournalEntry
+import com.bydmate.app.ui.theme.TextPrimary
+import com.bydmate.app.ui.theme.TextSecondary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val JournalOkGreen = Color(0xFF2E7D32)
-private val JournalBrokenRed = Color(0xFFC62828)
-private val JournalMutedGray = Color(0xFF9E9E9E)
+internal val TOUCH_MIN = 56.dp
 
-/** Debug-only screen (RU hardcoded, like AgentChatScreen): the last MAX voice sessions from
- *  VoiceJournal (kept across restarts) — what ASR heard, how it routed, the command or the
- *  refusal code, and the outcome. */
+/** The left edge of the journal: under the back arrow. */
+internal val SIDE_PADDING = 20.dp
+
+/** The last voice sessions in plain words: what was heard, what came of it and why not. The
+ *  technical codes are only in the diagnostic dump. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoiceJournalScreen(
@@ -65,21 +67,23 @@ fun VoiceJournalScreen(
     }
     learn?.let { VoiceLearnDialog(it, viewModel::setTarget, viewModel::save, viewModel::dismissLearn) }
     // The journal now spans restarts, so the date matters too.
-    val timeFormat = remember { SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault()) }
+    val timeFormat = remember { SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Журнал голоса") },
+                title = { Text(stringResource(R.string.settings_voice_journal_entry_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                    IconButton(onClick = onBack, modifier = Modifier.size(TOUCH_MIN)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.voice_help_back))
                     }
                 },
                 actions = {
-                    TextButton(onClick = { viewModel.clear() }) {
-                        Text("Очистить")
+                    if (rows.isNotEmpty()) {
+                        TextButton(onClick = { viewModel.clear() }, modifier = Modifier.heightIn(min = TOUCH_MIN)) {
+                            Text(stringResource(R.string.talk_journal_clear), fontSize = 16.sp)
+                        }
                     }
                 },
             )
@@ -87,6 +91,14 @@ fun VoiceJournalScreen(
     ) { padding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
             item { VoiceAliasList(aliases, viewModel::removeAlias) }
+            if (rows.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.talk_journal_empty), fontSize = 18.sp, color = TextSecondary,
+                        modifier = Modifier.padding(horizontal = SIDE_PADDING, vertical = 16.dp),
+                    )
+                }
+            }
             items(rows) { row ->
                 VoiceJournalRow(row, timeFormat, onLearn = { viewModel.startLearn(row.entry) })
             }
@@ -97,41 +109,24 @@ fun VoiceJournalScreen(
 @Composable
 private fun VoiceJournalRow(row: JournalRow, timeFormat: SimpleDateFormat, onLearn: () -> Unit) {
     val entry = row.entry
+    val verdict = journalVerdict(entry)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_MIN).padding(horizontal = SIDE_PADDING, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(timeFormat.format(Date(entry.timestampMs)), fontSize = 12.sp, color = JournalMutedGray)
-        Text(
-            text = stringResource(
-                when (entry.route) {
-                    VoiceJournalEntry.Route.NLU -> R.string.voice_journal_route_nlu
-                    VoiceJournalEntry.Route.AUTOMATION -> R.string.voice_journal_route_automation
-                    VoiceJournalEntry.Route.AGENT -> R.string.voice_journal_route_agent
-                    VoiceJournalEntry.Route.REFUSED -> R.string.voice_journal_route_refused
-                }
-            ),
-            fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-        )
+        Text(timeFormat.format(Date(entry.timestampMs)), fontSize = 16.sp, color = TextSecondary)
         Column(modifier = Modifier.weight(1f)) {
-            Text(entry.transcript, fontSize = 14.sp)
-            // Raw codes on purpose: the same strings the dump carries, so a screenshot and a
-            // dump read alike.
-            val codes = listOfNotNull(entry.command, entry.refusal).joinToString(" · ")
-            if (codes.isNotEmpty()) Text(codes, fontSize = 12.sp, color = JournalMutedGray)
-            entry.reason?.let { Text(it, fontSize = 12.sp, color = JournalBrokenRed) }
-            val asr = entry.asrMs
-            val dispatch = entry.dispatchMs
-            if (asr != null && dispatch != null) {
-                Text(stringResource(R.string.voice_journal_timing, asr, dispatch), fontSize = 12.sp, color = JournalMutedGray)
+            if (entry.transcript.isNotBlank()) {
+                Text(stringResource(R.string.talk_heard, entry.transcript), fontSize = 18.sp, color = TextPrimary)
+            }
+            Text(stringResource(verdict.title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = verdict.color)
+            journalNote(entry)?.let { Text(it.text(), fontSize = 16.sp, color = TextSecondary) }
+        }
+        if (row.canLearn) {
+            TextButton(onClick = onLearn, modifier = Modifier.heightIn(min = TOUCH_MIN)) {
+                Text(stringResource(R.string.voice_learn_button), fontSize = 16.sp)
             }
         }
-        if (row.canLearn) TextButton(onClick = onLearn) { Text(stringResource(R.string.voice_learn_button)) }
-        Text(
-            text = if (entry.outcome == VoiceJournalEntry.Outcome.OK) "✓" else "✗",
-            color = if (entry.outcome == VoiceJournalEntry.Outcome.OK) JournalOkGreen else JournalBrokenRed,
-            fontSize = 16.sp, fontWeight = FontWeight.Bold,
-        )
     }
 }

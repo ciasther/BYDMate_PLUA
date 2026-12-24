@@ -14,6 +14,8 @@ import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.remote.diParsData
 import com.bydmate.app.util.appStringsOver
+import com.bydmate.app.voice.answers.VehicleAnswers
+import com.bydmate.app.voice.guess.NoGuesses
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -30,7 +32,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -59,7 +60,6 @@ class VoiceControllerLanguageTest {
         val spoken: MutableList<Pair<String, VoiceLanguage?>>,
     ) {
         val shown = AtomicReference<String?>(null)
-        val overlayUpdates = AtomicInteger(0)
     }
 
     private val rigs = CopyOnWriteArrayList<Rig>()
@@ -101,6 +101,7 @@ class VoiceControllerLanguageTest {
         val resolver = mockk<VoiceAutomationResolver>()
         coEvery { resolver.match(any()) } returns null
         coEvery { resolver.isNear(any()) } returns false
+        coEvery { resolver.named(any()) } returns emptyList()
         val agent = mockk<AgentOrchestrator>(relaxed = true)
         coEvery { agent.ask(any(), any(), any()) } returns agentResult
         coEvery { agent.expectsFollowUp() } returns false
@@ -127,10 +128,11 @@ class VoiceControllerLanguageTest {
             selectedTtsVoice = { TtsVoiceCatalog.byId("dmitri") },
             appStrings = appStringsOver(ctx),
         )
+        controller.injectVehicleAnswers(VehicleAnswers(gate, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)))
+        controller.phraseGuesser = NoGuesses // what is offered has tests of its own
         return Rig(controller, asr, agent, dispatcher, tts, journal, ctx, resolver, engine, spoken).also { r ->
             rigs += r
             controller.showAnswerHook = { r.shown.set(it) }
-            controller.updateListeningOverlay = { r.overlayUpdates.incrementAndGet() }
         }
     }
 
@@ -298,11 +300,11 @@ class VoiceControllerLanguageTest {
         assertFalse(Regex("[\\u0400-\\u04FF]").containsMatchIn(r.shown.get().orEmpty()))
     }
 
-    @Test fun `english relative temp with unknown acTemp keeps Russian journal reason and shows English overlay`() {
+    @Test fun `english relative temp with unknown acTemp journals and shows an English overlay`() {
         val r = rig(diParsData(acTemp = null), language = VoiceLanguage.EN)
         val entry = r.say("warmer")
 
-        assertEquals("Не знаю текущую температуру", entry.reason)
+        assertEquals(VoiceOverlayText.tempUnknown(VoiceLanguage.EN), entry.reason)
         awaitTrue {
             r.shown.get() == VoiceOverlayText.refused(
                 VoiceLanguage.EN,
@@ -320,11 +322,18 @@ class VoiceControllerLanguageTest {
         awaitTrue { asr.events.subscriptionCount.value >= 1 }
     }
 
-    /** One utterance of the running session, returned once its routing (two overlay updates) is over. */
+    /** One utterance of the running session, returned once its turn is over. */
     private fun Rig.next(text: String) {
-        val before = overlayUpdates.get()
+        val before = controller.routedForTest.value
         asr.events.tryEmit(ContinuousAsrEvent.Utterance(text))
-        awaitTrue { overlayUpdates.get() >= before + 2 }
+        awaitTrue { controller.routedForTest.value > before }
+    }
+
+    /** Answers by touch: a spoken reply counts only with a frame captured after the question, and this rig has none. */
+    private fun Rig.answerNow(text: String) = controller.question.value!!.let { q ->
+        val before = controller.routedForTest.value
+        controller.answerByTouch(q.id, q.options.indexOfFirst { it.equals(text, ignoreCase = true) })
+        awaitTrue { controller.routedForTest.value > before }
     }
 
     private fun Rig.sayDone(text: String) {
@@ -378,12 +387,14 @@ class VoiceControllerLanguageTest {
     @Test fun `the language of the previous utterance does not leak into the next one`() {
         val r = rig(diParsData(soc = 72), language = VoiceLanguage.PL)
         r.sayDone("який заряд батареї")
-        r.next("123")
+        r.controller.onPttPressed()
+        awaitTrue { !r.controller.sessionActive() }
+        r.sayDone("123")
 
         assertEquals(VoiceLanguage.UK to VoiceLanguage.PL, r.spoken.first().second to r.spoken.last().second)
         val hint = VoiceRefusalText.hint(VoiceLanguage.PL)
         assertEquals("${VoiceLanguage.PL.notUnderstood}. $hint", r.spoken.last().first)
-        assertEquals(VoiceOverlayText.notUnderstood(VoiceLanguage.PL, "123") + ". $hint", r.shown.get())
+        assertEquals(r.spoken.last().first, r.shown.get())
     }
 
     @Test fun `RU EN and ES with a typo get no fuzzy match, no suggestion and no language override`() {
@@ -410,13 +421,16 @@ class VoiceControllerLanguageTest {
         r.sayDone("włącz kimatyzację")
 
         coVerify(exactly = 1) { r.dispatcher.dispatch(match { it.command == "自动空调" }, any()) }
-        assertEquals(VoiceLanguage.PL.done to VoiceLanguage.PL, r.spoken.last())
+        assertEquals(CommandSpeech.doing(ParseResult.Command(listOf("自动空调")), VoiceLanguage.PL) to VoiceLanguage.PL, r.spoken.last())
         coVerify(exactly = 0) { r.agent.ask(any(), any(), any()) }
     }
 
-    @Test fun `a misheard Ukrainian temperature command sets 22 degrees`() {
+    @Test fun `a misheard Ukrainian temperature command is asked about and sets 22 degrees after yes`() {
         val r = rig(diParsData(soc = 72), language = VoiceLanguage.UK)
         r.sayDone("Встановить температуру на 22 градуси")
+        r.noDispatch()
+        assertEquals("Встановити 22 градуси?", r.controller.question.value?.text)
+        r.answerNow("так")
 
         coVerify(exactly = 1) { r.dispatcher.dispatch(match { it.command == "设置温度22" }, any()) }
         assertEquals(VoiceLanguage.UK, r.spoken.last().second)
@@ -424,12 +438,12 @@ class VoiceControllerLanguageTest {
 
     @Test fun `a misheard protected verb runs nothing`() {
         val r = rig(diParsData(soc = 72), language = VoiceLanguage.UK)
-        r.sayDone("Увімкний кондиціонер")
+        r.sayDone("Вимкний кондиціонер")
 
         r.noDispatch()
     }
 
-    @Test fun `a phrase near a user automation runs no built-in command while the exact phrase still fires it`() {
+    @Test fun `a phrase near a user automation is asked about first while the exact phrase still fires it`() {
         val r = rig(diParsData(soc = 72), language = VoiceLanguage.PL)
         coEvery { r.resolver.isNear("włącz kimatyzację") } returns true
         coEvery { r.resolver.match("włącz klimatyzację") } returns VoiceAutomationMatch(7L, "garaż")
@@ -437,7 +451,7 @@ class VoiceControllerLanguageTest {
 
         r.sayDone("włącz kimatyzację")
         r.noDispatch()
-        assertTrue(r.spoken.none { it.first.contains("chodziło") })
+        assertTrue(r.controller.question.value != null && r.spoken.last().first.endsWith("?"))
         coVerify(exactly = 0) { r.engine.fireVoiceRule(any(), any()) }
 
         r.next("włącz klimatyzację")

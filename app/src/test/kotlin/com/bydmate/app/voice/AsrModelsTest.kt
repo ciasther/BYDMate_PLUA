@@ -65,6 +65,26 @@ class AsrModelsTest {
     }
 
     @Test
+    fun `runnableSpec for PL and UK is the new model once ready, the old one until then, never the cloud`() {
+        val old = AsrModelSpec.PARAKEET_V3_PL_UK
+        val new = AsrModelSpec.PARAKEET_V3_FP_PL_UK
+        val expected = mapOf(
+            emptySet<AsrModelSpec>() to new,
+            setOf(old) to old,
+            setOf(new) to new,
+            setOf(old, new) to new,
+            // A ready Russian model does not understand Polish or Ukrainian.
+            setOf(AsrModelSpec.GIGAAM_V3_RU, AsrModelSpec.GIGAAM_V4_RU_EN) to new,
+        )
+        for (language in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            for ((ready, spec) in expected) {
+                val models = AsrModels { s -> mockk(relaxed = true) { every { isReady() } returns (s in ready) } }
+                assertEquals("$language ready=${ready.map { it.id }}", spec, models.runnableSpec(language))
+            }
+        }
+    }
+
+    @Test
     fun `runnableSpec returns null for online-only languages`() {
         val models = modelsWith(v3Ready = true, v4Ready = true)
         assertNull(models.runnableSpec(VoiceLanguage.RO))

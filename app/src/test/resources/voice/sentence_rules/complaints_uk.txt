@@ -1,0 +1,38 @@
+# Read by voice/free/SentenceRulesTest.kt; made up, not taken from the held-out set. <join> template; <say> group complaint; <do> group command: the command must win.
+join {say} {do}
+join {say}, {do}
+join {do} бо {say}
+join {do}, бо {say}
+say G ми замерзли
+say G холодно нам
+say G якось прохолодно тут
+say G страшенно холодно в машині
+say G мерзнемо тут
+say G холодно як у холодильнику
+say C жарко нам
+say C страшенно спекотно
+say C душно як у бані
+say C дуже душно в машині
+say D страшенно гучно
+say D голосно тут
+say U майже нічого не чути
+say L дуже темно
+say L нічого тут не видно
+say S скло геть запітніло
+say R сонце мене сліпить
+do G увімкни обігрів
+do G підігрій сидіння водія
+do G увімкни підігрів сидіння пасажира
+do G закрий люк
+do G постав 25 градусів
+do C увімкни кондиціонер
+do C відкрий вікно пасажира
+do C постав 19 градусів
+do C увімкни вентиляцію сидіння
+do C вимкни підігрів керма
+do D вимкни музику
+do D зроби тихіше
+do U зроби гучніше
+do L увімкни світло в салоні
+do S увімкни обігрів скла
+do R закрий шторку

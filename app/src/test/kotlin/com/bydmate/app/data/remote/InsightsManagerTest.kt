@@ -142,13 +142,13 @@ class InsightsManagerTest {
     }
 
     @Test
-    fun `G1 insightCurrencyLabel returns custom symbol for CUSTOM and code for standard currency`() {
+    fun `G1 insightCurrencyLabel returns the symbol for custom and standard currency`() {
         assertEquals(
             "сомони",
             insightCurrencyLabel(SettingsRepository.Currency(SettingsRepository.CUSTOM_CURRENCY_CODE, "сомони")),
         )
         assertEquals(
-            "BYN",
+            "Br",
             insightCurrencyLabel(SettingsRepository.Currency("BYN", "Br")),
         )
     }

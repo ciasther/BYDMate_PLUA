@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.bydmate.app.R
 import com.bydmate.app.data.remote.DynamicMetric
 import com.bydmate.app.data.trips.TripCounterUi
+import com.bydmate.app.ui.components.shrinkToWidth
 import com.bydmate.app.ui.theme.*
 import java.util.Locale
 
@@ -69,16 +72,18 @@ internal fun InsightCard(
                     Text(
                         title,
                         color = borderColor,
-                        fontSize = 14.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (summary != null) {
                         Text(
                             summary,
                             color = borderColor.copy(alpha = 0.8f),
-                            fontSize = 12.sp,
-                            maxLines = 1
+                            fontSize = 14.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -86,7 +91,7 @@ internal fun InsightCard(
                 Text(
                     stringResource(R.string.dashboard_insight_no_data),
                     color = TextMuted,
-                    fontSize = 12.sp
+                    fontSize = 14.sp
                 )
             }
         }
@@ -120,18 +125,10 @@ internal fun TripCounterButton(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(label, color = AccentGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(formatTripCounterKm(ui?.km), color = AccentGreen,
-                        fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    Text(stringResource(R.string.dashboard_unit_km), color = TextMuted, fontSize = 10.sp)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("%.1f".format(ui?.kwh ?: 0.0), color = AccentGreen,
-                        fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    Text(stringResource(R.string.dashboard_unit_kwh), color = TextMuted, fontSize = 10.sp)
-                }
+            Text(label, color = AccentGreen, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CELL_GAP)) {
+                ValueCell(formatTripCounterKm(ui?.km), stringResource(R.string.dashboard_unit_km), AccentGreen, Modifier.weight(1f))
+                ValueCell("%.1f".format(ui?.kwh ?: 0.0), stringResource(R.string.dashboard_unit_kwh), AccentGreen, Modifier.weight(1f))
             }
         }
     }
@@ -164,13 +161,13 @@ internal fun BatteryCompactCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            horizontalArrangement = Arrangement.spacedBy(CELL_GAP)
         ) {
-            BatteryCell(value = sohText, label = "SoH", color = sohColor)
-            BatteryCell(value = tempText, label = stringResource(R.string.dashboard_battery_temp_label), color = tempColor)
-            BatteryCell(value = voltageText, label = stringResource(R.string.dashboard_battery_voltage_label), color = voltageColor)
-            BatteryCell(value = cellDeltaText, label = stringResource(R.string.battery_health_cell_delta_label), color = cellDeltaColor)
-            BatteryCell(value = insulationText, label = stringResource(R.string.dashboard_battery_insulation_label), color = insulationColor)
+            ValueCell(value = sohText, label = "SoH", color = sohColor, modifier = Modifier.weight(1f))
+            ValueCell(value = tempText, label = stringResource(R.string.dashboard_battery_temp_label), color = tempColor, modifier = Modifier.weight(1f))
+            ValueCell(value = voltageText, label = stringResource(R.string.dashboard_battery_voltage_label), color = voltageColor, modifier = Modifier.weight(1f))
+            ValueCell(value = cellDeltaText, label = stringResource(R.string.battery_health_cell_delta_label), color = cellDeltaColor, modifier = Modifier.weight(1f))
+            ValueCell(value = insulationText, label = stringResource(R.string.dashboard_battery_insulation_label), color = insulationColor, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -190,22 +187,25 @@ internal fun FuelCompactCard(tankText: String, rangeText: String, onClick: () ->
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            horizontalArrangement = Arrangement.spacedBy(CELL_GAP)
         ) {
-            FuelCell(value = tankText, label = stringResource(R.string.dashboard_fuel_tank), color = AccentOrange)
-            FuelCell(value = rangeText, label = stringResource(R.string.dashboard_fuel_range), color = TextPrimary)
+            ValueCell(value = tankText, label = stringResource(R.string.dashboard_fuel_tank), color = AccentOrange, modifier = Modifier.weight(1f))
+            ValueCell(value = rangeText, label = stringResource(R.string.dashboard_fuel_range), color = TextPrimary, modifier = Modifier.weight(1f))
         }
     }
 }
 
+/** A figure over its caption; both stay on one line and shrink when the cell is too narrow. */
 @Composable
-internal fun FuelCell(value: String, label: String, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = color, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(label, color = TextMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+internal fun ValueCell(value: String, label: String, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.shrinkToWidth())
+        Text(label, color = TextMuted, fontSize = 14.sp, maxLines = 1, modifier = Modifier.shrinkToWidth())
     }
 }
+
+private val CELL_GAP = 6.dp
 
 /**
  * The four period cards on a hybrid (#184): every figure is over all km of the period, the
@@ -219,13 +219,13 @@ internal fun RowScope.HybridStatCards(state: DashboardUiState) {
         stringResource(R.string.dashboard_stat_distance),
         stringResource(R.string.dashboard_stat_km_value, state.totalKm),
         state.periodHevKm?.let { stringResource(R.string.dashboard_distance_hev_subtitle, tripCount, it) } ?: tripCount,
-        Color.White, Modifier.weight(1f), valueMaxLines = 1,
+        Color.White, Modifier.weight(1f),
     )
     StatCard(
         stringResource(R.string.dashboard_stat_energy),
         stringResource(R.string.dashboard_stat_kwh_value, state.totalKwh),
         state.periodLiters?.let { stringResource(R.string.dashboard_energy_fuel_subtitle, it) },
-        AccentBlue, Modifier.weight(1f), valueMaxLines = 1,
+        AccentBlue, Modifier.weight(1f),
     )
     val litersPer100 = periodLitersPer100(state.periodLiters, state.periodLitersKm)
     if (litersPer100 != null) {
@@ -233,14 +233,14 @@ internal fun RowScope.HybridStatCards(state: DashboardUiState) {
             stringResource(R.string.dashboard_stat_consumption),
             stringResource(R.string.dashboard_consumption_fuel_value, litersPer100),
             if (state.avgConsumption > 0) stringResource(R.string.dashboard_consumption_elec_subtitle, state.avgConsumption) else null,
-            AccentOrange, Modifier.weight(1f), valueMaxLines = 1,
+            AccentOrange, Modifier.weight(1f),
         )
     } else {
         StatCard(
             stringResource(R.string.dashboard_stat_consumption),
             "—",
             if (state.avgConsumption > 0) "%.1f/100".format(state.avgConsumption) else null,
-            TextSecondary, Modifier.weight(1f), valueMaxLines = 1,
+            TextSecondary, Modifier.weight(1f),
         )
     }
     StatCard(
@@ -249,19 +249,11 @@ internal fun RowScope.HybridStatCards(state: DashboardUiState) {
         state.periodFuelCost?.let {
             stringResource(R.string.dashboard_cost_split_subtitle, state.periodElecCost ?: 0.0, it)
         },
-        AccentGreen, Modifier.weight(1f), valueMaxLines = 1,
+        AccentGreen, Modifier.weight(1f),
     )
 }
 
-@Composable
-private fun BatteryCell(value: String, label: String, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = color, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace)
-        Text(label, color = TextMuted, fontSize = 10.sp)
-    }
-}
-
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DynamicsRow(metric: DynamicMetric) {
     val changeColor = when (metric.sentiment) {
@@ -282,36 +274,40 @@ internal fun DynamicsRow(metric: DynamicMetric) {
             .padding(horizontal = 4.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            metric.label,
-            color = TextSecondary,
-            fontSize = 11.sp,
-            modifier = Modifier.width(100.dp)
-        )
-        Text(
-            metric.current,
-            color = TextPrimary,
-            fontSize = 13.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.SemiBold
-        )
-        if (metric.previous != null) {
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("\u2190", color = TextMuted, fontSize = 10.sp)
-            Spacer(modifier = Modifier.width(6.dp))
+        // A value that does not fit goes to the next line whole, never split from its unit.
+        FlowRow(
+            modifier = Modifier.weight(1f).padding(end = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                metric.previous,
-                color = TextMuted,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace
+                metric.label,
+                color = TextSecondary,
+                fontSize = 14.sp,
+                modifier = Modifier.width(110.dp).align(Alignment.CenterVertically)
             )
+            Text(
+                metric.current,
+                modifier = Modifier.align(Alignment.CenterVertically),
+                color = TextPrimary,
+                fontSize = 14.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.SemiBold
+            )
+            metric.previous?.let {
+                Text(
+                    "\u2190 $it",
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                    color = TextMuted,
+                    fontSize = 14.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
         }
-        Spacer(modifier = Modifier.weight(1f))
         if (metric.changePct != null) {
             Text(
                 "$arrow${"%.0f".format(kotlin.math.abs(metric.changePct))}%",
                 color = changeColor,
-                fontSize = 11.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = FontFamily.Monospace
             )
@@ -322,7 +318,7 @@ internal fun DynamicsRow(metric: DynamicMetric) {
 // Highlight numbers in insight text with amber color, bold text before first dash
 @Composable
 internal fun StyledInsightText(text: String, bulletColor: Color) {
-    val numberPattern = Regex("""(\d+[.,]\d+|\d+)(%| кВтч?/ч| кВтч?/100км| кВтч?| км/ч| км| мВ|°C)?""")
+    val numberPattern = Regex("""(\d+[.,]\d+|\d+)(%| кВт·год(?:/100(?: ?км)?)?| кВтч?/ч| кВтч?/100км| кВтч?| км/ч| км| мВ|°C)?""")
     val annotated = buildAnnotatedString {
         var lastEnd = 0
         // Bold: text before first " —" or " —"
@@ -346,7 +342,7 @@ internal fun StyledInsightText(text: String, bulletColor: Color) {
             val num = match.value
             // Only highlight if it looks like a real metric (has digits)
             if (num.any { it.isDigit() } && num.length > 1) {
-                withStyle(SpanStyle(color = SocYellow, fontFamily = FontFamily.Monospace, fontSize = 12.sp)) {
+                withStyle(SpanStyle(color = SocYellow, fontFamily = FontFamily.Monospace, fontSize = 14.sp)) {
                     append(num)
                 }
             } else {
@@ -362,5 +358,5 @@ internal fun StyledInsightText(text: String, bulletColor: Color) {
             }
         }
     }
-    Text(annotated, fontSize = 13.sp, lineHeight = 19.sp)
+    Text(annotated, fontSize = 14.sp, lineHeight = 20.sp)
 }

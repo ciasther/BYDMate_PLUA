@@ -184,13 +184,13 @@ fun VoiceChooser(
                                         Text(
                                             text = stringResource(R.string.settings_voice_model_downloading, progress),
                                             color = TextSecondary,
-                                            fontSize = 12.sp,
+                                            fontSize = 16.sp,
                                         )
                                     } else if (failed) {
                                         Text(
                                             text = stringResource(R.string.setup_voice_download_failed),
                                             color = SocRed,
-                                            fontSize = 12.sp,
+                                            fontSize = 16.sp,
                                         )
                                     }
                                 }
@@ -336,8 +336,8 @@ fun VoiceChooser(
                         Text(
                             text = stringResource(R.string.setup_voice_offline_fallback),
                             color = TextSecondary,
-                            fontSize = 14.sp,
-                            lineHeight = 19.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 22.sp,
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
@@ -431,7 +431,7 @@ private fun GenderSegment(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) AccentGreen else Color.Transparent)
             .clickable(onClick = onClick)
@@ -440,7 +440,7 @@ private fun GenderSegment(
         Text(
             text = label,
             color = if (selected) NavyDark else TextSecondary,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -453,7 +453,7 @@ private fun VoiceDeleteButton(onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .size(48.dp)
+            .size(64.dp)
             .border(1.dp, CardBorder, CircleShape),
     ) {
         Icon(
@@ -474,7 +474,7 @@ private fun VoicePlayButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier
-            .size(48.dp)
+            .size(64.dp)
             .border(1.dp, if (enabled) CardBorder else CardBorder.copy(alpha = 0.4f), CircleShape),
     ) {
         Icon(

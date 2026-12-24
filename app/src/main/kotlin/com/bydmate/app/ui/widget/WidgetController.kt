@@ -27,6 +27,8 @@ import com.bydmate.app.service.TrackingService
 import com.bydmate.app.split.SplitSessionManager
 import com.bydmate.app.split.SplitSessionState
 import com.bydmate.app.split.SplitStartResult
+import com.bydmate.app.ui.assist.AssistEntry
+import com.bydmate.app.ui.assist.TalkStatus
 import com.bydmate.app.ui.overlay.OverlayLifecycleOwner
 import com.bydmate.app.ui.overlay.OverlayNotificationManager
 import com.bydmate.app.data.nativestack.VehicleKind
@@ -87,7 +89,6 @@ object WidgetController {
     private const val TAG = "WidgetController"
 
     // Widget dimensions in dp — matches FloatingWidgetView layout
-    private const val WIDGET_WIDTH_DP = WidgetButtonLayout.PANEL_WIDTH_DP
     private const val WIDGET_HEIGHT_DP = WidgetButtonLayout.PANEL_HEIGHT_DP
     private const val DRAG_THRESHOLD_DP = 8
     private const val TRASH_RADIUS_DP = 48
@@ -149,6 +150,9 @@ object WidgetController {
     private var trashActive = mutableStateOf(false)
     // Continuous voice session (Wave B): drives the snake-border listening indication.
     private var listeningState = mutableStateOf(false)
+    // The microphone beside the panel: whether it is there (read on attach) and whose turn it shows.
+    @Volatile private var talkEnabled = false
+    private var talkStatusState = mutableStateOf(TalkStatus.IDLE)
 
     // Expandable-buttons state. expandedState drives the button layer's slide
     // animation; collapsedX/Y remember the window origin so an edge-clamped
@@ -189,7 +193,8 @@ object WidgetController {
 
         val initialScale = prefs.getScale()
         scaleState.value = initialScale
-        val widgetWpx = (dp(viewCtx, WIDGET_WIDTH_DP) * initialScale).toInt()
+        talkEnabled = widgetTalkEnabled(appCtx)
+        val widgetWpx = (dp(viewCtx, WidgetTalkLayout.widthDp(initialScale, talkEnabled)) * initialScale).toInt()
         val widgetHpx = (dp(viewCtx, WIDGET_HEIGHT_DP) * initialScale).toInt()
         currentWidgetWpx = widgetWpx
         currentWidgetHpx = widgetHpx
@@ -223,23 +228,25 @@ object WidgetController {
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setContent {
                 val hybrid = hybridState.value
-                FloatingWidgetView(
-                    soc = socState.value,
-                    rangeKm = hybrid.rangeKm(rangeState.value),
-                    consumption = consumptionState.value,
-                    trend = trendState.value,
-                    sessionStartedAt = sessionStartedAtState.value,
-                    tripDistanceKm = tripDistanceKmState.value,
-                    insideTemp = insideTempState.value,
-                    batTemp = batTempState.value,
-                    voltage12v = voltsState.value,
-                    alpha = alphaState.value,
-                    scaleFactor = scaleState.value,
-                    listening = listeningState.value,
-                    kind = hybrid.kind,
-                    fuelPercent = hybrid.fuelPercent,
-                    fuelRangeKm = hybrid.fuelRangeKm,
-                )
+                WidgetWithTalk(talkStatusState.value.takeIf { talkEnabled }, alphaState.value, scaleState.value) {
+                    FloatingWidgetView(
+                        soc = socState.value,
+                        rangeKm = hybrid.rangeKm(rangeState.value),
+                        consumption = consumptionState.value,
+                        trend = trendState.value,
+                        sessionStartedAt = sessionStartedAtState.value,
+                        tripDistanceKm = tripDistanceKmState.value,
+                        insideTemp = insideTempState.value,
+                        batTemp = batTempState.value,
+                        voltage12v = voltsState.value,
+                        alpha = alphaState.value,
+                        scaleFactor = scaleState.value,
+                        listening = listeningState.value,
+                        kind = hybrid.kind,
+                        fuelPercent = hybrid.fuelPercent,
+                        fuelRangeKm = hybrid.fuelRangeKm,
+                    )
+                }
             }
             setOnTouchListener(WidgetTouchListener(viewCtx, prefs, metrics))
         }
@@ -372,6 +379,7 @@ object WidgetController {
         widgetParams = null
         expandedState.value = false
         listeningState.value = false
+        talkStatusState.value = TalkStatus.IDLE
         wm = null
         if (wasAttached) {
             Log.i(TAG, "widget: detached ($reason)")
@@ -473,6 +481,7 @@ object WidgetController {
                 val voiceController = EntryPointAccessors
                     .fromApplication(appCtx, ClusterEntryPoint::class.java)
                     .voiceController()
+                launch { collectTalkStatus(voiceController) { talkStatusState.value = it } }
                 voiceController.listening.collect { listeningState.value = it }
             } catch (e: CancellationException) {
                 // The widget was taken down: the collector is cancelled by design, not broken.
@@ -490,7 +499,7 @@ object WidgetController {
         val windowManager = wm ?: return
         val ctx = view.context ?: return
         val metrics = ctx.resources.displayMetrics
-        val widgetWpx = (dp(ctx, WIDGET_WIDTH_DP) * scale).toInt()
+        val widgetWpx = (dp(ctx, WidgetTalkLayout.widthDp(scale, talkEnabled)) * scale).toInt()
         val widgetHpx = (dp(ctx, WIDGET_HEIGHT_DP) * scale).toInt()
         currentWidgetWpx = widgetWpx
         currentWidgetHpx = widgetHpx
@@ -997,13 +1006,15 @@ object WidgetController {
                     val wasTap = DragGestureLogic.isTap(0, 0, dx, dy, thresholdPx)
 
                     if (wasTap) {
-                        val width = v.width
+                        val width = WidgetTalkLayout.panelWidthPx(v.width, scaleState.value, talkEnabled)
                         val buttonsEnabled = prefs.isButtonsEnabled()
                         val leftTap = WidgetGestureLogic.isLeftZone(
                             eventX = event.x, viewWidth = width, fraction = LEFT_TAP_FRACTION,
                         ) && prefs.isLeftTapZoningEnabled()
 
-                        if (leftTap) {
+                        if (talkEnabled && event.x > width) {
+                            AssistEntry.talk(context)
+                        } else if (leftTap) {
                             // Route left-zone tap to the user-configured mode.
                             handleLeftTap()
                         } else if (!buttonsEnabled) {
@@ -1066,6 +1077,7 @@ object WidgetController {
             when (prefs.getLeftTapMode()) {
                 LeftTapMode.APP -> launchLeftApp()
                 LeftTapMode.SPLIT -> launchSplit()
+                LeftTapMode.TALK -> AssistEntry.talk(context)
             }
         }
 

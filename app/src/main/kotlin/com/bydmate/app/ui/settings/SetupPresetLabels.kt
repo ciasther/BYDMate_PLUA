@@ -140,6 +140,7 @@ object SetupPresetLabels {
         SetupField.WIDGET_LEFT_TAP_MODE to mapOf(
             "APP" to R.string.settings_widget_left_tap_mode_app,
             "SPLIT" to R.string.settings_widget_left_tap_mode_split,
+            "TALK" to R.string.talk_left_tap_mode,
         ),
         SetupField.SPLIT_NARROW_SIDE to mapOf(
             "left" to R.string.split_action_side_left,

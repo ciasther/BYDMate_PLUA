@@ -25,4 +25,22 @@ class ResolveVolumeOpTest {
     @Test fun `garbage is invalid`() {
         assertEquals(ActionDispatcher.VolumeOp.Invalid, ActionDispatcher.resolveVolumeOp("loud", 7, 15))
     }
+
+    @Test fun `percent is a share of the scale, rounded`() {
+        fun level(payload: String, max: Int) = ActionDispatcher.resolveVolumeOp(payload, 7, max)
+        assertEquals(ActionDispatcher.VolumeOp.SetTo(20), level("50%", 39))   // 19.5
+        assertEquals(ActionDispatcher.VolumeOp.SetTo(4), level("25%", 15))    // 3.75
+        assertEquals(ActionDispatcher.VolumeOp.SetTo(39), level("100%", 39))
+        assertEquals("a bare number stays a level", ActionDispatcher.VolumeOp.SetTo(39), level("50", 39))
+    }
+    @Test fun `zero percent is silent, anything above keeps at least one step`() {
+        assertEquals(ActionDispatcher.VolumeOp.SetTo(0), ActionDispatcher.resolveVolumeOp("0%", 7, 39))
+        assertEquals(ActionDispatcher.VolumeOp.SetTo(1), ActionDispatcher.resolveVolumeOp("1%", 7, 39))
+        assertEquals("no scale", ActionDispatcher.VolumeOp.SetTo(0), ActionDispatcher.resolveVolumeOp("50%", 7, 0))
+    }
+    @Test fun `percent outside 0 to 100, signed or without a number is invalid`() {
+        for (payload in listOf("101%", "-5%", "+5%", "%", "abc%", "5.5%", "50%%")) {
+            assertEquals(payload, ActionDispatcher.VolumeOp.Invalid, ActionDispatcher.resolveVolumeOp(payload, 7, 39))
+        }
+    }
 }

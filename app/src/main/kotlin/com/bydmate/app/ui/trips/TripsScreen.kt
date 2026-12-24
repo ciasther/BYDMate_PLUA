@@ -9,6 +9,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -588,7 +590,7 @@ private fun TripsChip(label: String, selected: Boolean, onClick: () -> Unit) {
         shape = RoundedCornerShape(8.dp),
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = AccentGreen,
-            selectedLabelColor = Color.White,
+            selectedLabelColor = NavyDark,
             containerColor = CardSurface,
             labelColor = TextSecondary
         ),
@@ -621,6 +623,7 @@ private fun TemperatureChip(onClick: () -> Unit) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChartPanel(
     bars: List<ChartBar>,
@@ -635,17 +638,14 @@ private fun ChartPanel(
     Column(
         modifier = modifier.padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 8.dp)
     ) {
-        // Metric chips
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        // Metric chips; in a split window they wrap instead of being cut
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Spacer(modifier = Modifier.weight(1f))
             MetricChip("/100", ChartMetric.PER_100, metric, enabled = !stopsOnly, onMetricChange)
             MetricChip(stringResource(R.string.trips_chart_kwh_chip), ChartMetric.KWH, metric, enabled = true, onMetricChange)
             MetricChip(currencySymbol, ChartMetric.COST, metric, enabled = true, onMetricChange)
-            Spacer(modifier = Modifier.weight(1f))
         }
 
         Spacer(modifier = Modifier.height(8.dp))

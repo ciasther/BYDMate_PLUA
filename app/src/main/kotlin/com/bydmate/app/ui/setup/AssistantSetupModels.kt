@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.bydmate.app.agent.LlmConnectionResolver
 import com.bydmate.app.ui.settings.SettingsUiState
+import com.bydmate.app.voice.AsrModelSpec
 import com.bydmate.app.voice.VoiceLanguage
 import com.bydmate.app.voice.online.TtsRouter
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -41,8 +42,8 @@ class AndroidMicPermission @Inject constructor(
 /** Operating mode picked on the mode wizard step. */
 enum class SetupMode { OFFLINE, SMART }
 
-/** Ordered steps of the full-screen assistant setup wizard. */
-enum class SetupStep { LANGUAGE, MODE, CONNECTION, KEY, VOICE, RECOGNITION, BUTTON, TEST }
+/** Steps of the full-screen assistant setup wizard; ACCESS and DOWNLOAD belong to the short local-only flow. */
+enum class SetupStep { LANGUAGE, ACCESS, DOWNLOAD, MODE, CONNECTION, KEY, VOICE, RECOGNITION, BUTTON, TEST }
 
 data class SetupUiState(
     val language: String = VoiceLanguage.RU.code,
@@ -59,10 +60,14 @@ data class SetupUiState(
     val testReason: String? = null,
 ) {
     val isOnlineOnlyLanguage: Boolean get() = !VoiceLanguage.fromCode(language).offline
+    val isLocalOnlyLanguage: Boolean get() = VoiceLanguage.fromCode(language).localOnly
 }
 
-internal fun stepsFor(mode: SetupMode): List<SetupStep> = when (mode) {
-    SetupMode.SMART -> listOf(
+private val LOCAL_STEPS = listOf(SetupStep.LANGUAGE, SetupStep.ACCESS, SetupStep.DOWNLOAD, SetupStep.TEST)
+
+internal fun stepsFor(mode: SetupMode, localOnly: Boolean = false): List<SetupStep> = when {
+    localOnly -> LOCAL_STEPS
+    mode == SetupMode.SMART -> listOf(
         SetupStep.LANGUAGE,
         SetupStep.MODE,
         SetupStep.CONNECTION,
@@ -72,7 +77,7 @@ internal fun stepsFor(mode: SetupMode): List<SetupStep> = when (mode) {
         SetupStep.BUTTON,
         SetupStep.TEST,
     )
-    SetupMode.OFFLINE -> listOf(
+    else -> listOf(
         SetupStep.LANGUAGE,
         SetupStep.MODE,
         SetupStep.VOICE,
@@ -105,6 +110,42 @@ internal fun canAdvanceFor(
     else -> true
 }
 
+/** How the step list marks a step. NUMBER: not reached yet, or its download still runs. */
+internal enum class StepMark { NUMBER, DONE, SKIPPED }
+
+/** The mark of a step already passed: done only when what it asks for is really there. */
+internal fun passedStepMark(
+    step: SetupStep,
+    state: SetupUiState,
+    settings: SettingsUiState,
+    access: AssistantAccess,
+    localPlan: LocalDownloadPlan,
+): StepMark {
+    val (ready, running) = when (step) {
+        SetupStep.ACCESS -> access.complete to false
+        SetupStep.DOWNLOAD -> localPlan.ready to localPlan.running
+        SetupStep.KEY -> isConnectionFilled(state.connection, settings) to false
+        SetupStep.VOICE ->
+            (settings.ttsSource != TtsRouter.OFFLINE || settings.ttsVoice in settings.ttsReadyVoices) to
+                (settings.ttsVoice in settings.ttsDownloadProgress)
+        SetupStep.RECOGNITION -> recognitionState(VoiceLanguage.fromCode(state.language), settings)
+        SetupStep.BUTTON -> !state.micNeeded to false
+        else -> true to false
+    }
+    return when {
+        ready -> StepMark.DONE
+        running -> StepMark.NUMBER
+        else -> StepMark.SKIPPED
+    }
+}
+
+/** Ready and running, for the same model [LanguageRecognitionPanel] offers. */
+private fun recognitionState(language: VoiceLanguage, settings: SettingsUiState): Pair<Boolean, Boolean> {
+    val spec = AsrModelSpec.runnableForLanguage(language) { it.id in settings.asrReady }
+        ?: return settings.vadReady to (settings.vadDownloadProgress >= 0)
+    return (spec.id in settings.asrReady) to (spec.id in settings.asrDownloadProgress)
+}
+
 internal fun initialSetupState(
     cur: SetupUiState,
     settings: SettingsUiState,
@@ -124,11 +165,17 @@ internal fun initialSetupState(
         settings.primaryConn.takeIf { it in validConnections }
             ?: LlmConnectionResolver.ID_OPENROUTER
     }
+    // Polish and Ukrainian are already chosen with the app language: nothing to ask on the first step.
+    val step = if (lang.localOnly) SetupStep.ACCESS else cur.step
     return cur.copy(
+        step = step,
         language = lang.code,
         mode = mode,
         connection = connection,
-        steps = stepsFor(mode),
-        canAdvance = canAdvanceFor(cur.step, mode, connection, settings),
+        steps = stepsFor(mode, lang.localOnly),
+        canAdvance = canAdvanceFor(step, mode, connection, settings),
     )
 }
+
+/** [ask] requests the next missing access; [asking] while the answer is awaited. */
+internal class AccessRequest(val asking: Boolean, val ask: () -> Unit)

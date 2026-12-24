@@ -113,6 +113,19 @@ class ActionDispatcherToggleTest {
         coVerify(exactly = 1) { vehicleApi.dispatch("关后备箱") }
     }
 
+    @Test fun `rear trunk open keeps the standstill gate and says why`() = runTest {
+        dispatcher.readSpeedNow = { 5 }
+        val moving = dispatcher.dispatch(toggle("trunk"), snapshot(trunk = 2, speed = 0))
+        assertFalse(moving.success)
+        assertEquals(app.appLocalizedContext().getString(R.string.gate_trunk_moving, 5), moving.reason)
+
+        dispatcher.readSpeedNow = { null }
+        val unknown = dispatcher.dispatch(toggle("trunk"), snapshot(trunk = 2, speed = 0))
+        assertFalse(unknown.success)
+        assertEquals(app.appLocalizedContext().getString(R.string.gate_trunk_speed_unknown), unknown.reason)
+        coVerify(exactly = 0) { vehicleApi.dispatch(any()) }
+    }
+
     @Test fun `rear trunk in motion is refused`() = runTest {
         val result = dispatcher.dispatch(toggle("trunk"), snapshot(trunk = 3))
         assertFalse(result.success)

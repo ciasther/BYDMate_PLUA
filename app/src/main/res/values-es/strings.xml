@@ -248,8 +248,6 @@
     <string name="settings_reset_seat_channel_hint">Si la calefacción o ventilación de asientos deja de funcionar al cambiar de coche</string>
     <string name="settings_reset_trip_source">Restablecer detección de fuente de viajes</string>
     <string name="settings_reset_trip_source_hint">Si no se graban viajes: la app volverá a comprobar si el coche mantiene su propia base de viajes</string>
-    <string name="orb_you">Tú:</string>
-    <string name="orb_agent">Asistente:</string>
     <string name="settings_voice_native_assistant_header">Asistente de voz nativo de BYD</string>
     <string name="settings_voice_disable_native_label">Desactivar asistente de voz integrado</string>
     <string name="settings_voice_disable_native_description">Oculta el asistente nativo de BYD para que no interrumpa. La app Shortcuts (comandos rápidos) desaparece con él, es parte del asistente. Reversible: desactiva el interruptor y reinicia la pantalla, ambos vuelven. Antes de desinstalar BYDMate, desactiva este interruptor o el asistente integrado seguirá apagado.</string>
@@ -580,7 +578,6 @@
     <string name="place_edit_radius_label">Radio, m</string>
     <string name="place_edit_error_min_radius">El radio mínimo es 20 m</string>
     <string name="welcome_step_indicator">Paso %1$d de %2$d</string>
-    <string name="welcome_language_title">Idioma de la app</string>
     <string name="welcome_next_button">Siguiente</string>
     <string name="welcome_battery_section_title">Batería</string>
     <string name="welcome_battery_capacity_hint">Consulta las especificaciones de tu coche. Leopard 3: 72,9 kWh (BEV) o 31,8 kWh (PHEV)</string>
@@ -589,7 +586,7 @@
     <string name="welcome_tariff_dc_label">Carga rápida DC (%1$s/kWh)</string>
     <string name="welcome_autostart_step_title">Inicio automático en DiLink</string>
     <string name="welcome_autostart_step_description">Para que BYDMate se inicie automáticamente al encender la pantalla:</string>
-    <string name="welcome_autostart_instruction_1">1. Pulsa el botón de la derecha</string>
+    <string name="welcome_autostart_instruction_1">1. Pulsa el botón de abajo</string>
     <string name="welcome_autostart_instruction_2">2. Busca BYDMate en la lista</string>
     <string name="welcome_autostart_instruction_3">3. El interruptor debe estar en OFF</string>
     <string name="welcome_autostart_off_note">OFF = inicio automático PERMITIDO. Es una lista de bloqueo: las apps desactivadas aquí SÍ pueden iniciarse solas.</string>
@@ -599,7 +596,6 @@
     <string name="welcome_autostart_dilink_instruction">Di+ -> Predefined -> Startup tasks</string>
     <string name="welcome_autostart_command_copied_toast">¡Copiado!</string>
     <string name="welcome_autostart_command_explanation">打开应用 = \"abrir app\" + nombre de paquete.\nPara dos apps separadas por punto y coma:\n打开应用ru.yandex.yandexnavi;打开应用com.bydmate.app</string>
-    <string name="welcome_system_settings_section_title">Ajustes del sistema</string>
     <string name="welcome_autostart_open_settings_button">Abrir ajustes de inicio automático</string>
     <string name="welcome_autostart_open_settings_error">No se pudieron abrir los ajustes de DiLink. Se abrieron los ajustes de la app.</string>
     <string name="welcome_loading_default">Cargando...</string>
@@ -1080,8 +1076,8 @@
     <string name="auto_act_ac_off">Apagar A/C</string>
     <string name="auto_act_ac_auto_on">A/C modo automático</string>
     <string name="auto_act_ac_auto_off">A/C modo manual</string>
-    <string name="auto_act_mirror_heat_on">Calefacción espejos on</string>
-    <string name="auto_act_mirror_heat_off">Calefacción espejos off</string>
+    <string name="auto_act_mirror_heat_on">Calefacción luneta y espejos on</string>
+    <string name="auto_act_mirror_heat_off">Calefacción luneta y espejos off</string>
     <string name="auto_act_steering_heat_on">Calefacción volante on</string>
     <string name="auto_act_steering_heat_off">Calefacción volante off</string>
     <string name="steering_heat_not_equipped">Este coche no tiene calefacción de volante</string>
@@ -1233,11 +1229,8 @@
     <!-- Voice control -->
     <string name="settings_section_voice_agent">Asistente</string>
     <string name="settings_voice_close_after_command_label">Cerrar asistente tras completar comando</string>
-    <string name="settings_voice_close_after_command_description">Tras completar un comando o respuesta, el asistente se cierra solo. Si hizo una pregunta, espera tu respuesta.</string>
     <string name="settings_voice_model_downloading">Descargando… %1$d%%</string>
     <string name="settings_voice_model_unpacking">Descomprimiendo… %1$d%%</string>
-    <string name="voice_listening">Escuchando</string>
-    <string name="voice_thinking">Pensando</string>
     <string name="voice_error_model_missing">El modelo de voz no está descargado. Descárgalo en Ajustes → Asistente.</string>
     <string name="voice_error_cloud_stt_missing">El reconocimiento para este idioma necesita una clave OpenRouter y el detector de voz. Abre Idioma en Ajustes → Asistente.</string>
     <string name="voice_block_park_required">Se requiere Park (P)</string>
@@ -1256,11 +1249,6 @@
     <!-- Voice journal -->
     <string name="settings_voice_journal_entry_title">Registro de voz</string>
     <string name="settings_voice_journal_entry_description">Últimas 50 sesiones de voz</string>
-    <string name="voice_journal_route_nlu">Comando</string>
-    <string name="voice_journal_route_automation">Automatización</string>
-    <string name="voice_journal_route_agent">Asistente</string>
-    <string name="voice_journal_route_refused">Rechazado</string>
-    <string name="voice_journal_timing">Reconocido en %1$d ms, hecho en %2$d ms</string>
 
     <!-- TTS -->
     <string name="settings_tts_toggle">Leer respuestas en voz alta</string>
@@ -2344,7 +2332,6 @@
     <string name="setup_btn_q">Botón del volante</string>
     <string name="setup_btn_hint">Pulsa este botón para activar al asistente.</string>
     <string name="setup_test_q">Prueba rápida</string>
-    <string name="setup_test_hint">Pulsa el botón del volante y di una frase.</string>
     <string name="setup_mode_offline_title">Solo comandos del coche</string>
     <string name="setup_mode_offline_badge">sin conexión</string>
     <string name="setup_mode_offline_desc">Ventanas, clima, calefacción de asientos, música. Gratis y funciona sin internet.</string>
@@ -2518,5 +2505,4 @@
     <string name="settings_preset_warn_voice_lang_agent">El idioma del asistente «%1$s» cambiará el modo del agente de voz</string>
     <string name="settings_preset_warn_voice_lang_voice">El idioma del asistente «%1$s» elegirá una voz de lectura adecuada</string>
     <string name="settings_preset_warn_unknown_keys">Parámetros desconocidos omitidos: %1$d (posiblemente de otra versión de la app)</string>
-    <string name="setup_asr_desc_parakeet">Reconocimiento de voz local en polaco y ucraniano. Un solo modelo NVIDIA Parakeet para ambos idiomas, descarga de unos 490 MB. Funciona sin internet una vez descargado.</string>
 </resources>

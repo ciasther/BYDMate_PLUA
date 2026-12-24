@@ -113,11 +113,11 @@ class SettingsSearchTest {
     }
 
     @Test
-    fun `the voice help entry is searchable on the assistant More page`() {
+    fun `the voice help entry is searchable on the assistant main page`() {
         val e = SETTINGS_SEARCH_INDEX.filter { it.titleRes == R.string.voice_help_entry_title }
         assertEquals(1, e.size)
         assertEquals(SettingsSection.VOICE, e.single().section)
-        assertEquals(AssistantPage.MORE, e.single().page)
+        assertEquals(AssistantPage.MAIN, e.single().page)
     }
 
     @Test
@@ -134,5 +134,28 @@ class SettingsSearchTest {
         assertEquals(1, e.size)
         assertEquals(SettingsSection.SERVICE, e.single().section)
         assertNull(e.single().page)
+    }
+
+    @Test
+    fun `the local assistant offers its help and hides every cloud row`() {
+        val local = visibleSearchIndex(localOnly = true)
+        assertTrue(local.any { it.titleRes == R.string.voice_help_entry_title })
+        assertTrue(local.none { it.page == AssistantPage.CONNECTION })
+        val cloudRows = setOf(
+            R.string.settings_assistant_persona_header, R.string.settings_agent_persona_label,
+            R.string.settings_agent_memory_title, R.string.settings_minimax_provider_label,
+            R.string.settings_agent_debug_row_title,
+        )
+        assertTrue(local.none { it.titleRes in cloudRows })
+        val hidden = SETTINGS_SEARCH_INDEX - local.toSet()
+        assertTrue("only assistant rows are hidden", hidden.all { it.section == SettingsSection.VOICE })
+    }
+
+    @Test
+    fun `other languages keep every row but the help of the local assistant`() {
+        assertEquals(
+            SETTINGS_SEARCH_INDEX.filter { it.titleRes != R.string.voice_help_entry_title },
+            visibleSearchIndex(localOnly = false),
+        )
     }
 }

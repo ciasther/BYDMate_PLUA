@@ -3,6 +3,7 @@ package com.bydmate.app.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -134,7 +135,7 @@ fun bydSwitchColors(): SwitchColors = SwitchDefaults.colors(
 private val SocGaugeStroke = 14.dp
 private val SocGaugeIconSize = 18.dp
 private val SocGaugeNumberSize = 32.sp
-private val SocGaugeLabelSize = 12.sp
+private val SocGaugeLabelSize = 14.sp
 private const val SOC_GAUGE_LABEL = "SOC %"
 
 @Composable
@@ -314,6 +315,10 @@ private fun gaugeTextRow(
 // TripCard
 // ============================================================================
 
+/** The gap between the trip columns, the same in the header and the rows. */
+internal fun tripColumnsArrangement(showDuration: Boolean): Arrangement.Horizontal =
+    if (showDuration) Arrangement.Start else Arrangement.spacedBy(8.dp)
+
 @Composable
 fun TripCard(
     trip: TripEntity,
@@ -323,6 +328,8 @@ fun TripCard(
     verticalPadding: Dp = 8.dp,
     // DM-i (#184): adds the «л» column and the litre rule of «/100»; off draws today's row.
     showFuel: Boolean = false,
+    // Off in the narrowest window: the other columns get its room and a gap.
+    showDuration: Boolean = true,
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // Compact single-row trip card with weight-based columns
@@ -332,7 +339,8 @@ fun TripCard(
             .background(CardSurface, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = verticalPadding),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = tripColumnsArrangement(showDuration),
     ) {
         // Time range
         val timeRange = buildString {
@@ -340,15 +348,15 @@ fun TripCard(
             append(" – ")
             append(trip.endTs?.let { formatTime(it) } ?: "…")
         }
-        Text(text = timeRange, color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-            fontFamily = FontFamily.Monospace, modifier = Modifier.weight(2.5f))
+        Text(text = timeRange, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium,
+            fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.weight(2.5f).shrinkToWidth())
 
         // Duration (2nd column): always one line. The worded form while the cell fits it,
         // h:mm once a large text size leaves the cell too narrow, ellipsized if even that is
         // too wide so a cut «24:00» never reads as a shorter time.
-        val durationStyle = LocalTextStyle.current.merge(TextStyle(fontSize = 12.sp, fontFamily = FontFamily.Monospace))
+        val durationStyle = LocalTextStyle.current.merge(TextStyle(fontSize = 16.sp, fontFamily = FontFamily.Monospace))
         val measurer = rememberTextMeasurer()
-        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+        if (showDuration) BoxWithConstraints(modifier = Modifier.weight(1f)) {
             val durationText = if (trip.endTs != null) {
                 val full = formatDuration(ctx, trip.startTs, trip.endTs)
                 val fullWidth = measurer.measure(full, durationStyle, softWrap = false, maxLines = 1).size.width
@@ -356,7 +364,7 @@ fun TripCard(
             } else "…"
             Text(
                 text = durationText,
-                color = TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+                color = TextMuted, fontSize = 16.sp, fontFamily = FontFamily.Monospace,
                 textAlign = TextAlign.End, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -365,18 +373,18 @@ fun TripCard(
         // Distance
         Text(
             text = trip.distanceKm?.let { "%.1f".format(it) } ?: "—",
-            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium,
             fontFamily = FontFamily.Monospace,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
+            textAlign = TextAlign.End, maxLines = 1,
+            modifier = Modifier.weight(1f).shrinkToWidth()
         )
 
         // kWh
         Text(
             text = trip.kwhConsumed?.let { "%.1f".format(it) } ?: "—",
-            color = AccentBlue, fontSize = 14.sp, fontFamily = FontFamily.Monospace,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
+            color = AccentBlue, fontSize = 16.sp, fontFamily = FontFamily.Monospace,
+            textAlign = TextAlign.End, maxLines = 1,
+            modifier = Modifier.weight(1f).shrinkToWidth()
         )
 
         if (showFuel) {
@@ -384,9 +392,9 @@ fun TripCard(
             Text(
                 text = com.bydmate.app.ui.trips.litersCell(liters),
                 color = if (liters != null && liters > 0.0) AccentOrange else TextMuted,
-                fontSize = 14.sp, fontFamily = FontFamily.Monospace,
-                textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                fontSize = 16.sp, fontFamily = FontFamily.Monospace,
+                textAlign = TextAlign.End, maxLines = 1,
+                modifier = Modifier.weight(1f).shrinkToWidth()
             )
             val per100 = trip.kwhPer100km
             val cell = com.bydmate.app.ui.trips.per100Cell(per100, liters, trip.distanceKm,
@@ -398,28 +406,28 @@ fun TripCard(
                     per100 == null && cell.text == "—" -> TextSecondary
                     else -> TextPrimary
                 },
-                fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
-                textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
+                textAlign = TextAlign.End, maxLines = 1,
+                modifier = Modifier.weight(1f).shrinkToWidth()
             )
         } else {
             // Consumption — color-coded
             val consumptionText = trip.kwhPer100km?.let { "%.1f".format(it) } ?: "—"
             val consumptionClr = trip.kwhPer100km?.let { consumptionColor(it) } ?: TextSecondary
             Text(
-                text = consumptionText, color = consumptionClr, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                text = consumptionText, color = consumptionClr, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f)
+                textAlign = TextAlign.End, maxLines = 1,
+                modifier = Modifier.weight(1f).shrinkToWidth()
             )
         }
 
         // Cost
         Text(
             text = trip.cost?.let { "${"%.1f".format(it)}" } ?: "",
-            color = AccentGreen, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
+            color = AccentGreen, fontSize = 16.sp, fontFamily = FontFamily.Monospace,
+            textAlign = TextAlign.End, maxLines = 1,
+            modifier = Modifier.weight(1f).shrinkToWidth()
         )
     }
 }

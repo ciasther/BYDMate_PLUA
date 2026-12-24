@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_trunk_speed_unknown">Швидкість невідома, багажник не відкрити</string>
+    <string name="gate_trunk_moving">Багажник відкривається лише на стоянці (швидкість %1$d км/год)</string>
+</resources>

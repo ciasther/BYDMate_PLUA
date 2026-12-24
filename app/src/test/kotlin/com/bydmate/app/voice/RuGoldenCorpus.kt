@@ -30,7 +30,7 @@ object RuGoldenCorpus {
     /** One comparable string per parse result: commands joined with "+" in dispatch order. */
     fun render(result: ParseResult): String = when (result) {
         is ParseResult.Command -> result.commands.joinToString("+")
-        is ParseResult.RelativeTemp -> "TEMP:" + if (result.sign > 0) "+1" else "-1"
+        is ParseResult.RelativeTemp -> "TEMP:" + signed(result.sign)
         is ParseResult.Volume -> "VOL:" + result.payload
         is ParseResult.Ask -> "ASK:" + result.question.id
         is ParseResult.Navigate -> (if (result.go) "NAVIGATE:" else "ROUTE:") + result.shortcut
@@ -50,9 +50,26 @@ object RuGoldenCorpus {
         is ParseResult.AppInstall -> "APP_INSTALL:" + result.query
         is ParseResult.Unsupported -> "UNSUPPORTED:" + result.id
         is ParseResult.AppAction -> "ACTION:" + result.action.kind + optional(":", result.action.payload)
-        ParseResult.Help -> "HELP"
-        else -> error("not an online result: $result")
+        else -> renderAssistant(result)
     }
+
+    private fun renderAssistant(result: ParseResult): String = when (result) {
+        is ParseResult.Step -> "STEP:" + result.target.id + ":" + signed(result.delta)
+        is ParseResult.Place -> "PLACE:" + result.name
+        is ParseResult.SavePlace -> "SAVE_PLACE:" + result.name
+        is ParseResult.RunRule -> "RULE:" + result.name
+        is ParseResult.CloseApp -> "CLOSE_APP:" + result.name
+        is ParseResult.Sequence -> result.parts.joinToString("+") { render(it) }
+        ParseResult.CloseNavigator -> "CLOSE_NAVIGATOR"
+        ParseResult.Undo -> "UNDO"
+        ParseResult.Cancel -> "CANCEL"
+        ParseResult.End -> "END"
+        ParseResult.Help -> "HELP"
+        is ParseResult.Courtesy -> "COURTESY:" + result.kind.id
+        else -> error("not a rendered result: $result")
+    }
+
+    private fun signed(n: Int): String = if (n > 0) "+$n" else "$n"
 
     private fun optional(prefix: String, value: String?): String = value?.let { prefix + it }.orEmpty()
 

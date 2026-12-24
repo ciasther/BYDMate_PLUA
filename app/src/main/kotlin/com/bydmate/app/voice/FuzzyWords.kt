@@ -1,5 +1,7 @@
 package com.bydmate.app.voice
 
+import com.bydmate.app.voice.free.LocalUnderstanding
+
 /** The word-level edit budget of the automation near-miss match ([VoicePhrase.isNear]): both words
  *  of a pair need 5+ letters for one edit and 8+ for two; a shorter word never changes. */
 internal object FuzzyWords {
@@ -91,8 +93,8 @@ internal class EditRows {
     }
 }
 
-/** The language of one utterance for PL/UK users: the script with more letters wins (Cyrillic UK,
- *  Latin PL); a tie or no letters, and every other [default], keeps [default]. */
+/** The language of one utterance for PL/UK users: an understood Cyrillic word next to a name in Latin letters makes it
+ *  Ukrainian ("закрий Spotify"), else the script with more letters wins; a tie or no letters, and every other [default], keeps [default]. */
 fun detectLocalLanguage(command: String, default: VoiceLanguage): VoiceLanguage {
     if (!default.localOnly) return default
     val letters = command.filter(Char::isLetter)
@@ -100,7 +102,11 @@ fun detectLocalLanguage(command: String, default: VoiceLanguage): VoiceLanguage 
     val latin = letters.count { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.LATIN }
     return when {
         cyrillic > latin -> VoiceLanguage.UK
+        cyrillic in 1 until latin && ukrainianAround(command) -> VoiceLanguage.UK
         latin > cyrillic -> VoiceLanguage.PL
         else -> default
     }
 }
+
+private fun ukrainianAround(command: String): Boolean =
+    LocalUnderstanding.knowsWord(command, VoiceLanguage.UK) && !LocalUnderstanding.knowsWord(command, VoiceLanguage.PL, verb = true)

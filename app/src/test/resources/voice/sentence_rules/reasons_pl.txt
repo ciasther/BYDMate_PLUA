@@ -1,0 +1,306 @@
+# Read by voice/free/SentenceRulesTest.kt; made up, not taken from the held-out set. A sentence with a reason / the same without it: both mean the same.
+otwórz okna bo duszno, oprócz tylnych / otwórz okna, oprócz tylnych
+otwórz okna bo duszno, a tylnych nie / otwórz okna, a tylnych nie
+otwórz okna bo duszno, tylko tylne / otwórz okna, tylko tylne
+otwórz okna bo duszno ale nie tylne / otwórz okna ale nie tylne
+otwórz okna bo duszno, ale tylko trochę / otwórz okna, ale tylko trochę
+otwórz okna bo duszno, ale tylko do połowy / otwórz okna, ale tylko do połowy
+otwórz okna bo duszno, albo nie / otwórz okna, albo nie
+otwórz okna bo duszno, jednak nie / otwórz okna, jednak nie
+otwórz okna bo duszno, anuluj / otwórz okna, anuluj
+otwórz okna bo duszno, anuluj to / otwórz okna, anuluj to
+otwórz okna bo duszno, chociaż nie / otwórz okna, chociaż nie
+otwórz okna bo duszno za pół godziny / otwórz okna za pół godziny
+otwórz okna bo duszno jutro / otwórz okna jutro
+otwórz okna bo duszno, ale nie teraz / otwórz okna, ale nie teraz
+otwórz okna bo duszno, ale później / otwórz okna, ale później
+otwórz okna bo duszno, nie, lepiej zamknij / otwórz okna, nie, lepiej zamknij
+otwórz okna, bo pada, oprócz tylnych / otwórz okna, oprócz tylnych
+otwórz okna, bo pada, a tylnych nie / otwórz okna, a tylnych nie
+otwórz okna, bo pada, tylko tylne / otwórz okna, tylko tylne
+otwórz okna, bo pada ale nie tylne / otwórz okna ale nie tylne
+otwórz okna, bo pada, ale tylko trochę / otwórz okna, ale tylko trochę
+otwórz okna, bo pada, ale tylko do połowy / otwórz okna, ale tylko do połowy
+otwórz okna, bo pada, albo nie / otwórz okna, albo nie
+otwórz okna, bo pada, jednak nie / otwórz okna, jednak nie
+otwórz okna, bo pada, anuluj / otwórz okna, anuluj
+otwórz okna, bo pada, anuluj to / otwórz okna, anuluj to
+otwórz okna, bo pada, chociaż nie / otwórz okna, chociaż nie
+otwórz okna, bo pada za pół godziny / otwórz okna za pół godziny
+otwórz okna, bo pada jutro / otwórz okna jutro
+otwórz okna, bo pada, ale nie teraz / otwórz okna, ale nie teraz
+otwórz okna, bo pada, ale później / otwórz okna, ale później
+otwórz okna, bo pada, nie, lepiej zamknij / otwórz okna, nie, lepiej zamknij
+otwórz okna bo dziecko śpi, oprócz tylnych / otwórz okna, oprócz tylnych
+otwórz okna bo dziecko śpi, a tylnych nie / otwórz okna, a tylnych nie
+otwórz okna bo dziecko śpi, tylko tylne / otwórz okna, tylko tylne
+otwórz okna bo dziecko śpi ale nie tylne / otwórz okna ale nie tylne
+otwórz okna bo dziecko śpi, ale tylko trochę / otwórz okna, ale tylko trochę
+otwórz okna bo dziecko śpi, ale tylko do połowy / otwórz okna, ale tylko do połowy
+otwórz okna bo dziecko śpi, albo nie / otwórz okna, albo nie
+otwórz okna bo dziecko śpi, jednak nie / otwórz okna, jednak nie
+otwórz okna bo dziecko śpi, anuluj / otwórz okna, anuluj
+otwórz okna bo dziecko śpi, anuluj to / otwórz okna, anuluj to
+otwórz okna bo dziecko śpi, chociaż nie / otwórz okna, chociaż nie
+otwórz okna bo dziecko śpi za pół godziny / otwórz okna za pół godziny
+otwórz okna bo dziecko śpi jutro / otwórz okna jutro
+otwórz okna bo dziecko śpi, ale nie teraz / otwórz okna, ale nie teraz
+otwórz okna bo dziecko śpi, ale później / otwórz okna, ale później
+otwórz okna bo dziecko śpi, nie, lepiej zamknij / otwórz okna, nie, lepiej zamknij
+otwórz okna, żeby nie parowało, oprócz tylnych / otwórz okna, oprócz tylnych
+otwórz okna, żeby nie parowało, a tylnych nie / otwórz okna, a tylnych nie
+otwórz okna, żeby nie parowało, tylko tylne / otwórz okna, tylko tylne
+otwórz okna, żeby nie parowało ale nie tylne / otwórz okna ale nie tylne
+otwórz okna, żeby nie parowało, ale tylko trochę / otwórz okna, ale tylko trochę
+otwórz okna, żeby nie parowało, ale tylko do połowy / otwórz okna, ale tylko do połowy
+otwórz okna, żeby nie parowało, albo nie / otwórz okna, albo nie
+otwórz okna, żeby nie parowało, jednak nie / otwórz okna, jednak nie
+otwórz okna, żeby nie parowało, anuluj / otwórz okna, anuluj
+otwórz okna, żeby nie parowało, anuluj to / otwórz okna, anuluj to
+otwórz okna, żeby nie parowało, chociaż nie / otwórz okna, chociaż nie
+otwórz okna, żeby nie parowało za pół godziny / otwórz okna za pół godziny
+otwórz okna, żeby nie parowało jutro / otwórz okna jutro
+otwórz okna, żeby nie parowało, ale nie teraz / otwórz okna, ale nie teraz
+otwórz okna, żeby nie parowało, ale później / otwórz okna, ale później
+otwórz okna, żeby nie parowało, nie, lepiej zamknij / otwórz okna, nie, lepiej zamknij
+otwórz okna bo mi gorąco, oprócz tylnych / otwórz okna, oprócz tylnych
+otwórz okna bo mi gorąco, a tylnych nie / otwórz okna, a tylnych nie
+otwórz okna bo mi gorąco, tylko tylne / otwórz okna, tylko tylne
+otwórz okna bo mi gorąco ale nie tylne / otwórz okna ale nie tylne
+otwórz okna bo mi gorąco, ale tylko trochę / otwórz okna, ale tylko trochę
+otwórz okna bo mi gorąco, ale tylko do połowy / otwórz okna, ale tylko do połowy
+otwórz okna bo mi gorąco, albo nie / otwórz okna, albo nie
+otwórz okna bo mi gorąco, jednak nie / otwórz okna, jednak nie
+otwórz okna bo mi gorąco, anuluj / otwórz okna, anuluj
+otwórz okna bo mi gorąco, anuluj to / otwórz okna, anuluj to
+otwórz okna bo mi gorąco, chociaż nie / otwórz okna, chociaż nie
+otwórz okna bo mi gorąco za pół godziny / otwórz okna za pół godziny
+otwórz okna bo mi gorąco jutro / otwórz okna jutro
+otwórz okna bo mi gorąco, ale nie teraz / otwórz okna, ale nie teraz
+otwórz okna bo mi gorąco, ale później / otwórz okna, ale później
+otwórz okna bo mi gorąco, nie, lepiej zamknij / otwórz okna, nie, lepiej zamknij
+zamknij okna, bo duszno, oprócz tylnych / zamknij okna, oprócz tylnych
+zamknij okna, bo duszno, a tylnych nie / zamknij okna, a tylnych nie
+zamknij okna, bo duszno, tylko tylne / zamknij okna, tylko tylne
+zamknij okna, bo duszno ale nie tylne / zamknij okna ale nie tylne
+zamknij okna, bo duszno, albo nie / zamknij okna, albo nie
+zamknij okna, bo duszno, jednak nie / zamknij okna, jednak nie
+zamknij okna, bo duszno, anuluj / zamknij okna, anuluj
+zamknij okna, bo duszno, anuluj to / zamknij okna, anuluj to
+zamknij okna, bo duszno, chociaż nie / zamknij okna, chociaż nie
+zamknij okna, bo duszno za pół godziny / zamknij okna za pół godziny
+zamknij okna, bo duszno jutro / zamknij okna jutro
+zamknij okna, bo duszno, ale nie teraz / zamknij okna, ale nie teraz
+zamknij okna, bo duszno, ale później / zamknij okna, ale później
+zamknij okna, bo duszno, nie, lepiej otwórz / zamknij okna, nie, lepiej otwórz
+zamknij okna bo pada, oprócz tylnych / zamknij okna, oprócz tylnych
+zamknij okna bo pada, a tylnych nie / zamknij okna, a tylnych nie
+zamknij okna bo pada, tylko tylne / zamknij okna, tylko tylne
+zamknij okna bo pada ale nie tylne / zamknij okna ale nie tylne
+zamknij okna bo pada, albo nie / zamknij okna, albo nie
+zamknij okna bo pada, jednak nie / zamknij okna, jednak nie
+zamknij okna bo pada, anuluj / zamknij okna, anuluj
+zamknij okna bo pada, anuluj to / zamknij okna, anuluj to
+zamknij okna bo pada, chociaż nie / zamknij okna, chociaż nie
+zamknij okna bo pada za pół godziny / zamknij okna za pół godziny
+zamknij okna bo pada jutro / zamknij okna jutro
+zamknij okna bo pada, ale nie teraz / zamknij okna, ale nie teraz
+zamknij okna bo pada, ale później / zamknij okna, ale później
+zamknij okna bo pada, nie, lepiej otwórz / zamknij okna, nie, lepiej otwórz
+zamknij okna, bo dziecko śpi, oprócz tylnych / zamknij okna, oprócz tylnych
+zamknij okna, bo dziecko śpi, a tylnych nie / zamknij okna, a tylnych nie
+zamknij okna, bo dziecko śpi, tylko tylne / zamknij okna, tylko tylne
+zamknij okna, bo dziecko śpi ale nie tylne / zamknij okna ale nie tylne
+zamknij okna, bo dziecko śpi, albo nie / zamknij okna, albo nie
+zamknij okna, bo dziecko śpi, jednak nie / zamknij okna, jednak nie
+zamknij okna, bo dziecko śpi, anuluj / zamknij okna, anuluj
+zamknij okna, bo dziecko śpi, anuluj to / zamknij okna, anuluj to
+zamknij okna, bo dziecko śpi, chociaż nie / zamknij okna, chociaż nie
+zamknij okna, bo dziecko śpi za pół godziny / zamknij okna za pół godziny
+zamknij okna, bo dziecko śpi jutro / zamknij okna jutro
+zamknij okna, bo dziecko śpi, ale nie teraz / zamknij okna, ale nie teraz
+zamknij okna, bo dziecko śpi, ale później / zamknij okna, ale później
+zamknij okna, bo dziecko śpi, nie, lepiej otwórz / zamknij okna, nie, lepiej otwórz
+zamknij okna żeby nie parowało, oprócz tylnych / zamknij okna, oprócz tylnych
+zamknij okna żeby nie parowało, a tylnych nie / zamknij okna, a tylnych nie
+zamknij okna żeby nie parowało, tylko tylne / zamknij okna, tylko tylne
+zamknij okna żeby nie parowało ale nie tylne / zamknij okna ale nie tylne
+zamknij okna żeby nie parowało, albo nie / zamknij okna, albo nie
+zamknij okna żeby nie parowało, jednak nie / zamknij okna, jednak nie
+zamknij okna żeby nie parowało, anuluj / zamknij okna, anuluj
+zamknij okna żeby nie parowało, anuluj to / zamknij okna, anuluj to
+zamknij okna żeby nie parowało, chociaż nie / zamknij okna, chociaż nie
+zamknij okna żeby nie parowało za pół godziny / zamknij okna za pół godziny
+zamknij okna żeby nie parowało jutro / zamknij okna jutro
+zamknij okna żeby nie parowało, ale nie teraz / zamknij okna, ale nie teraz
+zamknij okna żeby nie parowało, ale później / zamknij okna, ale później
+zamknij okna żeby nie parowało, nie, lepiej otwórz / zamknij okna, nie, lepiej otwórz
+zamknij okna, bo mi gorąco, oprócz tylnych / zamknij okna, oprócz tylnych
+zamknij okna, bo mi gorąco, a tylnych nie / zamknij okna, a tylnych nie
+zamknij okna, bo mi gorąco, tylko tylne / zamknij okna, tylko tylne
+zamknij okna, bo mi gorąco ale nie tylne / zamknij okna ale nie tylne
+zamknij okna, bo mi gorąco, albo nie / zamknij okna, albo nie
+zamknij okna, bo mi gorąco, jednak nie / zamknij okna, jednak nie
+zamknij okna, bo mi gorąco, anuluj / zamknij okna, anuluj
+zamknij okna, bo mi gorąco, anuluj to / zamknij okna, anuluj to
+zamknij okna, bo mi gorąco, chociaż nie / zamknij okna, chociaż nie
+zamknij okna, bo mi gorąco za pół godziny / zamknij okna za pół godziny
+zamknij okna, bo mi gorąco jutro / zamknij okna jutro
+zamknij okna, bo mi gorąco, ale nie teraz / zamknij okna, ale nie teraz
+zamknij okna, bo mi gorąco, ale później / zamknij okna, ale później
+zamknij okna, bo mi gorąco, nie, lepiej otwórz / zamknij okna, nie, lepiej otwórz
+otwórz okno bo duszno, ale tylko trochę / otwórz okno, ale tylko trochę
+otwórz okno bo duszno, ale tylko do połowy / otwórz okno, ale tylko do połowy
+otwórz okno bo duszno, albo nie / otwórz okno, albo nie
+otwórz okno bo duszno, jednak nie / otwórz okno, jednak nie
+otwórz okno bo duszno, anuluj / otwórz okno, anuluj
+otwórz okno bo duszno, anuluj to / otwórz okno, anuluj to
+otwórz okno bo duszno, chociaż nie / otwórz okno, chociaż nie
+otwórz okno bo duszno za pół godziny / otwórz okno za pół godziny
+otwórz okno bo duszno jutro / otwórz okno jutro
+otwórz okno bo duszno, ale nie teraz / otwórz okno, ale nie teraz
+otwórz okno bo duszno, ale później / otwórz okno, ale później
+otwórz okno bo duszno, nie, lepiej zamknij / otwórz okno, nie, lepiej zamknij
+otwórz okno, bo pada, ale tylko trochę / otwórz okno, ale tylko trochę
+otwórz okno, bo pada, ale tylko do połowy / otwórz okno, ale tylko do połowy
+otwórz okno, bo pada, albo nie / otwórz okno, albo nie
+otwórz okno, bo pada, jednak nie / otwórz okno, jednak nie
+otwórz okno, bo pada, anuluj / otwórz okno, anuluj
+otwórz okno, bo pada, anuluj to / otwórz okno, anuluj to
+otwórz okno, bo pada, chociaż nie / otwórz okno, chociaż nie
+otwórz okno, bo pada za pół godziny / otwórz okno za pół godziny
+otwórz okno, bo pada jutro / otwórz okno jutro
+otwórz okno, bo pada, ale nie teraz / otwórz okno, ale nie teraz
+otwórz okno, bo pada, ale później / otwórz okno, ale później
+otwórz okno, bo pada, nie, lepiej zamknij / otwórz okno, nie, lepiej zamknij
+otwórz okno bo dziecko śpi, ale tylko trochę / otwórz okno, ale tylko trochę
+otwórz okno bo dziecko śpi, ale tylko do połowy / otwórz okno, ale tylko do połowy
+otwórz okno bo dziecko śpi, albo nie / otwórz okno, albo nie
+otwórz okno bo dziecko śpi, jednak nie / otwórz okno, jednak nie
+otwórz okno bo dziecko śpi, anuluj / otwórz okno, anuluj
+otwórz okno bo dziecko śpi, anuluj to / otwórz okno, anuluj to
+otwórz okno bo dziecko śpi, chociaż nie / otwórz okno, chociaż nie
+otwórz okno bo dziecko śpi za pół godziny / otwórz okno za pół godziny
+otwórz okno bo dziecko śpi jutro / otwórz okno jutro
+otwórz okno bo dziecko śpi, ale nie teraz / otwórz okno, ale nie teraz
+otwórz okno bo dziecko śpi, ale później / otwórz okno, ale później
+otwórz okno bo dziecko śpi, nie, lepiej zamknij / otwórz okno, nie, lepiej zamknij
+otwórz okno, żeby nie parowało, ale tylko trochę / otwórz okno, ale tylko trochę
+otwórz okno, żeby nie parowało, ale tylko do połowy / otwórz okno, ale tylko do połowy
+otwórz okno, żeby nie parowało, albo nie / otwórz okno, albo nie
+otwórz okno, żeby nie parowało, jednak nie / otwórz okno, jednak nie
+otwórz okno, żeby nie parowało, anuluj / otwórz okno, anuluj
+otwórz okno, żeby nie parowało, anuluj to / otwórz okno, anuluj to
+otwórz okno, żeby nie parowało, chociaż nie / otwórz okno, chociaż nie
+otwórz okno, żeby nie parowało za pół godziny / otwórz okno za pół godziny
+otwórz okno, żeby nie parowało jutro / otwórz okno jutro
+otwórz okno, żeby nie parowało, ale nie teraz / otwórz okno, ale nie teraz
+otwórz okno, żeby nie parowało, ale później / otwórz okno, ale później
+otwórz okno, żeby nie parowało, nie, lepiej zamknij / otwórz okno, nie, lepiej zamknij
+otwórz okno bo mi gorąco, ale tylko trochę / otwórz okno, ale tylko trochę
+otwórz okno bo mi gorąco, ale tylko do połowy / otwórz okno, ale tylko do połowy
+otwórz okno bo mi gorąco, albo nie / otwórz okno, albo nie
+otwórz okno bo mi gorąco, jednak nie / otwórz okno, jednak nie
+otwórz okno bo mi gorąco, anuluj / otwórz okno, anuluj
+otwórz okno bo mi gorąco, anuluj to / otwórz okno, anuluj to
+otwórz okno bo mi gorąco, chociaż nie / otwórz okno, chociaż nie
+otwórz okno bo mi gorąco za pół godziny / otwórz okno za pół godziny
+otwórz okno bo mi gorąco jutro / otwórz okno jutro
+otwórz okno bo mi gorąco, ale nie teraz / otwórz okno, ale nie teraz
+otwórz okno bo mi gorąco, ale później / otwórz okno, ale później
+otwórz okno bo mi gorąco, nie, lepiej zamknij / otwórz okno, nie, lepiej zamknij
+włącz klimę, bo duszno, albo nie / włącz klimę, albo nie
+włącz klimę, bo duszno, jednak nie / włącz klimę, jednak nie
+włącz klimę, bo duszno, anuluj / włącz klimę, anuluj
+włącz klimę, bo duszno, anuluj to / włącz klimę, anuluj to
+włącz klimę, bo duszno, chociaż nie / włącz klimę, chociaż nie
+włącz klimę, bo duszno za pół godziny / włącz klimę za pół godziny
+włącz klimę, bo duszno jutro / włącz klimę jutro
+włącz klimę, bo duszno, ale nie teraz / włącz klimę, ale nie teraz
+włącz klimę, bo duszno, ale później / włącz klimę, ale później
+włącz klimę, bo duszno, nie, lepiej wyłącz / włącz klimę, nie, lepiej wyłącz
+włącz klimę bo pada, albo nie / włącz klimę, albo nie
+włącz klimę bo pada, jednak nie / włącz klimę, jednak nie
+włącz klimę bo pada, anuluj / włącz klimę, anuluj
+włącz klimę bo pada, anuluj to / włącz klimę, anuluj to
+włącz klimę bo pada, chociaż nie / włącz klimę, chociaż nie
+włącz klimę bo pada za pół godziny / włącz klimę za pół godziny
+włącz klimę bo pada jutro / włącz klimę jutro
+włącz klimę bo pada, ale nie teraz / włącz klimę, ale nie teraz
+włącz klimę bo pada, ale później / włącz klimę, ale później
+włącz klimę bo pada, nie, lepiej wyłącz / włącz klimę, nie, lepiej wyłącz
+włącz klimę, bo dziecko śpi, albo nie / włącz klimę, albo nie
+włącz klimę, bo dziecko śpi, jednak nie / włącz klimę, jednak nie
+włącz klimę, bo dziecko śpi, anuluj / włącz klimę, anuluj
+włącz klimę, bo dziecko śpi, anuluj to / włącz klimę, anuluj to
+włącz klimę, bo dziecko śpi, chociaż nie / włącz klimę, chociaż nie
+włącz klimę, bo dziecko śpi za pół godziny / włącz klimę za pół godziny
+włącz klimę, bo dziecko śpi jutro / włącz klimę jutro
+włącz klimę, bo dziecko śpi, ale nie teraz / włącz klimę, ale nie teraz
+włącz klimę, bo dziecko śpi, ale później / włącz klimę, ale później
+włącz klimę, bo dziecko śpi, nie, lepiej wyłącz / włącz klimę, nie, lepiej wyłącz
+włącz klimę żeby nie parowało, albo nie / włącz klimę, albo nie
+włącz klimę żeby nie parowało, jednak nie / włącz klimę, jednak nie
+włącz klimę żeby nie parowało, anuluj / włącz klimę, anuluj
+włącz klimę żeby nie parowało, anuluj to / włącz klimę, anuluj to
+włącz klimę żeby nie parowało, chociaż nie / włącz klimę, chociaż nie
+włącz klimę żeby nie parowało za pół godziny / włącz klimę za pół godziny
+włącz klimę żeby nie parowało jutro / włącz klimę jutro
+włącz klimę żeby nie parowało, ale nie teraz / włącz klimę, ale nie teraz
+włącz klimę żeby nie parowało, ale później / włącz klimę, ale później
+włącz klimę żeby nie parowało, nie, lepiej wyłącz / włącz klimę, nie, lepiej wyłącz
+włącz klimę, bo mi gorąco, albo nie / włącz klimę, albo nie
+włącz klimę, bo mi gorąco, jednak nie / włącz klimę, jednak nie
+włącz klimę, bo mi gorąco, anuluj / włącz klimę, anuluj
+włącz klimę, bo mi gorąco, anuluj to / włącz klimę, anuluj to
+włącz klimę, bo mi gorąco, chociaż nie / włącz klimę, chociaż nie
+włącz klimę, bo mi gorąco za pół godziny / włącz klimę za pół godziny
+włącz klimę, bo mi gorąco jutro / włącz klimę jutro
+włącz klimę, bo mi gorąco, ale nie teraz / włącz klimę, ale nie teraz
+włącz klimę, bo mi gorąco, ale później / włącz klimę, ale później
+włącz klimę, bo mi gorąco, nie, lepiej wyłącz / włącz klimę, nie, lepiej wyłącz
+zamknij szyberdach bo duszno, albo nie / zamknij szyberdach, albo nie
+zamknij szyberdach bo duszno, jednak nie / zamknij szyberdach, jednak nie
+zamknij szyberdach bo duszno, anuluj / zamknij szyberdach, anuluj
+zamknij szyberdach bo duszno, anuluj to / zamknij szyberdach, anuluj to
+zamknij szyberdach bo duszno, chociaż nie / zamknij szyberdach, chociaż nie
+zamknij szyberdach bo duszno za pół godziny / zamknij szyberdach za pół godziny
+zamknij szyberdach bo duszno jutro / zamknij szyberdach jutro
+zamknij szyberdach bo duszno, ale nie teraz / zamknij szyberdach, ale nie teraz
+zamknij szyberdach bo duszno, ale później / zamknij szyberdach, ale później
+zamknij szyberdach, bo pada, albo nie / zamknij szyberdach, albo nie
+zamknij szyberdach, bo pada, jednak nie / zamknij szyberdach, jednak nie
+zamknij szyberdach, bo pada, anuluj / zamknij szyberdach, anuluj
+zamknij szyberdach, bo pada, anuluj to / zamknij szyberdach, anuluj to
+zamknij szyberdach, bo pada, chociaż nie / zamknij szyberdach, chociaż nie
+zamknij szyberdach, bo pada za pół godziny / zamknij szyberdach za pół godziny
+zamknij szyberdach, bo pada jutro / zamknij szyberdach jutro
+zamknij szyberdach, bo pada, ale nie teraz / zamknij szyberdach, ale nie teraz
+zamknij szyberdach, bo pada, ale później / zamknij szyberdach, ale później
+zamknij szyberdach bo dziecko śpi, albo nie / zamknij szyberdach, albo nie
+zamknij szyberdach bo dziecko śpi, jednak nie / zamknij szyberdach, jednak nie
+zamknij szyberdach bo dziecko śpi, anuluj / zamknij szyberdach, anuluj
+zamknij szyberdach bo dziecko śpi, anuluj to / zamknij szyberdach, anuluj to
+zamknij szyberdach bo dziecko śpi, chociaż nie / zamknij szyberdach, chociaż nie
+zamknij szyberdach bo dziecko śpi za pół godziny / zamknij szyberdach za pół godziny
+zamknij szyberdach bo dziecko śpi jutro / zamknij szyberdach jutro
+zamknij szyberdach bo dziecko śpi, ale nie teraz / zamknij szyberdach, ale nie teraz
+zamknij szyberdach bo dziecko śpi, ale później / zamknij szyberdach, ale później
+zamknij szyberdach, żeby nie parowało, albo nie / zamknij szyberdach, albo nie
+zamknij szyberdach, żeby nie parowało, jednak nie / zamknij szyberdach, jednak nie
+zamknij szyberdach, żeby nie parowało, anuluj / zamknij szyberdach, anuluj
+zamknij szyberdach, żeby nie parowało, anuluj to / zamknij szyberdach, anuluj to
+zamknij szyberdach, żeby nie parowało, chociaż nie / zamknij szyberdach, chociaż nie
+zamknij szyberdach, żeby nie parowało za pół godziny / zamknij szyberdach za pół godziny
+zamknij szyberdach, żeby nie parowało jutro / zamknij szyberdach jutro
+zamknij szyberdach, żeby nie parowało, ale nie teraz / zamknij szyberdach, ale nie teraz
+zamknij szyberdach, żeby nie parowało, ale później / zamknij szyberdach, ale później
+zamknij szyberdach bo mi gorąco, albo nie / zamknij szyberdach, albo nie
+zamknij szyberdach bo mi gorąco, jednak nie / zamknij szyberdach, jednak nie
+zamknij szyberdach bo mi gorąco, anuluj / zamknij szyberdach, anuluj
+zamknij szyberdach bo mi gorąco, anuluj to / zamknij szyberdach, anuluj to
+zamknij szyberdach bo mi gorąco, chociaż nie / zamknij szyberdach, chociaż nie
+zamknij szyberdach bo mi gorąco za pół godziny / zamknij szyberdach za pół godziny
+zamknij szyberdach bo mi gorąco jutro / zamknij szyberdach jutro
+zamknij szyberdach bo mi gorąco, ale nie teraz / zamknij szyberdach, ale nie teraz
+zamknij szyberdach bo mi gorąco, ale później / zamknij szyberdach, ale później

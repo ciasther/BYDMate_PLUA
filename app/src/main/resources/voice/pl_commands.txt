@@ -24,11 +24,6 @@ rule half: na pół|do połowy|na połowę|w połowie|połowicznie
 rule little: trochę|troszkę|troszeczkę|odrobinę|odrobinkę|lekko|nieco|na szczelinę|na szparkę|na wietrzenie|na przewietrzenie|na przewietrzanie|na wentylację
 rule prep: na|do
 rule pct_word: procent|procenty|procentów
-list frac: na jedną trzecią|na trzecią część|na jedną czwartą|na czwartą część|na ćwierć|na ćwiartkę => 通风 ; na trzy czwarte|na trzy czwartych => 半开
-list pct1: 10..49 => 通风 ; 50..99 => 半开 ; 100 => 打开100
-list pcts: 10..49 => 通风 ; 50..99 => 半开 ; 100 => 全开
-list set1: 0 => 打开0 ; 10..49 => 通风 ; 50..99 => 半开 ; 100 => 打开100
-list sets: 0 => 关闭 ; 10..49 => 通风 ; 50..99 => 半开 ; 100 => 全开
 list roof_pct: 7..49 => 天窗通风 ; 50..99 => 天窗打开50 ; 100 => 天窗打开100
 list roof_frac: na jedną trzecią|na trzecią część|na jedną czwartą|na czwartą część|na ćwierć|na ćwiartkę => 天窗通风 ; na trzy czwarte|na trzy czwartych => 天窗打开50
 
@@ -104,20 +99,6 @@ solo {wins} <little> => {wins}通风
 solo [<on>] (tryb wietrzenia|tryb przewietrzania) => 车窗通风 + 天窗通风
 solo <off> (tryb wietrzenia|tryb przewietrzania) => 车窗关闭 + 天窗打开0
 
-# A share by number or fraction.
-<open> {win} [<prep>] {pct1} [<pct_word>] => {win}{pct1}
-<set> {win} na {set1} [<pct_word>] => {win}{set1}
-<open> {win} {frac} => {win}{frac}
-solo {win} <prep> {pct1} [<pct_word>] => {win}{pct1}
-solo {win} {pct1} <pct_word> => {win}{pct1}
-solo {pct1} <pct_word> {win} => {win}{pct1}
-solo {win} {frac} => {win}{frac}
-<open> {wins} [<prep>] {pcts} [<pct_word>] => {wins}{pcts}
-<set> {wins} na {sets} [<pct_word>] => {wins}{sets}
-<open> {wins} {frac} => {wins}{frac}
-solo {wins} <prep> {pcts} [<pct_word>] => {wins}{pcts}
-solo {wins} {pcts} <pct_word> => {wins}{pcts}
-solo {wins} {frac} => {wins}{frac}
 
 # Every window but some: each door that is left gets its own command.
 rule all_wins: okna|wszystkie okna|szyby|wszystkie szyby
@@ -321,15 +302,18 @@ podgłośnij => VOL +1
 <on> dźwięk => VOL unmute
 (przywróć|przywrócić) dźwięk => VOL unmute
 <off> wyciszenie => VOL unmute
-(<set>|zmień|zmienić) głośność [na] {vol} [<pct_word>] => VOL {vol}
-solo głośność [na] {vol} [<pct_word>] => VOL {vol}
+# A bare number is a level of the volume scale, "procent" is a share of it.
+(<set>|zmień|zmienić) głośność [na] {vol} => VOL {vol}
+solo głośność [na] {vol} => VOL {vol}
+(<set>|zmień|zmienić|daj) głośność [na] {vol} <pct_word> => VOL {vol}%
+solo głośność [na] {vol} <pct_word> => VOL {vol}%
 
 # ---- Player --------------------------------------------------------------------------------
 
 solo (następny|kolejny) (utwór|kawałek|numer|track)|(następna|kolejna) (piosenka|ścieżka|piosenkę)|następny|następna|dalej => MEDIA next
 (przełącz|pomiń|przeskocz|zmień) (piosenkę|utwór|kawałek|ścieżkę) => MEDIA next
 solo (poprzedni|ostatni) (utwór|kawałek|numer|track)|poprzednia (piosenka|ścieżka)|poprzedni|poprzednia => MEDIA prev
-solo (wróć|cofnij|wracaj) (do poprzedniego utworu|do poprzedniej piosenki|do poprzedniego) => MEDIA prev
+solo (wróć|cofnij|wracaj) (do poprzedniego utworu|do poprzedniej piosenki) => MEDIA prev
 (cofnij|wróć) (piosenkę|utwór|kawałek|ścieżkę) => MEDIA prev
 solo pauza|stop muzyka|stop muzyko|pauza muzyka => MEDIA pause
 (zatrzymaj|wstrzymaj|zapauzuj|pauzuj) (muzykę|odtwarzanie|piosenkę|utwór) => MEDIA pause
@@ -609,7 +593,6 @@ solo (za głośno|trochę za głośno) => VOL -1
 (puść|daj|dawaj|włącz) (następną|kolejną|następny|kolejny) [piosenkę|utwór|kawałek] => MEDIA next
 solo (kolejny|kolejna|następne|do przodu) => MEDIA next
 (puść|daj|włącz) (poprzednią|poprzedni) [piosenkę|utwór|kawałek] => MEDIA prev
-solo (cofnij|wstecz) => MEDIA prev
 <off> (piosenkę|odtwarzanie|muzyczkę) => MEDIA pause
 (zatrzymaj|wstrzymaj) muzyczkę => MEDIA pause
 solo stop => MEDIA pause
@@ -741,7 +724,7 @@ solo (cisza|cicho|cicho bądź|bądź cicho) => VOL mute
 (odcisz|odciszyć) [dźwięk|muzykę] => VOL unmute
 cofnij wyciszenie => VOL unmute
 daj głośność [na] {vol} => VOL {vol}
-solo głośność (na pół|na połowę|do połowy) => VOL 50
+solo głośność (na pół|na połowę|do połowy|na połowie) => VOL 50%
 solo (przewiń|przewiń dalej|przewiń do przodu|skip|skipnij|pomiń|przełącz|przełącz dalej|inna piosenka|inną piosenkę|coś innego|puść coś innego|daj coś innego|zmień muzykę|inny utwór|inny kawałek) => MEDIA next
 solo (przewiń do tyłu|przewiń wstecz|wróć do poprzedniej) => MEDIA prev
 (puść|daj) (wcześniejszą|wcześniejszy) => MEDIA prev
@@ -900,14 +883,14 @@ solo (muzyka za głośno|muzyka jest za głośno|za głośna muzyka|muzyka za g�
 (głośność|dźwięk|muzyka) (w dół|niżej) => VOL -1
 (podbij|podnieś|podciągnij) (głośność|dźwięk|muzykę) => VOL +1
 (skręć|przykręć|obniż|zbij) (głośność|dźwięk|muzykę) => VOL -1
-(<set>|daj) głośność (na pół|na połowę|do połowy) => VOL 50
+(<set>|zmień|zmienić|daj) głośność (na pół|na połowę|do połowy) => VOL 50%
 solo (mute|zmutuj|zmutować|wycisz całkiem) => VOL mute
 solo (unmute|odmutuj) => VOL unmute
 solo (dość muzyki|dosyć muzyki|koniec muzyki|wystarczy muzyki|dość grania|koniec grania) => MEDIA pause
 (przestań|skończ) grać => MEDIA pause
 solo (następna nuta|kolejna nuta|inna nuta|przerzuć|przerzuć dalej|przeskocz|przeskocz dalej|omiń|leć dalej|dawaj dalej|nudna piosenka|nudny kawałek|słaba piosenka|słaby kawałek|znudziło mi się|znudziła mi się|mam dość piosenki|zmień nutę|wal następną|leć z następną) => MEDIA next
 (przerzuć|omiń|przewiń) (piosenkę|utwór|kawałek) => MEDIA next
-solo (tamta piosenka|tamtą piosenkę|puść tamtą|wróć do tamtej|wróć o 1|cofnij o 1|cofnij o 1 piosenkę|poprzednia nuta|poprzednią|jeszcze raz poprzednią) => MEDIA prev
+solo (tamta piosenka|tamtą piosenkę|puść tamtą|wróć do tamtej|cofnij o 1 piosenkę|poprzednia nuta|poprzednią|jeszcze raz poprzednią) => MEDIA prev
 solo (graj muzyko|muzyka graj|muzyka start|wznów granie|kontynuuj granie) => MEDIA play
 (puść|zagraj|włącz|daj|zapodaj) (mi|nam) (coś|muzykę|jakąś muzykę|muzyczkę|cokolwiek|coś fajnego|jakąś piosenkę) => MUSIC
 solo (muzyka|muzyczka|muza|jakaś muzyka|nudno|ale nudno|nudno tu|nudzi mi się|ale nudy|coś bym posłuchał|coś bym posłuchała|posłuchałbym czegoś|posłuchałabym czegoś|posłuchałbym muzyki|posłuchałabym muzyki|mam ochotę na muzykę|przydałaby się muzyka) => MUSIC
@@ -962,7 +945,7 @@ solo {drive_alt} => {drive_alt}
 <off> (tryb sport|tryb sportowy|sportowy tryb|tryb eko|tryb eco|tryb ekonomiczny|tryb śnieg|tryb śnieżny|tryb piasek|tryb piaskowy|tryb błoto|tryb błotny|tryb górski|tryb dynamiczny|tryb oszczędny|tryb zimowy) => 普通模式
 (wróć|wracaj|przejdź) do (trybu normalnego|normalnego trybu|trybu standardowego|zwykłego trybu) => 普通模式
 
-solo (ile jeszcze mam baterii|ile mi zostało (baterii|prądu|procent)|bateria|jaka bateria|jak bateria|ile ma bateria|bateria ile procent|ile procent bateria|procent baterii|czy bateria jest słaba|czy bateria pada|czy mam mało (baterii|prądu)|czy starczy baterii|jak wygląda bateria|sprawdź baterię|sprawdź (stan|poziom) baterii|ile prądu|ile prądu (zostało|mam)|ile prądu w baterii|ile jest naładowane|ile naładowane|na ile naładowany jest samochód|na ile naładowane jest auto|czy (auto jest naładowane|samochód jest naładowany)|czy się naładowało|czy naładowało się|czy naładowane) => ASK soc
+solo (ile jeszcze mam baterii|ile mi zostało (baterii|prądu|procent)|bateria|jaka bateria|jak bateria|ile ma bateria|bateria ile procent|ile procent bateria|procent baterii|czy bateria jest słaba|czy bateria pada|czy mam mało (baterii|prądu)|jak wygląda bateria|sprawdź baterię|sprawdź (stan|poziom) baterii|ile prądu|ile prądu (zostało|mam)|ile prądu w baterii|ile jest naładowane|ile naładowane|na ile naładowany jest samochód|na ile naładowane jest auto|czy (auto jest naładowane|samochód jest naładowany)|czy się naładowało|czy naładowało się|czy naładowane) => ASK soc
 solo (ile kilometrów zrobię|ile jeszcze zrobię|na ile [kilometrów] mam (prądu|baterii)|na jak długo starczy (baterii|prądu)|jak daleko mogę (jechać|pojechać)|ile mogę przejechać|sprawdź zasięg|pokaż zasięg|ile zasięgu (mam|zostało)|ile pociągnie|ile jeszcze pociągnie|ile jeszcze pociągnę) => ASK range
 solo (jaka jest temperatura|jaka temperatura|ile stopni|ile jest stopni|ile mamy stopni|(zimno|ciepło|mróz|gorąco|mroźno|chłodno) <outside>|jest mróz|ile mamy <outside>|ile na termometrze|co pokazuje termometr|czy jest na minusie|czy jest minus|czy jest na plusie|czy jest przymrozek|<outside> (ile jest|ile stopni|ile jest stopni|jaka temperatura|jaka jest temperatura)|temperatura (otoczenia|powietrza)) => ASK outside_temp
 solo (ile mamy <inside>|<inside> (ile jest|ile stopni|ile jest stopni|jaka temperatura|jaka jest temperatura)) => ASK cabin_temp
@@ -972,7 +955,7 @@ solo (ciśnienie|opony|jakie ciśnienie|jakie mam ciśnienie|jak ciśnienie|ile 
 solo (licznik|ile na zegarze|ile ma najechane (auto|samochód)|ile najechane|ile mam najechane|ile (auto|samochód) ma przejechane|ile kilometrów (przejechało|zrobiło) (auto|samochód)|ile kilometrów na liczniku|ile pokazuje licznik|co pokazuje licznik|co na liczniku) => ASK mileage
 solo (czy ładuje się bateria|czy bateria się ładuje|ładowanie|jak ładowanie|jak idzie ładowanie|jak tam ładowanie|co z ładowaniem|czy (jeszcze|dalej|nadal) się ładuje|czy ładowanie się zaczęło|czy zaczęło ładować|czy złapało ładowanie|czy ładowarka (działa|ładuje)|czy podłączone|czy jest podłączone|czy wtyczka jest wpięta|czy wpięty) => ASK charging
 solo (ile (kilowatogodzin|kwh|kilowatów) w baterii|ile mam (kilowatów|kilowatogodzin|kwh)|ile (kwh|kilowatogodzin) mam|ile energii w baterii|ile energii (mam|zostało)|energia w baterii) => ASK energy_kwh
-solo (czy domknięte|czy wszystko domknięte|czy drzwi są domknięte|czy bagażnik jest domknięty|czy klapa jest zamknięta|czy coś jest niedomknięte|czy mam coś otwarte|czy mam otwarte (okno|okna)|czy okno jest otwarte|czy okna są otwarte|czy drzwi są otwarte|czy (dach|szyberdach|bagażnik) jest otwarty|czy szyberdach jest zamknięty|czy jest coś otwarte|które okno jest otwarte|które drzwi są otwarte|czy zamknąłem dach|czy zamknęłam dach|sprawdź zamknięcie|sprawdź czy zamknięte|sprawdź (drzwi|okna)|sprawdź czy zamknąłem|sprawdź czy zamknęłam|czy auto jest zablokowane|czy samochód jest zablokowany|czy zamki są (zamknięte|zablokowane)|czy zamknięty) => ASK all_closed
+solo (czy domknięte|czy wszystko domknięte|czy drzwi są domknięte|czy bagażnik jest domknięty|czy klapa jest zamknięta|czy coś jest niedomknięte|czy mam coś otwarte|czy drzwi są otwarte|czy (dach|szyberdach|bagażnik) jest otwarty|czy szyberdach jest zamknięty|czy jest coś otwarte|które drzwi są otwarte|czy zamknąłem dach|czy zamknęłam dach|sprawdź zamknięcie|sprawdź czy zamknięte|sprawdź drzwi|sprawdź czy zamknąłem|sprawdź czy zamknęłam|czy zamknięty) => ASK all_closed
 solo (jak ciepła jest bateria|jaką temperaturę ma bateria|ile ma stopni bateria|czy bateria się grzeje|czy bateria się przegrzewa|czy bateria jest (przegrzana|rozgrzana)|czy bateria zmarzła) => ASK battery_temp
 solo (czy pracuje silnik spalinowy|czy włączył się silnik|czy silnik się włączył|czy spalinowy chodzi|czy chodzi spalinowy|jadę na prądzie czy na benzynie|na prądzie czy na benzynie|na benzynie czy na prądzie|prąd czy benzyna|czy palę benzynę|czy pali benzynę|czy spala paliwo|jaki napęd|jaki mam napęd|tryb napędu|tryb pracy) => ASK work_mode
 solo (ile jeszcze (paliwa|benzyny)|ile mi zostało (paliwa|benzyny)|paliwo|czy mam benzynę|czy jest (paliwo|benzyna)|czy (starczy|wystarczy) paliwa|czy mam (dużo|mało) paliwa|czy bak jest pełny|czy mam pełny bak|ile w zbiorniku|czy kończy się paliwo|czy paliwo się kończy|czy jadę na rezerwie|czy jestem na rezerwie|czy mam rezerwę|czy świeci się rezerwa) => ASK fuel_percent
@@ -993,6 +976,46 @@ solo ile (kilowatogodzin|kwh|energii) (weszło|dodało się|wpadło) w ostatnim 
 solo kiedy ostatnio (ładowałem|ładowałam) [auto|samochód]|kiedy było ostatnie ładowanie|kiedy ostatnio (naładowałem|naładowałam) (auto|samochód) => ASK last_charge_when
 solo ile (wydałem|wydałam) na ładowanie w tym miesiącu|ile kosztowało ładowanie w tym miesiącu|ile w tym miesiącu (wydałem|wydałam) na ładowanie => ASK charge_cost_month
 
+# ---- Car state, driving, service, route and clock questions ---------------------------------
+
+rule car_n: auto|samochód
+solo (czy (klima|klimatyzacja) (działa|jest włączona|chodzi|jest wyłączona)|czy mam włączoną (klimę|klimatyzację)|jak (działa|jest ustawiona) (klima|klimatyzacja)|co z (klimą|klimatyzacją)|[jaki jest] (stan|status) (klimy|klimatyzacji)|jak ustawiona jest (klima|klimatyzacja)|sprawdź (klimę|klimatyzację)) => ASK climate_state
+solo (jaki [jest|mam] (nawiew|poziom nawiewu|bieg nawiewu)|jaka jest siła nawiewu|na ile jest [ustawiony] nawiew|jak mocno (dmucha|wieje)|jak ustawiony jest nawiew|gdzie (dmucha|wieje)|ile ma nawiew|sprawdź nawiew) => ASK fan_level
+solo (czy [jest] (grzanie|ogrzewanie|podgrzewanie) (fotela|foteli) [jest] włączone|czy fotele [są] (grzeją|podgrzewane)|czy fotel (grzeje|jest podgrzewany|się grzeje)|jak ustawione są fotele|co z fotelami|czy (wentylacja fotela|wentylacja foteli) [jest] (włączona|działa)|sprawdź (fotele|fotel)|stan foteli|na ile grzeje fotel) => ASK seats_state
+solo (czy kierownica (grzeje|się grzeje|jest podgrzewana)|czy (grzanie|ogrzewanie|podgrzewanie) kierownicy [jest] (włączone|działa)|czy mam włączone (grzanie|ogrzewanie|podgrzewanie) kierownicy|stan (grzania|ogrzewania|podgrzewania) kierownicy|sprawdź (grzanie|ogrzewanie|podgrzewanie) kierownicy) => ASK wheel_heat_state
+solo (jakie światła są włączone|jakie mam światła|jakie mam włączone światła|czy światła są (włączone|zapalone|wyłączone)|czy mam (włączone|zapalone) światła|czy (świecą|palą) się światła|co z światłami|co ze światłami|stan świateł|sprawdź światła|czy jadę na światłach|czy mam włączone (długie|awaryjne)) => ASK lights_state
+solo (czy <car_n> jest (zablokowane|zablokowany|zaryglowane|zaryglowany|zakluczone|odblokowane|odblokowany)|czy <car_n> jest (zamknięte|zamknięty) na klucz|czy zamki są (zamknięte|zablokowane|zaryglowane|otwarte)|czy drzwi są (zablokowane|zaryglowane|odblokowane|zamknięte na klucz)|czy (zablokowałem|zablokowałam|zaryglowałem|zaryglowałam) (auto|samochód|drzwi)|czy zaryglowane|czy zablokowane|sprawdź zamki|stan (zamka|zamków)) => ASK locked
+solo (które (okno jest otwarte|okna są otwarte)|czy okno jest (otwarte|uchylone)|czy okna są (otwarte|uchylone)|czy mam (otwarte|uchylone) (okno|okna)|jakie okna są otwarte|co z oknami|stan okien|sprawdź okna|jak są ustawione okna|czy zostawiłem (otwarte|uchylone) okno|czy zostawiłam (otwarte|uchylone) okno) => ASK windows_state
+solo (jaka [jest] prędkość|jaką mam prędkość|ile jadę|jak jadę|jak jedziemy|ile jedziemy|z jaką prędkością (jadę|jedziemy)|ile mam na (liczniku prędkości|prędkościomierzu)|podaj prędkość|ile kilometrów na godzinę|ile jedzie auto|aktualna prędkość) => ASK speed
+solo (jaki [jest|mam] bieg|na jakim (jestem|jedziemy|jadę) biegu|który [jest|mam] bieg|jaki bieg jest (włączony|wrzucony)|co mam wrzucone|jaki mam wrzucony bieg|podaj bieg|w jakim położeniu jest skrzynia) => ASK gear
+solo (jaki [jest|mam] tryb jazdy|w jakim trybie (jadę|jedziemy|jestem)|tryb jazdy|jaki tryb jazdy (jest włączony|jest ustawiony)|jaki mam włączony tryb jazdy|czy (jadę|jestem) w trybie (eko|sport|normalnym|sportowym)|sprawdź tryb jazdy|podaj tryb jazdy) => ASK drive_mode
+solo (czy tempomat [jest] (włączony|działa|aktywny|wyłączony)|czy mam włączony tempomat|czy jadę na tempomacie|czy jedziemy na tempomacie|co z tempomatem|stan tempomatu|sprawdź tempomat|status tempomatu) => ASK cruise
+solo (czy pasy są zapięte|czy wszyscy (są zapięci|mają zapięte pasy|zapięli pasy)|kto (nie ma zapiętych pasów|jest niezapięty|nie zapiął pasów)|czy (mam|mamy) zapięte pasy|czy jestem (zapięty|zapięta)|które pasy są niezapięte|sprawdź pasy|co z pasami|stan pasów) => ASK seatbelts
+solo ([jaka jest|jaka|podaj] temperatura (opon|kół|w oponach)|czy opony są (ciepłe|zimne|gorące|rozgrzane|nagrzane)|ile stopni mają opony|jak ciepłe są opony|jaką temperaturę mają (opony|koła)|sprawdź temperaturę opon) => ASK tire_temp
+solo ([jaka jest|jaka|jak] (lewa przednia|przednia lewa) opona|[jakie jest|jakie|podaj] ciśnienie w (lewej przedniej|przedniej lewej) oponie|ile (jest|ma|mam) w (lewej przedniej|przedniej lewej) [oponie]|ile (ma|barów ma) (lewa przednia|przednia lewa) opona|jaką temperaturę ma (lewa przednia|przednia lewa) opona|sprawdź (lewą przednią|przednią lewą) oponę) => ASK tire_fl
+solo ([jaka jest|jaka|jak] (prawa przednia|przednia prawa) opona|[jakie jest|jakie|podaj] ciśnienie w (prawej przedniej|przedniej prawej) oponie|ile (jest|ma|mam) w (prawej przedniej|przedniej prawej) [oponie]|ile (ma|barów ma) (prawa przednia|przednia prawa) opona|jaką temperaturę ma (prawa przednia|przednia prawa) opona|sprawdź (prawą przednią|przednią prawą) oponę) => ASK tire_fr
+solo ([jaka jest|jaka|jak] (lewa tylna|tylna lewa) opona|[jakie jest|jakie|podaj] ciśnienie w (lewej tylnej|tylnej lewej) oponie|ile (jest|ma|mam) w (lewej tylnej|tylnej lewej) [oponie]|ile (ma|barów ma) (lewa tylna|tylna lewa) opona|jaką temperaturę ma (lewa tylna|tylna lewa) opona|sprawdź (lewą tylną|tylną lewą) oponę) => ASK tire_rl
+solo ([jaka jest|jaka|jak] (prawa tylna|tylna prawa) opona|[jakie jest|jakie|podaj] ciśnienie w (prawej tylnej|tylnej prawej) oponie|ile (jest|ma|mam) w (prawej tylnej|tylnej prawej) [oponie]|ile (ma|barów ma) (prawa tylna|tylna prawa) opona|jaką temperaturę ma (prawa tylna|tylna prawa) opona|sprawdź (prawą tylną|tylną prawą) oponę) => ASK tire_rr
+solo (jakie [jest|mam] napięcie [akumulatora]|jak [tam] (akumulator|dwunastka)|czy akumulator (jest naładowany|jest słaby|pada|trzyma)|ile woltów ma akumulator|ile ma akumulator|napięcie (akumulatora|dwunastki)|stan małego akumulatora|sprawdź akumulator|podaj napięcie akumulatora|co z akumulatorem) => ASK voltage_12v
+solo (jaka [jest] kondycja baterii|jakie [jest] zdrowie baterii|kondycja baterii|zdrowie baterii|w jakiej kondycji jest bateria|czy bateria jest zużyta|jak zużyta jest bateria|jaka jest degradacja baterii|degradacja baterii|sprawdź kondycję baterii|podaj kondycję baterii|ile straciła bateria) => ASK battery_health
+solo (jaka [jest] bateria w (pilocie|kluczyku)|czy bateria w (pilocie|kluczyku) jest [słaba|w porządku|rozładowana]|czy (pilot|kluczyk) ma [słabą] baterię|bateria (pilota|kluczyka)|bateria w (pilocie|kluczyku)|stan baterii (pilota|kluczyka|w pilocie|w kluczyku)|czy trzeba wymienić baterię w (pilocie|kluczyku)|sprawdź baterię (pilota|kluczyka|w pilocie|w kluczyku)) => ASK key_battery
+solo (jaka [jest] moc ładowania|z jaką mocą (ładuje|się ładuje|ładuje się auto|ładujemy|idzie ładowanie)|jak (ładuje|się ładuje|ładuje się auto)|ile kilowatów (idzie|ładuje|leci)|jaką moc ma ładowarka|moc ładowania|podaj moc ładowania|ile daje ładowarka) => ASK charge_power
+solo (ile (zostało|potrwa|będzie trwało) ładowanie|ile zostało do (pełna|końca ładowania)|ile jeszcze będzie się ładować|kiedy (się naładuje|naładuje się auto|będzie naładowane|będzie pełna bateria)|za ile (się naładuje|będzie pełna bateria|będzie naładowane)|ile do pełna|czas ładowania|ile czasu do końca ładowania|jak długo jeszcze będzie się ładować|o której (się naładuje|skończy się ładowanie)|ile potrwa ładowanie) => ASK charge_time
+solo (jakie [jest|mam] (zużycie|spalanie)|ile (zużywam|zużywa auto|zużywa samochód|pali auto|bierze auto|ciągnie auto)|(zużycie|spalanie)|aktualne zużycie|jakie jest aktualne zużycie|ile prądu (zużywam|zużywa auto|bierze auto)|podaj zużycie|pokaż zużycie) => ASK consumption_now
+solo (jakie [jest|mam] średnie (zużycie|spalanie)|średnie (zużycie|spalanie)|ile średnio (zużywam|zużywa auto|pali auto|bierze auto)|ile zużywam średnio|podaj średnie zużycie|zużycie średnie|jaka jest średnia zużycia|pokaż średnie zużycie) => ASK consumption_avg
+solo (ile (przejechałem|przejechałam|przejechaliśmy) na trasie|ile (przejechałem|przejechałam|przejechaliśmy) od startu|jak idzie (trasa|podróż|jazda)|jak długo (jadę|jedziemy)|ile (czasu jadę|czasu jedziemy)|obecna (trasa|podróż)|bieżąca (trasa|podróż)|aktualna (trasa|podróż)|ile ma (obecna|bieżąca|aktualna) trasa|podsumuj (obecną|bieżącą|aktualną) (trasę|podróż)|co z obecną trasą) => ASK trip_now
+solo (czy są [jakieś] (usterki|błędy|awarie)|czy <car_n> ma [jakieś] (usterki|błędy)|czy (auto|samochód) zgłasza [jakieś] (usterki|błędy)|ile jest (usterek|błędów)|usterki|jakie są usterki|czy coś się zepsuło|czy coś jest zepsute|czy mam [jakieś] (usterki|błędy)|sprawdź (usterki|błędy)|czy auto jest sprawne) => ASK faults
+solo (kiedy [jest|mam] [następny] (przegląd|serwis)|ile [zostało|jest] do (przeglądu|serwisu)|ile kilometrów [zostało] do (przeglądu|serwisu)|ile dni do (przeglądu|serwisu)|za ile (przegląd|serwis)|czy (zbliża się|trzeba zrobić) przegląd|przegląd|następny przegląd|termin przeglądu|sprawdź termin przeglądu|kiedy trzeba jechać na (przegląd|serwis)) => ASK service_due
+solo (jakie [jest] powietrze <inside>|jaka [jest] jakość powietrza [<inside>|<outside>]|jakość powietrza|czy powietrze jest (czyste|dobre|brudne)|czym oddycham|ile jest pyłu [<inside>|<outside>]|jaki [jest] smog|czy jest smog|czystość powietrza|sprawdź (powietrze|jakość powietrza)) => ASK air_quality
+solo (co (gra|leci)|jaka piosenka|co za (piosenka|utwór|kawałek|numer)|kto (śpiewa|gra)|jaki (utwór|kawałek) (gra|leci)|jaka piosenka (gra|leci)|jak się nazywa (piosenka|utwór)|co leci w (radiu|głośnikach)|tytuł (piosenki|utworu)|podaj tytuł (piosenki|utworu)) => ASK now_playing
+solo (kiedy (dojadę|dojedziemy|będę na miejscu|będziemy na miejscu)|o której (dojadę|dojedziemy|będę na miejscu|będziemy na miejscu)|za ile (dojadę|dojedziemy|będę na miejscu|będziemy na miejscu)|ile [jeszcze] do celu|ile zostało do celu|ile kilometrów [zostało] do celu|jak daleko do celu|ile czasu [zostało] do celu|czas dojazdu|daleko jeszcze|ile jeszcze drogi) => ASK nav_eta
+solo (jaki [jest] następny (manewr|skręt|zakręt)|gdzie (skręcić|mam skręcić|skręcam|skręcamy)|kiedy (skręcić|mam skręcić|skręcam|skręt)|co dalej na trasie|co (robić|mam robić) na trasie|następny (manewr|skręt)|w którą stronę (skręcić|jechać|mam jechać)|który zjazd|jak mam jechać|gdzie mam jechać) => ASK nav_next
+solo (jakie [jest] (tu|tutaj) ograniczenie [prędkości]|jakie [jest] ograniczenie [prędkości]|ile (tu|tutaj) jechać|ile (tu|tutaj) wolno jechać|ile wolno jechać|ile wolno (tu|tutaj) jechać|jaki [jest] limit [prędkości]|ograniczenie prędkości|limit prędkości|jaka jest dozwolona prędkość|do ilu (tu|tutaj)|podaj ograniczenie prędkości) => ASK nav_limit
+solo (czy [na pewno] (dojadę|dojedziemy) [do celu|na miejsce|na baterii|na tym ładowaniu|bez ładowania]|(dojadę|dojedziemy) (do celu|na miejsce|na baterii|na tym ładowaniu|bez ładowania)|czy damy radę dojechać|czy dam radę dojechać|czy (starczy|wystarczy) [mi|nam] (prądu|baterii|zasięgu) [do celu|na trasę|na drogę]|czy (starczy|wystarczy) [mi|nam] (do celu|na trasę|na drogę)|(starczy|wystarczy) [mi|nam] (prądu|baterii|zasięgu) (do celu|na trasę|na drogę)|czy (muszę|musimy|trzeba) [się] (ładować|doładować|naładować) po drodze|czy (muszę|musimy|trzeba) po drodze ładować) => ASK can_reach
+solo (jak [tam|się ma] (auto|samochód)|co z (autem|samochodem)|raport [o aucie|o stanie auta]|stan (auta|samochodu)|podaj stan (auta|samochodu)|czy z autem wszystko [w porządku]|czy auto jest w porządku|sprawdź (auto|samochód)|podsumuj stan auta|zdaj raport|opowiedz o aucie|jaki jest stan (auta|samochodu)|czy wszystko (gra|w porządku) z autem) => ASK car_report
+solo (która [jest] godzina|która jest|jaka jest godzina|podaj (godzinę|czas)|godzina|jaki mamy czas|ile mamy godzinę|godzinę|sprawdź godzinę|co na zegarku|która na zegarze) => ASK time_now
+solo (jaki [jest] (dziś|dzisiaj) dzień|jaki (dziś|dzisiaj) jest dzień|jaki [jest|mamy] dzień [tygodnia]|jaka [jest] data|jaka jest (dziś|dzisiaj) data|jaką mamy datę|który [jest] (dziś|dzisiaj)|którego (dziś|dzisiaj) mamy|podaj datę|co dziś za dzień|dzisiejsza data) => ASK date_today
+
 # ---- Features the app does not drive: said so, nothing is sent to the car ------------------
 
 rule color_word: czerwony|czerwono|niebieski|niebiesko|zielony|zielono|biały|biało|żółty|żółto|fioletowy|fioletowo|różowy|różowo|pomarańczowy|pomarańczowo
@@ -1002,6 +1025,15 @@ solo (<light_on>|<off>) (światła mijania|światła mijające|mijania|mijające
 solo (<light_on>|<off>) (światła przeciwmgielne|światła przeciwmgłowe|przeciwmgielne|przeciwmgłowe) => UNSUPPORTED fog_light
 solo (zmień|zmienić) kolor <color_target> => UNSUPPORTED ambient_color
 solo (<set>|zmień|zmienić) kolor <color_target> na <color_word> => UNSUPPORTED ambient_color
+solo (zadzwoń|zadzwonić|dzwoń|zatelefonuj|wykonaj połączenie|chcę zadzwonić|zadzwoń do (domu|mamy|taty|żony|męża|pracy|kogoś|szefa)|odbierz telefon|odbierz połączenie|odrzuć połączenie|oddzwoń|rozłącz się) => UNSUPPORTED phone_call
+solo ((wyślij|napisz|przeczytaj|odczytaj|podyktuj) (wiadomość|wiadomości|sms|sms a|smsa|esemesa)|odpisz na (wiadomość|smsa)|wyślij (wiadomość|smsa) do (mamy|taty|żony|męża|szefa)|jakie mam wiadomości|czy mam (nowe wiadomości|wiadomości)) => UNSUPPORTED sms
+solo (jaka [będzie|jest] pogoda [jutro|dziś|dzisiaj]|jaka (dziś|dzisiaj|jutro) [będzie|jest] pogoda|pogoda [na jutro|na dziś]|prognoza [pogody]|podaj (pogodę|prognozę pogody)|jaka jest prognoza [pogody]|czy będzie (padać|deszcz|śnieg|burza)|czy (dziś|dzisiaj|jutro) będzie (padać|deszcz|śnieg|burza)|co z pogodą) => UNSUPPORTED weather
+solo ((<on>|<off>) (wifi|wi fi|sieć wifi)|(połącz|połącz się) z (wifi|wi fi|siecią wifi)|(rozłącz|odłącz) wifi|ustawienia wifi) => UNSUPPORTED wifi
+solo ((<on>|<off>) (bluetooth|blutut|blutuf)|(połącz|połącz się|sparuj) (przez bluetooth|z bluetooth)|(połącz|sparuj|podłącz|rozłącz) telefon|(rozłącz|odłącz) bluetooth|ustawienia bluetooth) => UNSUPPORTED bluetooth
+solo ((rozjaśnij|przyciemnij|przygaś|ściemnij) (ekran|wyświetlacz)|(zwiększ|zmniejsz|ustaw|zmień) jasność (ekranu|wyświetlacza)|(jaśniej|ciemniej) ekran|ekran (jaśniej|ciemniej)|(jaśniejszy|ciemniejszy) ekran|ekran (za jasny|za ciemny)|ekran jest (za jasny|za ciemny)|jasność ekranu) => UNSUPPORTED screen_brightness
+solo ((złóż|składaj|złożyć|rozłóż|rozkładaj|rozłożyć|otwórz|zamknij|schowaj|ustaw|wyreguluj) lusterka|(złóż|rozłóż|ustaw|wyreguluj) (lusterko|lewe lusterko|prawe lusterko)|lusterka (złóż|rozłóż)) => UNSUPPORTED mirror_fold
+solo (zatrąb|zatrąbić|trąb|trąbnij|użyj klaksonu|(<on>|naciśnij|wciśnij) klakson|klakson|zatrąb na (niego|nią|nich)) => UNSUPPORTED horn
+solo ((<on>|<off>) (wycieraczki|wycieraczkę|tylną wycieraczkę|spryskiwacz|spryskiwacze)|wycieraczki|(przyspiesz|zwolnij) wycieraczki|wycieraczki (szybciej|wolniej)|wycieraczki na (automat|auto)|(przetrzyj|umyj|spryskaj|wytrzyj) (szybę|szyby)) => UNSUPPORTED wipers
 
 # ---- Help ----------------------------------------------------------------------------------
 

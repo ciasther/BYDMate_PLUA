@@ -132,4 +132,22 @@ class AlicePollingSafetyTest {
         coVerify(exactly = 1) { vehicleApi.dispatch("前备箱打开") }
         assertEquals(setOf("e"), takeAckIds())
     }
+
+    @Test
+    fun `poll opens the rear trunk only on a fresh zero speed and acks it either way`() = runTest {
+        manager.latestData = diParsData(speed = 0)
+        for (speed in listOf(null, 1)) {
+            freshSpeed = speed
+            enqueueCommands("t" to "开后备箱")
+            manager.poll()
+            assertEquals(setOf("t"), takeAckIds())
+        }
+        coVerify(exactly = 0) { vehicleApi.dispatch(any()) }
+
+        freshSpeed = 0
+        enqueueCommands("t" to "开后备箱")
+        manager.poll()
+        coVerify(exactly = 1) { vehicleApi.dispatch("开后备箱") }
+        assertEquals(setOf("t"), takeAckIds())
+    }
 }

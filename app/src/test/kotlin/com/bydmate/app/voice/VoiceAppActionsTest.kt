@@ -91,4 +91,56 @@ class VoiceAppActionsTest {
         val plan = install().install(q, VoiceLanguage.PL).run()
         assertEquals(q, JSONObject(plan.action.payload!!).getString("query"))
     }
+
+    // --- the car's own apps ---
+
+    /** Every spoken name by the package it opens. */
+    private val stock = mapOf(
+        "com.byd.avc" to listOf("kamera", "kamera cofania", "kamera 360", "kamery", "камера", "камера заднього виду", "камера 360", "камери"),
+        "com.byd.cdr" to listOf("rejestrator", "wideorejestrator", "реєстратор", "відеореєстратор"),
+        "com.byd.carsettings" to listOf(
+            "ustawienia auta", "ustawienia samochodu", "налаштування авто", "налаштування машини", "налаштування автомобіля",
+        ),
+        "com.byd.filemanager" to listOf("pliki", "menedżer plików", "файли", "файловий менеджер"),
+        "com.android.chrome" to listOf("przeglądarka", "браузер"),
+        "com.byd.bluetoothcall" to listOf("telefon", "połączenia", "телефон", "дзвінки"),
+        "com.byd.mediacenter" to listOf("odtwarzacz", "плеєр"),
+        "com.byd.drivemode" to listOf("tryby jazdy", "режими їзди"),
+    )
+
+    @Test fun `every name of a car app opens its package, and only when the car has it`() {
+        for (name in stock.values.flatten()) {
+            val plan = install().launch(name)
+            assertEquals(name, name, (plan as? VoiceOnlineActions.Plan.NotFound)?.name)
+        }
+        val actions = install(*stock.keys.map { "App of ${it.substringAfterLast('.')}" to it }.toTypedArray())
+        for ((pkg, names) in stock) for (name in names) {
+            val action = actions.launch(name).run().action
+            assertEquals(name, "app_launch" to pkg, action.kind to JSONObject(action.payload!!).getString("packageName"))
+        }
+    }
+
+    @Test fun `a part of the car is never closed, by its name or its label, another app is`() {
+        val actions = install(*stock.keys.map { "App of ${it.substringAfterLast('.')}" to it }.toTypedArray(), "Climate" to "com.byd.airconditioning")
+        for ((pkg, names) in stock) for (name in names + "App of ${pkg.substringAfterLast('.')}") {
+            val plan = actions.close(name)
+            if (pkg.startsWith("com.byd.")) assertTrue("$name $plan", plan is VoiceOnlineActions.Plan.CarPart)
+            else assertEquals(name, "app_close", plan.run().action.kind)
+        }
+        assertTrue("found by its label alone", actions.close("climate") is VoiceOnlineActions.Plan.CarPart)
+    }
+
+    @Test fun `an app of the system is never closed, the browser, the store and other apps are`() {
+        val system = mapOf("dialer" to "com.android.dialer", "settings" to "com.android.settings", "screen" to "com.android.systemui")
+        val others = mapOf(
+            "chrome" to "com.android.chrome", "play store" to "com.android.vending",
+            "waze" to "com.waze", "android auto" to "com.androidauto.player", "fan club" to "com.bydfan.app",
+        )
+        val actions = install(*(system + others).toList().toTypedArray())
+        for ((name, pkg) in system) {
+            assertTrue(name, actions.close(name) is VoiceOnlineActions.Plan.CarPart)
+            assertEquals("opening is allowed", "app_launch=$pkg", actions.launch(name).run().label)
+        }
+        for ((name, pkg) in others) assertEquals(name, "app_close=$pkg", (actions.close(name) as? VoiceOnlineActions.Plan.Run)?.label)
+    }
 }

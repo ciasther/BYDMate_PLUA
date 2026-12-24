@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dispatch_speak_no_data">Not said: no fresh reading from the car</string>
+    <string name="automation_speak_placeholders_hint">Tap to add a value from the car (in Polish or Ukrainian):</string>
+</resources>

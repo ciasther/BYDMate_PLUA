@@ -8,8 +8,9 @@ import com.bydmate.app.MainActivity
 object ExternalRoute {
     const val EXTRA_ROUTE = "com.bydmate.app.extra.ROUTE"
     const val VOICE_HELP = "voice_help"
+    const val ASSISTANT_SETUP = "assistant_setup"
 
-    private val ALLOWED = setOf(VOICE_HELP)
+    private val ALLOWED = setOf(VOICE_HELP, ASSISTANT_SETUP)
 
     fun intent(context: Context, route: String): Intent =
         Intent(context, MainActivity::class.java)

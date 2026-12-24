@@ -96,8 +96,8 @@ internal fun starterTemplates(lang: String): List<RuleEntity> {
                     tName(lang, "主驾座椅加热2档", "Driver Heat 2", "Подогрев водителя 2",
                         "Podgrzewanie kierowcy 2", "Підігрів водія 2")),
                 ActionDef("后视镜加热",
-                    tName(lang, "后视镜加热开", "Mirror Heat On", "Подогрев зеркал вкл",
-                        "Ogrzewanie lusterek wł.", "Підігрів дзеркал увімк."))
+                    tName(lang, "后窗除霜开", "Rear Defrost On", "Обогрев заднего стекла вкл",
+                        "Odmrażanie tylnej szyby wł.", "Обігрів заднього скла увімк."))
             )),
             cooldownSeconds = 600
         ),
@@ -168,7 +168,8 @@ internal fun starterTemplates(lang: String): List<RuleEntity> {
             )),
             cooldownSeconds = 600
         ),
-    ) + comfortTemplates(lang) + alertTemplates(lang) + telegramReportTemplates(lang) + powerOffWiperTemplate(lang)
+    ) + comfortTemplates(lang) + alertTemplates(lang) + telegramReportTemplates(lang) + powerOffWiperTemplate(lang) +
+        spokenAlertTemplates(lang)
 }
 
 /**

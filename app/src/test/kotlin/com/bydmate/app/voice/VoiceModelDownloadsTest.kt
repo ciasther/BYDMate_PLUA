@@ -9,30 +9,41 @@ import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("LargeClass") // one holder, many download, delete and migration sequences
 class VoiceModelDownloadsTest {
 
+    @Suppress("LongParameterList") // every collaborator a test may replace
     private fun TestScope.buildHolder(
         tts: TtsModelManager = mockk(relaxed = true),
         gigaAm: GigaAmModelManager = mockk(relaxed = true),
         ruStressMarker: RuStressMarker = mockk(relaxed = true),
         continuousAsr: ContinuousAsr = mockk(relaxed = true),
         asrManager: (AsrModelSpec) -> GigaAmModelManager = { gigaAm },
+        unmetered: () -> Boolean = { false },
     ): VoiceModelDownloads = VoiceModelDownloads(
         tts = tts,
         gigaAm = gigaAm,
@@ -40,6 +51,7 @@ class VoiceModelDownloadsTest {
         continuousAsr = continuousAsr,
         scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
         asrManager = asrManager,
+        unmetered = unmetered,
     )
 
     private fun TestScope.buildV4Holder(
@@ -801,7 +813,7 @@ class VoiceModelDownloadsTest {
     // --- Russian ASR migration (v3 -> v4) ---
 
     @Test
-    fun `migrateRussianAsr downloads v4 once while v3 stays ready, and keeps v3 on v4 download success`() = runTest {
+    fun `updateLocalAsr downloads v4 once while v3 stays ready, and keeps v3 on v4 download success`() = runTest {
         val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
         val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
         val v3ModelReady = true
@@ -837,8 +849,8 @@ class VoiceModelDownloadsTest {
         advanceUntilIdle()
         assertTrue(AsrModelSpec.GIGAAM_V3_RU.id in holder.state.value.asrReady)
 
-        holder.migrateRussianAsr()
-        holder.migrateRussianAsr() // second call while in flight starts nothing
+        holder.updateLocalAsr()
+        holder.updateLocalAsr() // second call while in flight starts nothing
         advanceUntilIdle()
 
         coVerify(exactly = 1) { v4Manager.download(any()) }
@@ -859,7 +871,7 @@ class VoiceModelDownloadsTest {
     }
 
     @Test
-    fun `migrateRussianAsr keeps v3 ready without v3 failure when v4 download fails`() = runTest {
+    fun `updateLocalAsr keeps v3 ready without v3 failure when v4 download fails`() = runTest {
         val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
         val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
         every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
@@ -885,7 +897,7 @@ class VoiceModelDownloadsTest {
         )
         advanceUntilIdle()
 
-        holder.migrateRussianAsr()
+        holder.updateLocalAsr()
         advanceUntilIdle()
 
         coVerify(exactly = 0) { v3Manager.delete() }
@@ -895,7 +907,7 @@ class VoiceModelDownloadsTest {
     }
 
     @Test
-    fun `migrateRussianAsr does nothing when neither v3 nor v4 is ready`() = runTest {
+    fun `updateLocalAsr does nothing when neither v3 nor v4 is ready`() = runTest {
         val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
         val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
         every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
@@ -919,7 +931,7 @@ class VoiceModelDownloadsTest {
         )
         advanceUntilIdle()
 
-        holder.migrateRussianAsr()
+        holder.updateLocalAsr()
         advanceUntilIdle()
 
         coVerify(exactly = 0) { v4Manager.download(any()) }
@@ -928,7 +940,7 @@ class VoiceModelDownloadsTest {
     }
 
     @Test
-    fun `migrateRussianAsr keeps v3 when v4 is ready but has not loaded ok yet`() = runTest {
+    fun `updateLocalAsr keeps v3 when v4 is ready but has not loaded ok yet`() = runTest {
         val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
         val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
         every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
@@ -954,7 +966,7 @@ class VoiceModelDownloadsTest {
         )
         advanceUntilIdle()
 
-        holder.migrateRussianAsr()
+        holder.updateLocalAsr()
         advanceUntilIdle()
 
         coVerify(exactly = 0) { v4Manager.download(any()) }
@@ -965,7 +977,7 @@ class VoiceModelDownloadsTest {
     }
 
     @Test
-    fun `migrateRussianAsr deletes leftover v3 without downloading when v4 is ready and loaded ok`() = runTest {
+    fun `updateLocalAsr deletes leftover v3 without downloading when v4 is ready and loaded ok`() = runTest {
         val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
         val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
         var v3OnDisk = true
@@ -994,7 +1006,7 @@ class VoiceModelDownloadsTest {
         )
         advanceUntilIdle()
 
-        holder.migrateRussianAsr()
+        holder.updateLocalAsr()
         advanceUntilIdle()
 
         coVerify(exactly = 0) { v4Manager.download(any()) }
@@ -1007,7 +1019,7 @@ class VoiceModelDownloadsTest {
     }
 
     @Test
-    fun `migrateRussianAsr deletes partial v3 when v4 is ready and loaded ok`() = runTest {
+    fun `updateLocalAsr deletes partial v3 when v4 is ready and loaded ok`() = runTest {
         val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
         val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
         var v3OnDisk = true
@@ -1035,7 +1047,7 @@ class VoiceModelDownloadsTest {
         )
         advanceUntilIdle()
 
-        holder.migrateRussianAsr()
+        holder.updateLocalAsr()
         advanceUntilIdle()
 
         coVerify(exactly = 0) { v4Manager.download(any()) }
@@ -1047,7 +1059,7 @@ class VoiceModelDownloadsTest {
     }
 
     @Test
-    fun `migrateRussianAsr does not call delete when v4 loaded ok and v3 has no files on disk`() = runTest {
+    fun `updateLocalAsr does not call delete when v4 loaded ok and v3 has no files on disk`() = runTest {
         val v3Manager = mockk<GigaAmModelManager>(relaxed = true)
         val v4Manager = mockk<GigaAmModelManager>(relaxed = true)
         every { v3Manager.spec } returns AsrModelSpec.GIGAAM_V3_RU
@@ -1073,10 +1085,186 @@ class VoiceModelDownloadsTest {
         )
         advanceUntilIdle()
 
-        holder.migrateRussianAsr()
+        holder.updateLocalAsr()
         advanceUntilIdle()
 
         coVerify(exactly = 0) { v4Manager.download(any()) }
         coVerify(exactly = 0) { v3Manager.delete() }
+    }
+
+    // --- PL/UA model: the installed old one is replaced in the background ---
+
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val oldPlUk = AsrModelSpec.PARAKEET_V3_PL_UK
+    private val newPlUk = AsrModelSpec.PARAKEET_V3_FP_PL_UK
+
+    private fun parakeet(spec: AsrModelSpec, ready: () -> Boolean): GigaAmModelManager = mockk(relaxed = true) {
+        every { this@mockk.spec } returns spec
+        every { isReady() } answers { ready() }
+    }
+
+    private fun TestScope.plUkHolder(
+        old: GigaAmModelManager,
+        new: GigaAmModelManager,
+        unmetered: () -> Boolean,
+    ): VoiceModelDownloads {
+        val other = mockk<GigaAmModelManager>(relaxed = true)
+        return buildHolder(
+            gigaAm = other,
+            asrManager = { if (it == oldPlUk) old else if (it == newPlUk) new else other },
+            unmetered = unmetered,
+        )
+    }
+
+    @Test
+    fun `updateLocalAsr fetches the new PL and UK model once while the old one stays ready`() = runTest {
+        var published = false
+        val gate = CompletableDeferred<Unit>()
+        val old = parakeet(oldPlUk) { !published }
+        val new = parakeet(newPlUk) { published }
+        coEvery { new.download(any()) } coAnswers {
+            gate.await()
+            published = true
+            Result.success(Unit)
+        }
+        val holder = plUkHolder(old, new) { true }
+        advanceUntilIdle()
+
+        holder.updateLocalAsr()
+        holder.updateLocalAsr()
+        advanceUntilIdle()
+        holder.updateLocalAsr()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { new.download(any()) }
+        assertEquals(setOf(oldPlUk.id), holder.state.value.asrReady)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(setOf(newPlUk.id), holder.state.value.asrReady)
+        coVerify(exactly = 0) { old.download(any()) }
+        holder.updateLocalAsr()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { new.download(any()) }
+    }
+
+    @Test
+    fun `updateLocalAsr leaves the PL and UK model alone on a metered network, without the old one or with the new one`() = runTest {
+        data class Case(val name: String, val oldReady: Boolean, val newReady: Boolean, val unmetered: Boolean)
+        val cases = listOf(
+            Case("metered", oldReady = true, newReady = false, unmetered = false),
+            Case("nothing installed", oldReady = false, newReady = false, unmetered = true),
+            Case("already new", oldReady = false, newReady = true, unmetered = true),
+            Case("both", oldReady = true, newReady = true, unmetered = true),
+        )
+        for (case in cases) {
+            val old = parakeet(oldPlUk) { case.oldReady }
+            val new = parakeet(newPlUk) { case.newReady }
+            val holder = plUkHolder(old, new) { case.unmetered }
+
+            holder.updateLocalAsr()
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { new.download(any()) }
+            coVerify(exactly = 0) { old.download(any()) }
+            coVerify(exactly = 0) { old.delete() }
+            assertTrue(case.name, holder.state.value.asrProgress.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a failed background update is not shown and the next session tries again`() = runTest {
+        val old = parakeet(oldPlUk) { true }
+        val new = parakeet(newPlUk) { false }
+        coEvery { new.download(any()) } returns Result.failure(RuntimeException("offline"))
+        val holder = plUkHolder(old, new) { true }
+        advanceUntilIdle()
+
+        repeat(2) {
+            holder.updateLocalAsr()
+            advanceUntilIdle()
+        }
+
+        coVerify(exactly = 2) { new.download(any()) }
+        assertTrue(holder.state.value.asrFailure.isEmpty())
+        assertTrue(holder.state.value.asrProgress.isEmpty())
+        assertEquals(setOf(oldPlUk.id), holder.state.value.asrReady)
+    }
+
+    @Test
+    fun `a failed download the driver asked for is shown`() = runTest {
+        val new = parakeet(newPlUk) { false }
+        val error = RuntimeException("offline")
+        coEvery { new.download(any()) } returns Result.failure(error)
+        val holder = plUkHolder(parakeet(oldPlUk) { true }, new) { false }
+
+        holder.downloadAsr(newPlUk)
+        advanceUntilIdle()
+
+        assertSame(error, holder.state.value.asrFailure[newPlUk.id])
+    }
+
+    @Test
+    fun `leaving the unmetered network stops the update and the next session goes on from the same byte`() = runBlocking {
+        val server = ModelFileServer().apply { gate = CountDownLatch(1) }
+        val filesDir = tmp.newFolder("update")
+        val oldDir = File(filesDir, "asr/${oldPlUk.dirName}").apply { mkdirs() }
+        server.files.keys.forEach { File(oldDir, it).writeText("old") }
+        File(filesDir, "asr/silero_vad.onnx").writeText("vad")
+        val context = mockk<android.content.Context> {
+            every { this@mockk.filesDir } returns filesDir
+            every { cacheDir } returns filesDir
+        }
+        val models = AsrModels { spec ->
+            GigaAmModelManager(
+                context, server.http, usableSpace = { Long.MAX_VALUE },
+                spec = if (spec == newPlUk) server.spec else spec, retryDelayMs = 1,
+            )
+        }
+        val part = File(filesDir, "asr/.staging-${newPlUk.dirName}/encoder.int8.onnx")
+        // Home wifi until a third of the first file is there, then the phone's hotspot.
+        var hotspot = true
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val holder = VoiceModelDownloads(
+            tts = mockk(relaxed = true),
+            gigaAm = models.vadManager(),
+            ruStressMarker = mockk(relaxed = true),
+            continuousAsr = mockk(relaxed = true),
+            scope = scope,
+            asrManager = models::manager,
+            unmetered = { !hotspot || part.length() < 130_000 },
+        )
+        try {
+            withTimeout(10_000) {
+                holder.state.first { oldPlUk.id in it.asrReady }
+                holder.updateLocalAsr()
+                holder.state.first { newPlUk.id in it.asrProgress }
+                // Only now: a download that starts and stops at once would never be seen in progress.
+                server.gate.countDown()
+                val stopped = holder.state.first { newPlUk.id !in it.asrProgress }
+
+                assertTrue("${stopped.asrFailure}", stopped.asrFailure.isEmpty())
+                assertEquals(oldPlUk, models.runnableSpec(VoiceLanguage.PL))
+                val kept = part.length()
+                assertTrue("kept $kept", kept in 130_000 until 400_000)
+
+                hotspot = false
+                server.requests.clear()
+                // The first run may still be winding down, and a call during that starts nothing.
+                while (newPlUk.id !in holder.state.value.asrReady) {
+                    holder.updateLocalAsr()
+                    kotlinx.coroutines.delay(5)
+                }
+                assertEquals("encoder.int8.onnx" to "bytes=$kept-", server.requests.first())
+                assertEquals(4, server.requests.size)
+                assertEquals(newPlUk, models.runnableSpec(VoiceLanguage.PL))
+                assertFalse(oldDir.exists())
+            }
+        } finally {
+            server.gate.countDown()
+            scope.cancel()
+        }
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -22,6 +23,7 @@ import com.bydmate.app.R
 import com.bydmate.app.data.autoservice.AdbVerdict
 import com.bydmate.app.ui.theme.AccentBlue
 import com.bydmate.app.ui.theme.CardBorder
+import com.bydmate.app.ui.theme.NavyDark
 import com.bydmate.app.ui.theme.SocRed
 import com.bydmate.app.ui.theme.SocYellow
 import com.bydmate.app.ui.theme.TextPrimary
@@ -104,7 +106,7 @@ internal fun AdbVerdictDialog(
         dismissOnCardTap = false,
     ) {
         Text(stringResource(titleRes), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(stringResource(bodyRes), color = TextSecondary, fontSize = 13.sp)
+        Text(stringResource(bodyRes), color = TextSecondary, fontSize = 16.sp)
         if (verdict == AdbVerdict.NOT_ENABLED) {
             AdbEnableSteps()
         }
@@ -114,18 +116,20 @@ internal fun AdbVerdictDialog(
         ) {
             OutlinedButton(
                 onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 56.dp),
                 shape = RoundedCornerShape(8.dp),
                 border = BorderStroke(1.dp, CardBorder),
             ) {
-                Text(stringResource(R.string.adb_dialog_close), color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.adb_dialog_close), color = TextSecondary, fontSize = 16.sp)
             }
             primary?.let { (labelRes, action) ->
                 Button(
                     onClick = { action(); onDismiss() },
+                    modifier = Modifier.heightIn(min = 56.dp),
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                 ) {
-                    Text(stringResource(labelRes), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(labelRes), color = NavyDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -136,6 +140,6 @@ internal fun AdbVerdictDialog(
 @Composable
 internal fun AdbEnableSteps() {
     listOf(R.string.adb_enable_step_1, R.string.adb_enable_step_2).forEach {
-        Text(stringResource(it), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(stringResource(it), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
     }
 }

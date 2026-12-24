@@ -293,7 +293,7 @@ private fun ChargeActionSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "${charge.type ?: "—"} • ${charge.kwhCharged?.let { "%.1f".format(it) } ?: "—"} кВт·ч",
+                    "${charge.type ?: "—"} • ${charge.kwhCharged?.let { "%.1f".format(it) } ?: "—"} ${stringResource(R.string.dashboard_unit_kwh)}",
                     color = TextSecondary, fontSize = 12.sp
                 )
                 Row(
@@ -835,7 +835,7 @@ private fun ChargesChip(label: String, selected: Boolean, onClick: () -> Unit) {
         shape = RoundedCornerShape(8.dp),
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = AccentGreen,
-            selectedLabelColor = Color.White,
+            selectedLabelColor = NavyDark,
             containerColor = CardSurface,
             labelColor = TextSecondary
         ),

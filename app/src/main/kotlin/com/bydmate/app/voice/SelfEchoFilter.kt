@@ -26,6 +26,12 @@ class SelfEchoFilter(private val now: () -> Long = System::currentTimeMillis) {
         private const val SHORT_ECHO_WINDOW_MS = 1_500L
         private const val CONTAINMENT_THRESHOLD = 0.75
         private const val MAX_PLAYBACK_ENDS = 4
+        internal const val TAIL_START_MS = 700L
+
+        /** The same for words that answer the open question. */
+        internal const val ANSWER_TAIL_START_MS = 450L
+        private const val TAIL_WORDS = 4
+        private const val MAX_TAIL_HEARD = 3
     }
 
     private data class SpokenPhrase(
@@ -105,6 +111,23 @@ class SelfEchoFilter(private val now: () -> Long = System::currentTimeMillis) {
         }
 
         return false
+    }
+
+    /**
+     * The stricter test for PL/UK, where a driver may well repeat the assistant's words: an echo starts right
+     * after the assistant fell silent. The microphone was shut until then, so only the last words of a sentence
+     * can be heard: anything longer, or from the middle of it (an example to repeat), is the driver.
+     * [startAgeMs]: how long ago the speech started; its end does not matter;
+     * [windowMs]: how long after the end of playback speech may start and still be an echo.
+     */
+    fun isTail(transcript: String, startAgeMs: Long, windowMs: Long = TAIL_START_MS): Boolean {
+        val words = normalize(transcript)
+        val atMs = now() - startAgeMs
+        if (words.size !in 1..MAX_TAIL_HEARD || playbackEnds.none { (atMs - it) in 0L..windowMs }) return false
+        return phraseBuffer.any {
+            (atMs - it.spokenAtMs) in 0L..PHRASE_TTL_MS &&
+                calculateContainment(words, it.normalizedWords.takeLast(TAIL_WORDS)) >= CONTAINMENT_THRESHOLD
+        }
     }
 
     /**

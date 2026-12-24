@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="asr_better_model_title">Доступно более точное распознавание</string>
+    <string name="asr_better_model_desc">Ассистент работает всё время. Новая модель пропускает меньше слов.</string>
+</resources>

@@ -53,7 +53,7 @@ class VoiceAutomationActionsFirmwareDuckTest {
         capture: AudioCapture,
         tts: TtsEngine = mockk(relaxed = true) {
             every { speaking } returns MutableStateFlow(false)
-            every { speak(any()) } returns true
+            every { speak(any(), any()) } returns true
         },
     ): VoiceAutomationActions {
         val gate = mockk<VoiceGate>()
@@ -75,6 +75,7 @@ class VoiceAutomationActionsFirmwareDuckTest {
         ).also {
             it.isOrbShowing = { false }
             it.canShowOrb = { false }
+            it.voiceLanguage = { VoiceLanguage.RU }
         }
     }
 
@@ -94,7 +95,7 @@ class VoiceAutomationActionsFirmwareDuckTest {
         val capture = capture()
         val tts = mockk<TtsEngine>(relaxed = true) {
             every { speaking } returns MutableStateFlow(false)
-            every { speak(any()) } returns false
+            every { speak(any(), any()) } returns false
         }
         val r = makeActions(duck(applied), capture, tts).speak("тест")
         advanceUntilIdle()
@@ -108,7 +109,7 @@ class VoiceAutomationActionsFirmwareDuckTest {
         val capture = capture()
         val tts = mockk<TtsEngine>(relaxed = true) {
             every { speaking } returns MutableStateFlow(true)
-            every { speak(any()) } returns true
+            every { speak(any(), any()) } returns true
         }
         val actions = makeActions(duck(applied), capture, tts)
         val job = launch { actions.speak("тест") }
@@ -161,7 +162,7 @@ class VoiceAutomationActionsFirmwareDuckTest {
         val d = duck { gate.await() }
         val tts = mockk<TtsEngine>(relaxed = true) {
             every { speaking } returns MutableStateFlow(true)
-            every { speak(any()) } returns true
+            every { speak(any(), any()) } returns true
         }
         val session = async { d.activate({ 20 }, { }) }
         testScheduler.runCurrent()

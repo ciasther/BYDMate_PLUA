@@ -1,5 +1,7 @@
 package com.bydmate.app.voice
 
+import java.util.WeakHashMap
+
 /** What an utterance the dictionary does not know exactly is taken for ([near]). */
 internal sealed interface Near {
     /** A safe near miss: run [result] without asking. */
@@ -51,10 +53,30 @@ private class Nearest {
     }
 }
 
+/** One bit per letter of [text]: an edit takes away at most one of them and adds at most one. */
+private fun letterMask(text: String): Long = text.fold(0L) { bits, c -> if (c == ' ') bits else bits or (1L shl (c.code and 63)) }
+
+/** The dictionary phrases by their number of letters with [letterMask] of each: most are ruled out without comparing. */
+private class KeyIndex(dict: VoiceDictionary) {
+    class Keys(val entries: List<Map.Entry<String, List<DictPhrase>>>) {
+        val letters = LongArray(entries.size) { letterMask(entries[it].key) }
+    }
+
+    val byLength: List<Keys?> = dict.byKey.entries.groupBy { e -> e.key.count { it != ' ' } }
+        .let { groups -> List((groups.keys.maxOrNull() ?: 0) + 1) { n -> groups[n]?.let(::Keys) } }
+
+    companion object {
+        private val built = WeakHashMap<VoiceDictionary, KeyIndex>()
+
+        fun of(dict: VoiceDictionary): KeyIndex = synchronized(built) { built.getOrPut(dict) { KeyIndex(dict) } }
+    }
+}
+
 private class NearSearch(private val dict: VoiceDictionary, words: List<String>, private val pack: VoiceLangPack) {
     private val numbers = words.mapNotNull { VoiceNormalizer.number(it) }
     private val query = words.joinToString(" ") { if (VoiceNormalizer.number(it) != null) VoiceDictionary.NUM else it }
     private val letters = query.count { it != ' ' }
+    private val mask = letterMask(query)
     private val spokenProtected = protectedIn(query)
     private val runBudget = FuzzyWords.phraseBudget(letters)
     private val askBand = if (letters < MIN_ASK_CHARS) 0 else (letters * ASK_PERCENT / 100).coerceIn(ASK_MIN_EDITS, ASK_MAX_EDITS)
@@ -65,11 +87,25 @@ private class NearSearch(private val dict: VoiceDictionary, words: List<String>,
     private var safest = Int.MAX_VALUE
 
     fun decide(): Near {
-        for ((key, phrases) in dict.byKey) {
+        val index = KeyIndex.of(dict)
+        // The nearest lengths first: a close phrase narrows [bound] for the rest.
+        for (gap in 0..bound) {
+            if (gap > bound) break
+            scan(index, letters - gap)
+            if (gap > 0) scan(index, letters + gap)
+        }
+        return runResult()?.let { Near.Run(it) } ?: ask() ?: Near.None
+    }
+
+    private fun scan(index: KeyIndex, length: Int) {
+        val keys = index.byLength.getOrNull(length) ?: return
+        for (i in keys.entries.indices) {
+            val other = keys.letters[i]
+            if ((mask and other.inv()).countOneBits() > bound || (other and mask.inv()).countOneBits() > bound) continue
+            val (key, phrases) = keys.entries[i]
             val d = rows.distanceTo(key, bound)
             if (d <= bound) visit(key, phrases, d)
         }
-        return runResult()?.let { Near.Run(it) } ?: ask() ?: Near.None
     }
 
     private fun visit(key: String, phrases: List<DictPhrase>, d: Int) {

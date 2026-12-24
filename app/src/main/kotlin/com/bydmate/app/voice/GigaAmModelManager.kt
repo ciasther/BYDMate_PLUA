@@ -21,9 +21,9 @@ import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
-/** Downloads and unpacks a GigaAM ASR model described by [spec] (sherpa-onnx nemo-ctc archive:
- *  model.int8.onnx + tokens.txt under one top-level dir) plus the shared standalone silero VAD
- *  .onnx file, into filesDir/asr/. Same staging + atomic-rename shape as TtsModelManager. */
+/** Downloads the ASR model described by [spec] (a sherpa-onnx archive with the files under one
+ *  top-level dir, or single files) plus the shared standalone silero VAD .onnx file, into
+ *  filesDir/asr/. Same staging + atomic-rename shape as TtsModelManager. */
 class GigaAmModelManager(
     private val context: Context,
     private val http: OkHttpClient,
@@ -31,6 +31,8 @@ class GigaAmModelManager(
      *  on every DiLink head unit. Injectable so unit tests never depend on the host disk. */
     private val usableSpace: () -> Long = { context.filesDir.usableSpace },
     val spec: AsrModelSpec = AsrModelSpec.GIGAAM_V3_RU,
+    /** Wait before a broken file download goes on; shortened in tests. */
+    private val retryDelayMs: Long = 3_000L,
 ) {
     /** Which stage of [download] a reported percentage belongs to. The unpack of a ~153 MiB
      *  bzip2 archive takes minutes on a DiLink 3 and pulls nothing over the network, so the
@@ -46,18 +48,23 @@ class GigaAmModelManager(
     ) : IOException("needs $requiredBytes free bytes, only $availableBytes available")
 
     private val isV3: Boolean get() = spec.dirName == AsrModelSpec.GIGAAM_V3_RU.dirName
-    private val isTransducer: Boolean get() = spec.kind == AsrModelKind.TRANSDUCER
 
     private fun baseDir() = File(context.filesDir, "asr/${spec.dirName}")
 
     private fun stagingDir() = File(context.filesDir, "asr/.staging-${spec.dirName}")
 
-    /** Dirs of replaced models (GigaAM v2 for v3, the old base model for Parakeet), incl. staging dirs orphaned by a killed unpack. */
-    private fun legacyDirs(): List<File> = when {
+    /** Dir names of replaced models: GigaAM v2 for v3, the earlier PL/UA models for the current one. */
+    private fun legacyNames(): List<String> = when {
         isV3 -> listOf("gigaam-v2-ru")
-        isTransducer -> listOf("whisper-base-pl", "whisper-base-uk")
+        spec.dirName == AsrModelSpec.PARAKEET_V3_FP_PL_UK.dirName ->
+            listOf(AsrModelSpec.PARAKEET_V3_PL_UK.dirName, "whisper-base-pl", "whisper-base-uk")
         else -> emptyList()
-    }.flatMap { listOf(File(context.filesDir, "asr/$it"), File(context.filesDir, "asr/.staging-$it")) }
+    }
+
+    /** What replaced models leave behind, incl. staging dirs orphaned by a killed unpack. */
+    private fun legacyDirs(): List<File> = legacyNames().flatMap {
+        listOf("asr/$it", "asr/.staging-$it", "asr/.unverified_kept-$it").map { path -> File(context.filesDir, path) }
+    }
 
     private fun vadFile() = File(context.filesDir, "asr/silero_vad.onnx")
 
@@ -89,6 +96,9 @@ class GigaAmModelManager(
     fun joinerPath(): String = File(baseDir(), JOINER_FILE).absolutePath
 
     fun tokensPath(): String = File(baseDir(), TOKENS_FILE).absolutePath
+
+    /** Path of the word-piece vocabulary beside the model, null when it could not be put there. */
+    fun bpeVocabPath(): String? = installBpeVocab(baseDir())
 
     val kind: AsrModelKind get() = spec.kind
 
@@ -289,23 +299,19 @@ class GigaAmModelManager(
     suspend fun download(onProgress: (Phase, Int) -> Unit): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val tmpVad = File(context.cacheDir, "silero_vad-${spec.dirName}.onnx.tmp")
-                tmpVad.delete()
                 // When the model dir is already complete and only the shared VAD is missing
                 // (e.g. after VAD-only recovery deleted a corrupt file), skip the archive and
                 // fetch only the VAD. When everything is already present, proceed with a full
                 // download so explicit repair/re-download still checks storage and keeps the
                 // existing model on failure.
                 if (isModelComplete(baseDir()) && !isVadReady()) {
-                    try {
-                        fetchAndPublishVad(tmpVad) { pct ->
-                            onProgress(Phase.VAD, UNPACK_END + (pct * (100 - UNPACK_END)) / 100)
-                        }
-                        onProgress(Phase.VAD, 100)
-                        ensureActive()
-                    } finally {
-                        tmpVad.delete()
-                    }
+                    finishWithVad(onProgress)
+                    return@runCatching
+                }
+                check(spec.url.isNotEmpty()) { "${spec.id} is no longer downloaded" }
+                if (spec.files.isNotEmpty()) {
+                    downloadLock.withLock { downloadFiles(onProgress) }
+                    finishWithVad(onProgress)
                     return@runCatching
                 }
                 val tmpArchive = File(context.cacheDir, "${spec.dirName}.tar.bz2")
@@ -330,25 +336,63 @@ class GigaAmModelManager(
                     ensureActive()
                     unpackAndPublish(tmpArchive, onProgress)
                     ensureActive()
-
-                    // Shared VAD: fetch only when missing; otherwise finish at 100%.
-                    if (!isVadReady()) {
-                        fetchAndPublishVad(tmpVad) { pct ->
-                            onProgress(Phase.VAD, UNPACK_END + (pct * (100 - UNPACK_END)) / 100)
-                        }
-                    }
-                    // Explicit 100: a chunked VAD response has no contentLength (or VAD was
-                    // already present), so the loop above would stop short without this tick.
-                    onProgress(Phase.VAD, 100)
-                    // Cancelled between commit and return: don't report success --
-                    // the serialized delete() removes the files, state must not flip.
-                    ensureActive()
+                    finishWithVad(onProgress)
                 } finally {
                     tmpArchive.delete()
-                    tmpVad.delete()
                 }
             }.onFailure { if (it is CancellationException) throw it }
         }
+
+    /** The last stage of [download]. Shared VAD: fetched only when missing. */
+    private suspend fun finishWithVad(onProgress: (Phase, Int) -> Unit) = downloadLock.withLock {
+        val tmpVad = File(context.cacheDir, "silero_vad-${spec.dirName}.onnx.tmp")
+        tmpVad.delete()
+        try {
+            if (!isVadReady()) {
+                fetchAndPublishVad(tmpVad) { pct ->
+                    onProgress(Phase.VAD, UNPACK_END + (pct * (100 - UNPACK_END)) / 100)
+                }
+            }
+            // Explicit 100: a chunked VAD response has no contentLength (or VAD was
+            // already present), so the loop above would stop short without this tick.
+            onProgress(Phase.VAD, 100)
+            // Cancelled between commit and return: don't report success --
+            // the serialized delete() removes the files, state must not flip.
+            coroutineContext.ensureActive()
+        } finally {
+            tmpVad.delete()
+        }
+    }
+
+    /** Two screens can ask for the same model: they must not write to the same partial file. */
+    private val downloadLock = Mutex()
+
+    /** A model of single files: the staging dir is kept on any failure, and the next run goes on from it. */
+    private suspend fun downloadFiles(onProgress: (Phase, Int) -> Unit) {
+        // Already there: repaired when damaged, or published by the run this one waited for.
+        if (isModelComplete(baseDir()) && spec.files.all { sha256(File(baseDir(), it.name)) == it.sha256 }) return
+        val staging = stagingDir()
+        diskMutex.withLock {
+            coroutineContext.ensureActive()
+            legacyNames().forEach {
+                File(context.filesDir, "asr/.staging-$it").deleteRecursively()
+                File(context.cacheDir, "$it.tar.bz2").delete()
+            }
+            staging.mkdirs()
+        }
+        val required = spec.requiredFreeBytes - spec.files.sumOf { File(staging, it.name).length().coerceAtMost(it.bytes) }
+        val free = usableSpace()
+        if (free < required) throw InsufficientStorageException(required, free)
+        ResumableDownload(http, retryDelayMs).fetchAll(spec.url, spec.files, staging) { pct ->
+            onProgress(Phase.DOWNLOAD, pct * UNPACK_END / 100)
+        }
+        diskMutex.withLock {
+            coroutineContext.ensureActive()
+            check(isModelComplete(staging)) { "incomplete model dir" }
+            writeManifest(modelManifest(staging), spec.files.associate { it.name to it.sha256 })
+            publishStaged(staging)
+        }
+    }
 
     /** Downloads only the shared silero VAD file (used by online languages with no local model). */
     suspend fun downloadVad(onProgress: (Int) -> Unit = {}): Result<Unit> =
@@ -380,7 +424,6 @@ class GigaAmModelManager(
             // here) or runs strictly after this whole commit section (and removes its result).
             coroutineContext.ensureActive()
             val staging = stagingDir()
-            val target = baseDir()
             staging.deleteRecursively()
             staging.mkdirs()
             try {
@@ -391,16 +434,21 @@ class GigaAmModelManager(
                 check(isModelComplete(staging)) { "unpack produced incomplete model dir" }
                 // Hashed before publishing, so the dir appears with its reference already inside.
                 writeModelManifest(staging)
-                // Atomic publish: the final dir only ever appears as a fully verified unpack.
-                target.deleteRecursively()
-                check(staging.renameTo(target)) { "failed to publish staged model" }
-                // Replaced-model migration: sweep old dirs with the same lock held.
-                legacyDirs().forEach { it.deleteRecursively() }
+                publishStaged(staging)
             } catch (t: Throwable) {
                 staging.deleteRecursively()
                 throw t
             }
         }
+    }
+
+    /** Atomic publish: the final dir only ever appears complete and verified. Call with [diskMutex] held. */
+    private fun publishStaged(staging: File) {
+        val target = baseDir()
+        target.deleteRecursively()
+        check(staging.renameTo(target)) { "failed to publish staged model" }
+        // Replaced-model migration: sweep old dirs with the same lock held.
+        legacyDirs().forEach { it.deleteRecursively() }
     }
 
     private suspend fun fetchAndPublishVad(tmpVad: File, onProgress: (Int) -> Unit) {
@@ -488,7 +536,6 @@ class GigaAmModelManager(
         budget: WriteBudget,
     ) {
         val relativeName = entry.name.substringAfter('/')
-        if (isTransducer && !entry.isDirectory && relativeName !in requiredModelFiles()) return
         val outFile = tarEntryFile(relativeName, target, canonicalTarget) ?: return
         if (entry.isDirectory) outFile.mkdirs() else copyEntry(tar, outFile, budget)
     }
@@ -607,7 +654,7 @@ class AsrModels(
     /** Manager owning the shared VAD file (always V3). */
     fun vadManager(): GigaAmModelManager = manager(AsrModelSpec.GIGAAM_V3_RU)
 
-    /** Spec to load and run for [language]: prefers v4 for Russian, falling back to a ready v3. */
+    /** Spec to load and run for [language], see [AsrModelSpec.runnableForLanguage]. */
     fun runnableSpec(language: VoiceLanguage): AsrModelSpec? =
         AsrModelSpec.runnableForLanguage(language) { manager(it).isReady() }
 }

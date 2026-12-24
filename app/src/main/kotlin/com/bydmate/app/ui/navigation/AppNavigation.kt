@@ -4,12 +4,14 @@ import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -18,7 +20,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -47,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
@@ -67,6 +69,7 @@ import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.service.UpdateChecker
 import com.bydmate.app.ui.charges.ChargesScreen
 import com.bydmate.app.ui.automation.AutomationScreen
+import com.bydmate.app.ui.components.dialogCardWidth
 import com.bydmate.app.ui.dashboard.DashboardScreen
 import com.bydmate.app.ui.settings.DonateDialog
 import com.bydmate.app.ui.settings.DonateEntry
@@ -74,6 +77,7 @@ import com.bydmate.app.ui.settings.DonationReminder
 import com.bydmate.app.ui.settings.SettingsScreen
 import com.bydmate.app.ui.settings.UpdateDialog
 import com.bydmate.app.ui.settings.UpdateState
+import com.bydmate.app.ui.settings.updateErrorRes
 import com.bydmate.app.ui.setup.AssistantSetupScreen
 import com.bydmate.app.ui.theme.*
 import com.bydmate.app.ui.trips.TripsScreen
@@ -85,7 +89,6 @@ private val NavBarHeight = 64.dp
 
 // Indicator (24 dp icon + 2 x 4 dp), 4 dp to the label, 2 x 4 dp minimum item padding.
 private val NavBarItemChrome = 40.dp
-private const val ROUTE_ASSISTANT_SETUP = "assistant_setup"
 
 enum class Screen(val route: String, val labelRes: Int, val icon: ImageVector) {
     Dashboard("dashboard", R.string.nav_tab_dashboard, Icons.Outlined.Home),
@@ -115,9 +118,33 @@ fun AppNavigation(
 
     if (startDestination == null) return // Loading
 
+    // Pop up to Dashboard rather than findStartDestination(): on first launch the graph starts on
+    // "welcome" which is popped on finish, so findStartDestination() misses and piles up duplicates.
+    val switchTab: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(Screen.Dashboard.route) {
+                saveState = true
+            }
+            launchSingleTop = true
+            // Dashboard is the root: what was opened over it (the voice help) must not come back with it.
+            restoreState = route != Screen.Dashboard.route
+        }
+    }
+    // Settings first: the setup takes its view model from that entry, and Back lands on Settings.
+    val openAssistantSetup = {
+        switchTab(Screen.Settings.route)
+        navController.navigate(ExternalRoute.ASSISTANT_SETUP) { launchSingleTop = true }
+    }
+
     LaunchedEffect(externalRoute, startDestination) {
         val route = externalRoute ?: return@LaunchedEffect
-        if (startDestination == "dashboard") navController.navigate(route) { launchSingleTop = true }
+        // Asked now, once the graph is set: startDestination stays "welcome" after the welcome is over.
+        val shown = navController.currentBackStackEntryFlow.first().destination.route
+        when {
+            shown == "welcome" -> Unit
+            route == ExternalRoute.ASSISTANT_SETUP -> openAssistantSetup()
+            else -> navController.navigate(route) { launchSingleTop = true }
+        }
         onExternalRouteHandled()
     }
 
@@ -179,7 +206,8 @@ fun AppNavigation(
                     } catch (e: CancellationException) {
                         throw e // кооперативная отмена из onDismiss, не ошибка
                     } catch (e: Exception) {
-                        autoUpdateState = UpdateState.Error(e.message ?: "Download failed")
+                        android.util.Log.w("AppNavigation", "update download failed", e)
+                        autoUpdateState = UpdateState.Error(autoCheckContext.getString(updateErrorRes(e, R.string.update_download_failed)))
                     }
                 }
             },
@@ -218,25 +246,16 @@ fun AppNavigation(
     }
 
     val hideBottomBar = currentDestination?.route == "welcome" ||
-        currentDestination?.route == ROUTE_ASSISTANT_SETUP
-    // Pop up to Dashboard rather than findStartDestination(): on first launch the graph starts on
-    // "welcome" which is popped on finish, so findStartDestination() misses and piles up duplicates.
-    val switchTab: (String) -> Unit = { route ->
-        navController.navigate(route) {
-            popUpTo(Screen.Dashboard.route) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
+        currentDestination?.route == ExternalRoute.ASSISTANT_SETUP
     // Grows past NavBarHeight only once a large text size makes the label too tall for it.
     // The bar pads itself by its bottom window inset inside this height, so the inset is added on top.
     val density = LocalDensity.current
     val navBarHeight = maxOf(
         NavBarHeight,
-        with(density) { MaterialTheme.typography.labelMedium.lineHeight.toDp() } + NavBarItemChrome,
+        with(density) { MaterialTheme.typography.labelLarge.lineHeight.toDp() } + NavBarItemChrome,
     ) + with(density) { NavigationBarDefaults.windowInsets.getBottom(density).toDp() }
+
+    val navLabelSize = rememberNavLabelSize(Screen.entries.map { stringResource(it.labelRes) })
 
     Scaffold(
         containerColor = NavyDark,
@@ -254,12 +273,17 @@ fun AppNavigation(
                                     contentDescription = stringResource(screen.labelRes)
                                 )
                             },
-                            label = {
-                                Text(
-                                    stringResource(screen.labelRes),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            label = navLabelSize?.let { size ->
+                                {
+                                    Text(
+                                        stringResource(screen.labelRes),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontSize = size,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.wrapContentWidth(unbounded = true),
+                                    )
+                                }
                             },
                             selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
                             onClick = {
@@ -286,14 +310,11 @@ fun AppNavigation(
         ) {
             composable("welcome") {
                 WelcomeScreen(
-                    onComplete = { openAssistantSetup ->
+                    onComplete = { withAssistantSetup ->
                         navController.navigate(Screen.Dashboard.route) {
                             popUpTo("welcome") { inclusive = true }
                         }
-                        if (openAssistantSetup) {
-                            switchTab(Screen.Settings.route)
-                            navController.navigate(ROUTE_ASSISTANT_SETUP) { launchSingleTop = true }
-                        }
+                        if (withAssistantSetup) openAssistantSetup()
                     }
                 )
             }
@@ -310,6 +331,8 @@ fun AppNavigation(
                         // The restored Settings stack may already end on the periods screen.
                         navController.navigate("tariff_periods") { launchSingleTop = true }
                     },
+                    onOpenVoiceHelp = { navController.navigate(ExternalRoute.VOICE_HELP) { launchSingleTop = true } },
+                    onOpenAssistantSetup = openAssistantSetup,
                 )
             }
             composable(Screen.Trips.route) {
@@ -326,11 +349,11 @@ fun AppNavigation(
                     onNavigateToVoiceHelp = { navController.navigate(ExternalRoute.VOICE_HELP) },
                     onNavigateToTariffPeriods = { navController.navigate("tariff_periods") },
                     onOpenAssistantSetup = {
-                        navController.navigate(ROUTE_ASSISTANT_SETUP) { launchSingleTop = true }
+                        navController.navigate(ExternalRoute.ASSISTANT_SETUP) { launchSingleTop = true }
                     },
                 )
             }
-            composable(ROUTE_ASSISTANT_SETUP) { entry ->
+            composable(ExternalRoute.ASSISTANT_SETUP) { entry ->
                 val settingsEntry = remember(entry) { navController.getBackStackEntry(Screen.Settings.route) }
                 AssistantSetupScreen(
                     settingsVm = hiltViewModel(settingsEntry),
@@ -356,7 +379,10 @@ fun AppNavigation(
                 com.bydmate.app.ui.debug.AgentChatScreen(onBack = { navController.popBackStack() })
             }
             composable(ExternalRoute.VOICE_HELP) {
-                com.bydmate.app.ui.voicehelp.VoiceHelpScreen(onBack = { navController.popBackStack() })
+                com.bydmate.app.ui.voicehelp.VoiceHelpScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenAssistantSetup = openAssistantSetup,
+                )
             }
             composable("voice_journal") {
                 com.bydmate.app.ui.debug.VoiceJournalScreen(onBack = { navController.popBackStack() })
@@ -373,7 +399,7 @@ private fun PostInstallReminderDialog(version: String, onDismiss: () -> Unit) {
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         ScaledDialogContent {
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .clickable(
@@ -382,11 +408,12 @@ private fun PostInstallReminderDialog(version: String, onDismiss: () -> Unit) {
                     ) { onDismiss() },
                 contentAlignment = Alignment.Center
             ) {
+                val windowWidth = maxWidth
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = CardSurface),
                     modifier = Modifier
-                        .fillMaxWidth(0.55f)
+                        .dialogCardWidth(windowWidth, fullScreenFraction = 0.55f)
                         .clickable { /* absorb */ }
                 ) {
                     Column(
@@ -403,7 +430,7 @@ private fun PostInstallReminderDialog(version: String, onDismiss: () -> Unit) {
                                 com.bydmate.app.util.AutostartScreen.open(context)
                                 onDismiss()
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
                         ) {

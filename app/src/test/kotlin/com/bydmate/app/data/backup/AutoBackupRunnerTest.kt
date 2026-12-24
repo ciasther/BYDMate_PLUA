@@ -1,8 +1,10 @@
 package com.bydmate.app.data.backup
 
+import com.bydmate.app.R
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.dao.FakeSettingsDao
 import com.bydmate.app.data.repository.SettingsRepository
+import com.bydmate.app.util.AppStrings
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -39,6 +41,7 @@ class AutoBackupRunnerTest {
         dir = tmp.newFolder("Download")
         settings = SettingsRepository(FakeSettingsDao(), mockk<LocalePreferences>(relaxed = true))
         runBlocking { settings.setAutoBackupPeriod(AutoBackupPeriod.DAILY) }
+        every { backupManager.strings } returns captions("pl", "BYDMate: kopia zapasowa %s, %s MB")
         every { backupManager.export(any()) } answers {
             exportCount++
             File(dir, "bydmate_backup_20260923_1000${exportCount.toString().padStart(2, '0')}.zip").apply {
@@ -46,6 +49,11 @@ class AutoBackupRunnerTest {
                 setLastModified(now)
             }
         }
+    }
+
+    private fun captions(tag: String, template: String): AppStrings = mockk {
+        every { languageTag } returns tag
+        every { get(R.string.backup_file_caption, *anyVararg()) } answers { template.format(*secondArg<Array<Any>>()) }
     }
 
     private fun runner() = AutoBackupRunner(backupManager, sink, settings) { now }
@@ -205,8 +213,23 @@ class AutoBackupRunnerTest {
 
         runner.run()
 
-        val date = SimpleDateFormat("d MMMM HH:mm", Locale("ru")).format(Date(exportedAt))
-        coVerify { sink.sendDocument(any(), any(), any(), match { it.startsWith("BYDMate: бэкап $date, ") }) }
+        val date = SimpleDateFormat("d MMMM HH:mm", Locale("pl")).format(Date(exportedAt))
+        coVerify { sink.sendDocument(any(), any(), any(), match { it.startsWith("BYDMate: kopia zapasowa $date, ") }) }
+    }
+
+    @Test fun `caption date and size follow the app language`() = runTest {
+        configureTelegram()
+        coEvery { sink.sendDocument(any(), any(), any(), any()) } returns Result.success(Unit)
+        val sent = mutableListOf<String>()
+        for (tag in listOf("uk", "en")) {
+            every { backupManager.strings } returns captions(tag, "%s|%s")
+            runner().run()
+            val date = SimpleDateFormat("d MMMM HH:mm", Locale(tag)).format(Date(now))
+            sent += "$date|" + String.format(Locale(tag), "%.1f", 0.0)
+        }
+        assertEquals("0,0", sent.first().substringAfter("|"))
+        assertEquals("0.0", sent.last().substringAfter("|"))
+        for (caption in sent) coVerify(exactly = 1) { sink.sendDocument(any(), any(), any(), caption) }
     }
 
     @Test fun `file over the telegram limit is a permanent error without an upload`() = runTest {
@@ -232,7 +255,7 @@ class AutoBackupRunnerTest {
 
         assertEquals(AutoBackupRunner.RESULT_SENT, settings.getAutoBackupLastResult())
         assertEquals("", settings.getAutoBackupPendingUpload())
-        coVerify { sink.sendDocument("123:abc", 42L, match { it.name.startsWith("bydmate_backup_auto_") }, match { it.startsWith("BYDMate: бэкап ") && it.endsWith(" МБ") }) }
+        coVerify { sink.sendDocument("123:abc", 42L, match { it.name.startsWith("bydmate_backup_auto_") }, match { it.startsWith("BYDMate: kopia zapasowa ") && it.endsWith(" MB") }) }
     }
 
     @Test fun `transient upload failure keeps the file pending and asks for a retry`() = runTest {
@@ -362,7 +385,7 @@ class AutoBackupRunnerTest {
 
         verify(exactly = 1) { backupManager.export(setOf(BackupPart.KEYS)) }
         coVerify(exactly = 1) {
-            sink.sendDocument("123:abc", 42L, match { it.name == "bydmate_backup_20260923_100001.zip" }, match { it.startsWith("BYDMate: бэкап ") })
+            sink.sendDocument("123:abc", 42L, match { it.name == "bydmate_backup_20260923_100001.zip" }, match { it.startsWith("BYDMate: kopia zapasowa ") })
         }
         assertTrue(result.sent)
         assertEquals(null, result.sendError)

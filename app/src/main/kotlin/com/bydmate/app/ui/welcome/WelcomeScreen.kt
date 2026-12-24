@@ -8,12 +8,12 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,14 +28,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.Role
 import com.bydmate.app.ui.components.AppAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -57,19 +59,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bydmate.app.data.autoservice.AdbRestoreManager
 import com.bydmate.app.ui.components.AdbEnableSteps
-import com.bydmate.app.data.settings.RegionalPreset
 import com.bydmate.app.ui.settings.CurrencyPicker
-import com.bydmate.app.ui.settings.carLanguageDialogAvailable
-import com.bydmate.app.ui.settings.openCarLanguageDialog
+import com.bydmate.app.ui.setup.SetupGhostButton
+import com.bydmate.app.ui.setup.SetupPrimaryButton
+import com.bydmate.app.ui.setup.isNarrowWindow
 import com.bydmate.app.ui.theme.*
-import com.bydmate.app.util.APP_LANGUAGES
 
 @Composable
 fun WelcomeScreen(
@@ -90,7 +90,7 @@ fun WelcomeScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            "Welcome to BYDMate!",
+            stringResource(R.string.plua_start_welcome_title),
             color = AccentGreen,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold
@@ -99,91 +99,97 @@ fun WelcomeScreen(
         Text(
             stringResource(R.string.welcome_step_indicator, state.step, WelcomeViewModel.TOTAL_STEPS),
             color = TextSecondary,
-            fontSize = 14.sp
+            fontSize = 16.sp
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        when (state.step) {
-            1 -> LanguageStep(state, viewModel)
-            2 -> TariffStep(state, viewModel)
-            3 -> AdbStep(state, viewModel)
-            4 -> AutoStartStep(state, viewModel)
+        when {
+            state.isLoading -> SavingStatus(state)
+            state.step == 1 -> LanguageStep(state, viewModel)
+            state.step == 2 -> TariffStep(state, viewModel)
+            state.step == 3 -> AdbStep(state, viewModel)
+            else -> AutoStartStep(viewModel)
         }
     }
 }
 
 @Composable
-private fun LanguageStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
+private fun SavingStatus(state: WelcomeUiState) {
     Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SectionCard(stringResource(R.string.welcome_language_title)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.horizontalScroll(rememberScrollState())
-            ) {
-                APP_LANGUAGES.forEach { (code, label) ->
-                    WelcomeChip(
-                        label = label,
-                        selected = state.language == code,
-                        onClick = { if (state.language != code) viewModel.setLanguage(code) }
-                    )
-                }
-            }
-        }
-
-        if (RegionalPreset.forLanguage(state.language) != null) RegionSection(state, viewModel)
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        Button(
-            onClick = { viewModel.moveStep(1) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
-        ) {
-            Text(stringResource(R.string.welcome_next_button), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
+        CircularProgressIndicator(color = AccentGreen)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(state.importStatus ?: stringResource(R.string.welcome_loading_default), color = TextSecondary, fontSize = 16.sp)
     }
 }
 
+/** Back, skip (straight to the assistant setup) and next. */
 @Composable
-private fun RegionSection(state: WelcomeUiState, viewModel: WelcomeViewModel) {
-    val context = LocalContext.current
-    val carLanguageAvailable = remember { carLanguageDialogAvailable(context) }
-    val unavailableToast = stringResource(R.string.settings_car_language_unavailable)
-    SectionCard(stringResource(R.string.plua_region_title)) {
-        Text(stringResource(R.string.plua_region_desc), color = TextMuted, fontSize = 12.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { viewModel.applyRegionalPreset() }, enabled = !state.regionApplied) {
-                Text(stringResource(R.string.plua_region_button))
+private fun StepNavigation(viewModel: WelcomeViewModel) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SetupGhostButton(
+            text = stringResource(R.string.welcome_back_button),
+            onClick = { viewModel.moveStep(-1) },
+            modifier = Modifier.weight(1f),
+        )
+        SetupGhostButton(
+            text = stringResource(R.string.setup_skip),
+            onClick = { viewModel.startBydMate(openAssistantSetup = true) },
+            modifier = Modifier.weight(1f),
+        )
+        SetupPrimaryButton(
+            text = stringResource(R.string.welcome_next_button),
+            onClick = { viewModel.moveStep(1) },
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** Two columns side by side, one below the other in a narrow window; the buttons always stay in view. */
+@Composable
+private fun StepColumns(
+    left: @Composable ColumnScope.() -> Unit,
+    right: @Composable ColumnScope.() -> Unit,
+    navigation: @Composable () -> Unit,
+) {
+    val gap = Arrangement.spacedBy(12.dp)
+    if (isNarrowWindow()) {
+        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = gap) {
+            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = gap) {
+                left()
+                right()
             }
-            if (carLanguageAvailable) {
-                OutlinedButton(onClick = {
-                    if (!openCarLanguageDialog(context)) {
-                        Toast.makeText(context, unavailableToast, Toast.LENGTH_LONG).show()
-                    }
-                }) { Text(stringResource(R.string.settings_car_language_button)) }
-            }
+            navigation()
         }
-        if (state.regionApplied) {
-            Text(stringResource(R.string.plua_region_applied), color = AccentGreen, fontSize = 12.sp)
+    } else {
+        Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = gap,
+                content = left,
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = gap) {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = gap,
+                    content = right,
+                )
+                navigation()
+            }
         }
     }
 }
 
 @Composable
 private fun TariffStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
-    Row(
-        modifier = Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
-        // LEFT: Battery & Currency
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    StepColumns(
+        left = {
             SectionCard(stringResource(R.string.welcome_battery_section_title)) {
                 WelcomeTextField(
                     label = stringResource(R.string.settings_battery_capacity_label),
@@ -193,7 +199,7 @@ private fun TariffStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
                 Text(
                     stringResource(R.string.welcome_battery_capacity_hint),
                     color = TextMuted,
-                    fontSize = 11.sp
+                    fontSize = 16.sp
                 )
             }
 
@@ -206,13 +212,8 @@ private fun TariffStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        }
-
-        // RIGHT: Tariffs
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        },
+        right = {
             SectionCard(stringResource(R.string.welcome_tariff_section_title)) {
                 WelcomeTextField(
                     label = stringResource(R.string.welcome_tariff_home_label, state.currencySymbol),
@@ -225,60 +226,26 @@ private fun TariffStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
                     onValueChange = { viewModel.setDcTariff(it) }
                 )
             }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { viewModel.moveStep(-1) },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(R.string.welcome_back_button), color = TextSecondary, fontSize = 14.sp)
-                }
-                Button(
-                    onClick = { viewModel.moveStep(1) },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
-                ) {
-                    Text(stringResource(R.string.welcome_next_button), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
+        },
+        navigation = { StepNavigation(viewModel) },
+    )
 }
 
 @Composable
 private fun AdbStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
     var helpOpen by remember { mutableStateOf(false) }
 
-    Row(
-        modifier = Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
-        // LEFT: Instructions
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    StepColumns(
+        left = {
             SectionCard(stringResource(R.string.welcome_adb_title)) {
-                Text(stringResource(R.string.welcome_adb_intro), color = TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.welcome_adb_intro), color = TextSecondary, fontSize = 16.sp)
                 Spacer(modifier = Modifier.height(4.dp))
                 AdbEnableSteps()
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(stringResource(R.string.welcome_adb_gives), color = TextMuted, fontSize = 11.sp)
+                Text(stringResource(R.string.welcome_adb_gives), color = TextMuted, fontSize = 16.sp)
             }
-        }
-
-        // RIGHT: Check + instructions + navigation
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        },
+        right = {
             SectionCard(stringResource(R.string.welcome_adb_check_title)) {
                 val (dotColor, stateText) = when (state.adbCheck) {
                     AdbCheck.Ok -> AccentGreen to stringResource(R.string.welcome_adb_state_ok)
@@ -290,40 +257,40 @@ private fun AdbStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(modifier = Modifier.size(14.dp).clip(CircleShape).background(dotColor))
-                    Text(stateText, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(stateText, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 if (state.adbCheck == AdbCheck.Ok) {
-                    Text(stringResource(R.string.welcome_adb_ok_hint), color = TextSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.welcome_adb_ok_hint), color = TextSecondary, fontSize = 16.sp)
                 } else {
                     Button(
                         onClick = { viewModel.checkAdb() },
                         enabled = state.adbCheck != AdbCheck.Checking,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AccentBlue,
-                            disabledContainerColor = AccentBlue.copy(alpha = 0.6f)
+                            disabledContainerColor = AccentBlue
                         )
                     ) {
                         if (state.adbCheck == AdbCheck.Checking) {
                             CircularProgressIndicator(
-                                color = Color.White,
+                                color = NavyDark,
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.welcome_adb_checking), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.welcome_adb_checking), color = NavyDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         } else {
                             Text(
                                 stringResource(
                                     if (state.adbCheck == AdbCheck.Failed) R.string.welcome_adb_check_again_button
                                     else R.string.welcome_adb_check_button
                                 ),
-                                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                                color = NavyDark, fontSize = 16.sp, fontWeight = FontWeight.Bold
                             )
                         }
                     }
-                    Text(stringResource(R.string.welcome_adb_check_hint), color = TextMuted, fontSize = 11.sp)
+                    Text(stringResource(R.string.welcome_adb_check_hint), color = TextMuted, fontSize = 16.sp)
                 }
             }
 
@@ -332,39 +299,17 @@ private fun AdbStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
                 SectionCard(stringResource(R.string.welcome_adb_instruction_title)) {
                     OutlinedButton(
                         onClick = { helpOpen = true },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text(stringResource(R.string.welcome_adb_instruction_button), color = TextSecondary, fontSize = 14.sp)
+                        Text(stringResource(R.string.welcome_adb_instruction_button), color = TextSecondary, fontSize = 16.sp)
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // «Далее» stays enabled: the check is advisory, the user may skip it.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { viewModel.moveStep(-1) },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(R.string.welcome_back_button), color = TextSecondary, fontSize = 14.sp)
-                }
-                Button(
-                    onClick = { viewModel.moveStep(1) },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentGreen)
-                ) {
-                    Text(stringResource(R.string.welcome_next_button), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
+        },
+        // «Далее» stays enabled: the check is advisory, the user may skip it.
+        navigation = { StepNavigation(viewModel) },
+    )
 
     // Same long explanation as the Settings ADB-restore help.
     if (helpOpen) {
@@ -377,13 +322,13 @@ private fun AdbStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
             text = {
                 Text(
                     stringResource(R.string.settings_adb_restore_help_body),
-                    color = TextSecondary, fontSize = 14.sp, lineHeight = 19.sp,
+                    color = TextSecondary, fontSize = 16.sp, lineHeight = 22.sp,
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             },
             confirmButton = {
                 TextButton(onClick = { helpOpen = false }) {
-                    Text(stringResource(R.string.nav_autostart_dialog_button), color = AccentGreen)
+                    Text(stringResource(R.string.nav_autostart_dialog_button), color = AccentGreen, fontSize = 16.sp)
                 }
             },
         )
@@ -391,79 +336,22 @@ private fun AdbStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
 }
 
 @Composable
-private fun AutoStartStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
+private fun AutoStartStep(viewModel: WelcomeViewModel) {
     val context = LocalContext.current
 
-    Row(
-        modifier = Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
-        // LEFT: Instructions
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    StepColumns(
+        left = {
+            val openSettingsError = stringResource(R.string.welcome_autostart_open_settings_error)
             SectionCard(stringResource(R.string.welcome_autostart_step_title)) {
                 Text(
                     stringResource(R.string.welcome_autostart_step_description),
                     color = TextSecondary,
-                    fontSize = 13.sp
+                    fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(stringResource(R.string.welcome_autostart_instruction_1), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(stringResource(R.string.welcome_autostart_instruction_2), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(stringResource(R.string.welcome_autostart_instruction_3), color = AccentGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.welcome_autostart_off_note),
-                    color = TextMuted,
-                    fontSize = 11.sp
-                )
-                Text(
-                    stringResource(R.string.welcome_autostart_apk_update_warning),
-                    color = SocYellow,
-                    fontSize = 12.sp
-                )
-            }
-
-            SectionCard(stringResource(R.string.welcome_autostart_dilink_section_title)) {
-                Text(
-                    stringResource(R.string.welcome_autostart_dilink_hint),
-                    color = TextSecondary,
-                    fontSize = 13.sp
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(stringResource(R.string.welcome_autostart_dilink_instruction), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Spacer(modifier = Modifier.height(2.dp))
-                val dilinkCommand = "打开应用com.bydmate.app"
-                val copiedToast = stringResource(R.string.welcome_autostart_command_copied_toast)
-                Text(
-                    dilinkCommand,
-                    color = AccentGreen,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("DiLink+ command", dilinkCommand))
-                        Toast.makeText(context, copiedToast, Toast.LENGTH_SHORT).show()
-                    }
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.welcome_autostart_command_explanation),
-                    color = TextMuted,
-                    fontSize = 10.sp
-                )
-            }
-        }
-
-        // RIGHT: Buttons
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            val openSettingsError = stringResource(R.string.welcome_autostart_open_settings_error)
-            SectionCard(stringResource(R.string.welcome_system_settings_section_title)) {
+                Text(stringResource(R.string.welcome_autostart_instruction_1), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.welcome_autostart_instruction_2), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.welcome_autostart_instruction_3), color = AccentGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Button(
                     onClick = {
                         val opened = runCatching {
@@ -491,84 +379,99 @@ private fun AutoStartStep(state: WelcomeUiState, viewModel: WelcomeViewModel) {
                             ).show()
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = AccentBlue)
                 ) {
-                    Text(stringResource(R.string.welcome_autostart_open_settings_button), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.welcome_autostart_open_settings_button), color = NavyDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
+                Text(
+                    stringResource(R.string.welcome_autostart_off_note),
+                    color = TextMuted,
+                    fontSize = 16.sp
+                )
+                Text(
+                    stringResource(R.string.welcome_autostart_apk_update_warning),
+                    color = SocYellow,
+                    fontSize = 16.sp
+                )
             }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            if (state.isLoading) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    CircularProgressIndicator(color = AccentGreen)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(state.importStatus ?: stringResource(R.string.welcome_loading_default), color = TextSecondary, fontSize = 14.sp)
-                }
-            } else {
+        },
+        right = {
+            SectionCard(stringResource(R.string.welcome_autostart_dilink_section_title)) {
+                Text(
+                    stringResource(R.string.welcome_autostart_dilink_hint),
+                    color = TextSecondary,
+                    fontSize = 16.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(stringResource(R.string.welcome_autostart_dilink_instruction), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Spacer(modifier = Modifier.height(2.dp))
+                val dilinkCommand = "打开应用com.bydmate.app"
+                var copied by remember { mutableStateOf(false) }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(1.dp, AccentGreen, RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button) {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("DiLink+ command", dilinkCommand))
+                            copied = true
+                        }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
-                    OutlinedButton(
-                        onClick = { viewModel.moveStep(-1) },
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(dilinkCommand, color = AccentGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            stringResource(R.string.welcome_back_button),
+                            stringResource(
+                                if (copied) R.string.welcome_autostart_command_copied_toast else R.string.plua_start_tap_to_copy,
+                            ),
                             color = TextSecondary,
-                            fontSize = 14.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 16.sp,
                         )
                     }
-                    OutlinedButton(
-                        onClick = { viewModel.startBydMate(openAssistantSetup = false) },
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.welcome_finish_done),
-                            color = TextPrimary,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Button(
-                        onClick = { viewModel.startBydMate(openAssistantSetup = true) },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AccentGreen,
-                            contentColor = NavyDark,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.welcome_setup_assistant),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = AccentGreen, modifier = Modifier.size(24.dp))
                 }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.welcome_autostart_command_explanation),
+                    color = TextMuted,
+                    fontSize = 16.sp
+                )
             }
-        }
-    }
+        },
+        navigation = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SetupGhostButton(
+                    text = stringResource(R.string.welcome_back_button),
+                    onClick = { viewModel.moveStep(-1) },
+                )
+                SetupGhostButton(
+                    text = stringResource(R.string.welcome_finish_done),
+                    onClick = { viewModel.startBydMate(openAssistantSetup = false) },
+                )
+                SetupPrimaryButton(
+                    text = stringResource(R.string.welcome_setup_assistant),
+                    onClick = { viewModel.startBydMate(openAssistantSetup = true) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        },
+    )
 }
 
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Card(
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = CardSurface)
     ) {
@@ -576,7 +479,7 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             content()
         }
     }
@@ -587,7 +490,7 @@ private fun WelcomeTextField(label: String, value: String, onValueChange: (Strin
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label) },
+        label = { Text(label, fontSize = 16.sp) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.fillMaxWidth(),
@@ -600,28 +503,6 @@ private fun WelcomeTextField(label: String, value: String, onValueChange: (Strin
             focusedLabelColor = AccentGreen,
             unfocusedLabelColor = TextSecondary,
             cursorColor = AccentGreen
-        )
-    )
-}
-
-@Composable
-private fun WelcomeChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label, fontSize = 13.sp) },
-        shape = RoundedCornerShape(8.dp),
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = AccentGreen,
-            selectedLabelColor = Color.White,
-            containerColor = CardSurfaceElevated,
-            labelColor = TextSecondary
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            borderColor = Color.Transparent,
-            selectedBorderColor = Color.Transparent,
-            enabled = true,
-            selected = selected
         )
     )
 }

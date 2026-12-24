@@ -1,6 +1,7 @@
 package com.bydmate.app.voice
 
 import android.util.Log
+import com.bydmate.app.util.NetworkCheck
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,6 +29,7 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
     private val continuousAsr: ContinuousAsr,
     private val scope: CoroutineScope,
     private val asrManager: (AsrModelSpec) -> GigaAmModelManager = { gigaAm },
+    unmetered: () -> Boolean = { false },
 ) {
     @Inject
     constructor(
@@ -36,6 +38,7 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
         asrModels: AsrModels,
         ruStressMarker: RuStressMarker,
         continuousAsr: ContinuousAsr,
+        network: NetworkCheck,
     ) : this(
         tts = tts,
         gigaAm = gigaAm,
@@ -43,6 +46,7 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
         continuousAsr = continuousAsr,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         asrManager = asrModels::manager,
+        unmetered = network::unmetered,
     )
 
     @Suppress("LongParameterList")
@@ -269,51 +273,25 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
         startAsrDownload(spec, recordFailure = true)
     }
 
-    /**
-     * Migrates an existing Russian GigaAM v3 install to v4 in the background:
-     * - v4 already ready: deletes leftover v3 files (keeping shared VAD) only once v4 has loaded
-     *   successfully in native code, so a corrupt v4 unpack can still fall back to v3.
-     * - v3 ready and v4 missing: downloads v4 silently and leaves v3 on disk until the next
-     *   session start sees v4 loaded ok.
-     */
-    fun migrateRussianAsr() {
+    private val localAsrUpdate = LocalAsrUpdate(
+        manager = asrManager,
+        downloads = object : LocalAsrUpdate.Downloads {
+            override fun start(spec: AsrModelSpec, mayGoOn: () -> Boolean): Job =
+                startAsrDownload(spec, recordFailure = false, mayGoOn)
+            override fun delete(spec: AsrModelSpec) = deleteAsr(spec)
+        },
+        unmetered = unmetered,
+    )
+
+    /** Moves installed recognition models on to their successors in the background, see [LocalAsrUpdate]. */
+    fun updateLocalAsr() {
         synchronized(jobsLock) {
             if (migrationJob?.isActive == true) return
-            migrationJob = scope.launch {
-                val me = coroutineContext[Job]
-                try {
-                    val v3 = asrManager(AsrModelSpec.GIGAAM_V3_RU)
-                    val v4 = asrManager(AsrModelSpec.GIGAAM_V4_RU_EN)
-                    when {
-                        v4.isReady() -> when {
-                            v4.hasLoadedOk() && v3.hasFilesOnDisk() -> {
-                                Log.i(TAG, "migrate ru asr: v4 loaded ok, deleting leftover v3")
-                                deleteAsr(AsrModelSpec.GIGAAM_V3_RU)
-                            }
-                            v3.hasFilesOnDisk() ->
-                                Log.i(TAG, "migrate ru asr: v4 ready but not loaded ok yet, keeping v3")
-                            else ->
-                                Log.d(TAG, "migrate ru asr: v4 ready, no v3 on disk")
-                        }
-                        v3.isReady() -> {
-                            Log.i(TAG, "migrate ru asr: start v3 -> v4")
-                            startAsrDownload(AsrModelSpec.GIGAAM_V4_RU_EN, recordFailure = false).join()
-                            if (v4.isReady()) {
-                                Log.i(TAG, "migrate ru asr: v4 downloaded, keeping v3 until first load")
-                            } else {
-                                Log.w(TAG, "migrate ru asr: failed, keeping v3")
-                            }
-                        }
-                        else -> Log.d(TAG, "migrate ru asr: skip (neither v3 nor v4 ready)")
-                    }
-                } finally {
-                    synchronized(jobsLock) { if (migrationJob === me) migrationJob = null }
-                }
-            }
+            migrationJob = scope.launch { localAsrUpdate.run() }
         }
     }
 
-    private fun startAsrDownload(spec: AsrModelSpec, recordFailure: Boolean): Job {
+    private fun startAsrDownload(spec: AsrModelSpec, recordFailure: Boolean, mayGoOn: () -> Boolean = { true }): Job {
         val manager = asrManager(spec)
         synchronized(jobsLock) {
             asrJobs[spec.id]?.let { return it }
@@ -323,6 +301,8 @@ class VoiceModelDownloads @Suppress("LongParameterList") internal constructor(
                 val me = coroutineContext[Job]
                 try {
                     val result = manager.download { phase, pct ->
+                        // Not an IOException: that one would only reconnect.
+                        check(phase != GigaAmModelManager.Phase.DOWNLOAD || mayGoOn()) { "network has a data limit now" }
                         _state.update { it.withAsrProgress(spec.id, phase, pct) }
                     }
                     coroutineContext.ensureActive()

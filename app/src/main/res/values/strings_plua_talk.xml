@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk_button_speak">Говорить</string>
+    <string name="talk_button_setup">Подготовить ассистента</string>
+    <string name="talk_setup_title">Ассистент ещё не готов</string>
+    <string name="talk_setup_text">Включите его и загрузите речь, дальше достаточно говорить</string>
+    <string name="talk_state_idle">Нажмите и говорите</string>
+    <string name="talk_help_intro">Говорите как удобно – это только примеры. Нажмите на фразу со стрелкой, чтобы выполнить её.</string>
+    <string name="talk_journal_clear">Очистить</string>
+    <string name="talk_journal_empty">Пока ничего не сказано</string>
+    <string name="talk_heard">Услышано: %1$s</string>
+    <string name="talk_verdict_done">Сделано</string>
+    <string name="talk_verdict_asked">Задан вопрос</string>
+    <string name="talk_verdict_not_understood">Не понято</string>
+    <string name="talk_verdict_failed">Не сделано</string>
+    <string name="talk_note_rule">Автоматизация: %1$s</string>
+    <string name="talk_reason_unknown">Попробуйте сказать иначе</string>
+    <string name="talk_reason_no_value">Машина не сообщила этих данных</string>
+    <string name="talk_reason_silence">Слов не было слышно</string>
+    <string name="talk_reason_recognition">Распознавание речи не сработало – попробуйте ещё раз</string>
+    <string name="talk_reason_setup">Нет файлов распознавания речи – подготовьте ассистента</string>
+    <string name="talk_reason_echo">Ассистент услышал собственный голос</string>
+    <string name="talk_reason_stopped">Разговор был прерван</string>
+    <string name="talk_reason_speed">Скорость машины неизвестна, поэтому ради безопасности ничего не сделано</string>
+    <string name="talk_reason_park">Это работает только на стоянке</string>
+    <string name="talk_reason_temperature">Машина не сообщила заданную температуру</string>
+    <string name="talk_reason_car">Машина не выполнила просьбу</string>
+    <string name="talk_reason_internal">Что-то пошло не так – попробуйте ещё раз</string>
+    <string name="talk_shortcut_short">Говорить с авто</string>
+    <string name="talk_tile_label">Ассистент</string>
+    <string name="hud_remaining_time">%1$s мин</string>
+    <string name="update_error_server">Сервер обновлений ответил ошибкой %1$d</string>
+    <string name="update_error_empty">Сервер обновлений прислал пустой ответ</string>
+    <string name="update_error_no_version">Сервер обновлений не указал версию</string>
+    <string name="update_error_no_file">В версии %1$s нет файла для установки</string>
+    <string name="update_download_failed">Не удалось скачать обновление</string>
+    <string name="backup_file_caption">BYDMate: бэкап %1$s, %2$s МБ</string>
+    <string name="talk_left_tap_mode">Говорить с ассистентом</string>
+    <string name="talk_help_own_rules">Ваши автоматизации</string>
+    <string name="talk_help_own_places">Ваши места</string>
+</resources>

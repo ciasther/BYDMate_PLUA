@@ -67,9 +67,16 @@ import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
-/** [daemonRestarting]: the cluster projection failed because its daemon is restarting (retriable, not broken). */
-data class DispatchResult(val success: Boolean, val reason: String? = null, val daemonRestarting: Boolean = false)
+/** [daemonRestarting]: the cluster projection failed because its daemon is restarting (retriable, not broken).
+ *  [unreachable]: the command never got through or broke off, so the next one to the car would fail the same way. */
+data class DispatchResult(
+    val success: Boolean,
+    val reason: String? = null,
+    val daemonRestarting: Boolean = false,
+    val unreachable: Boolean = false,
+)
 
 @Singleton
 @Suppress("LargeClass") // the one entry point for every automation action kind
@@ -419,10 +426,28 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             else -> R.string.auto_err_failed
         }
 
-        /** True when [command] is allowed or refused by speed: frunk open, unlock, terrain
-         *  drive modes, window and sunroof opens. */
+        /**
+         * Returns a block reason if [command] opens the front or the rear trunk above standstill
+         * or at unknown speed (fail-closed). Closing is not gated. Pure function.
+         */
+        internal fun trunkGateBlockReason(command: String, speed: Int?): BlockReason? = when {
+            isFrontTrunkOpenCommand(command) -> when {
+                speed == null -> BlockReason.FrunkSpeedUnknown
+                speed > 0 -> BlockReason.FrunkMoving(speed)
+                else -> null
+            }
+            isRearTrunkOpenCommand(command) -> when {
+                speed == null -> BlockReason.TrunkSpeedUnknown
+                speed > 0 -> BlockReason.TrunkMoving(speed)
+                else -> null
+            }
+            else -> null
+        }
+
+        /** True when [command] is allowed or refused by speed: front and rear trunk open, unlock,
+         *  terrain drive modes, window and sunroof opens. */
         internal fun isSpeedGated(command: String): Boolean =
-            isFrontTrunkOpenCommand(command) || isDoorUnlockCommand(command) ||
+            isFrontTrunkOpenCommand(command) || isRearTrunkOpenCommand(command) || isDoorUnlockCommand(command) ||
                 driveModeOf(command)?.terrain == true ||
                 isSunroofOpenCommand(command) || isWindowOpenCommand(command)
 
@@ -430,10 +455,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
          *  windows and sunroof included, fails closed when [speed] is null. Pure function. */
         internal fun speedOnlyBlockReason(command: String, speed: Int?): BlockReason? {
             if (BLOCKED_PATTERNS.any { command.contains(it) }) return BlockReason.Forbidden
-            if (isFrontTrunkOpenCommand(command)) {
-                val s = speed ?: return BlockReason.FrunkSpeedUnknown
-                if (s > 0) return BlockReason.FrunkMoving(s)
-            }
+            trunkGateBlockReason(command, speed)?.let { return it }
             unlockGateBlockReason(command, speed)?.let { return it }
             driveModeGateBlockReason(command, speed)?.let { return it }
             return speedGateBlockReason(command, speed)
@@ -544,22 +566,19 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         private val POSITION_OPEN = Regex("打开(\\d+)")
 
         /**
-         * Full safety gate for a raw vehicle command: blocked patterns, frunk
+         * Full safety gate for a raw vehicle command: blocked patterns, front and rear trunk
          * parked-only, door unlock above 30 km/h, terrain drive modes above 15 km/h,
-         * window/sunroof speed limits. Frunk, unlock and terrain modes fail closed on missing telemetry; window/sunroof
+         * window/sunroof speed limits. Trunks, unlock and terrain modes fail closed on missing telemetry; window/sunroof
          * checks are skipped when [data] is null (existing semantics -- callers
          * that need fail-closed window behavior check the snapshot themselves).
          * Pure function -- unit-testable and reusable by manual dispatch paths.
          */
         internal fun safetyBlockReason(command: String, data: DiParsData?): BlockReason? {
             if (BLOCKED_PATTERNS.any { command.contains(it) }) return BlockReason.Forbidden
-            // Frunk is a powered external panel — fail SAFE. Checked BEFORE the data==null
+            // Both trunks are external panels — fail SAFE. Checked BEFORE the data==null
             // guard so missing telemetry (or unknown speed) blocks the open rather than
-            // allowing it. Unlike windows, this aperture must never open above standstill.
-            if (isFrontTrunkOpenCommand(command)) {
-                val speed = data?.speed ?: return BlockReason.FrunkSpeedUnknown
-                if (speed > 0) return BlockReason.FrunkMoving(speed)
-            }
+            // allowing it. Unlike windows, these apertures must never open above standstill.
+            trunkGateBlockReason(command, data?.speed)?.let { return it }
             // Door unlock is a safety gate like the frunk: checked BEFORE the
             // data==null guard so unknown speed blocks the unlock.
             unlockGateBlockReason(command, data?.speed)?.let { return it }
@@ -573,12 +592,18 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         internal fun clampVolume(level: Int, max: Int): Int = level.coerceIn(0, max.coerceAtLeast(0))
 
         /** Parse a media_volume payload into a concrete operation. Pure, unit-testable.
-         *  Plain int -> set+clamp (back-compat with automation actions); "+k"/"-k" ->
-         *  step from current+clamp; "mute"/"unmute" -> AudioManager mute. */
+         *  Plain int -> set+clamp (back-compat with automation actions); "N%" -> percent of the
+         *  scale, at least one step above 0; "+k"/"-k" -> step from current+clamp;
+         *  "mute"/"unmute" -> AudioManager mute. */
         internal fun resolveVolumeOp(payload: String, current: Int, max: Int): VolumeOp {
             if (payload == "mute") return VolumeOp.Mute
             if (payload == "unmute") return VolumeOp.Unmute
             val signed = payload.startsWith("+") || payload.startsWith("-")
+            if (payload.endsWith("%")) {
+                val percent = payload.dropLast(1).toIntOrNull()?.takeIf { !signed && it in 0..100 } ?: return VolumeOp.Invalid
+                val level = (max * percent / 100.0).roundToInt()
+                return VolumeOp.SetTo(clampVolume(if (percent > 0) level.coerceAtLeast(1) else 0, max))
+            }
             val n = payload.toIntOrNull() ?: return VolumeOp.Invalid
             val target = if (signed) current + n else n
             return VolumeOp.SetTo(clampVolume(target, max))
@@ -600,6 +625,8 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         data object Forbidden : BlockReason()
         data object FrunkSpeedUnknown : BlockReason()
         data class FrunkMoving(val speed: Int) : BlockReason()
+        data object TrunkSpeedUnknown : BlockReason()
+        data class TrunkMoving(val speed: Int) : BlockReason()
         data object DriveModeSpeedUnknown : BlockReason()
         data class DriveModeSpeed(val speed: Int) : BlockReason()
 
@@ -614,6 +641,8 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
                 is Forbidden -> lc.getString(R.string.gate_forbidden_command)
                 is FrunkSpeedUnknown -> lc.getString(R.string.gate_frunk_speed_unknown)
                 is FrunkMoving -> lc.getString(R.string.gate_frunk_moving, speed)
+                is TrunkSpeedUnknown -> lc.getString(R.string.gate_trunk_speed_unknown)
+                is TrunkMoving -> lc.getString(R.string.gate_trunk_moving, speed)
                 is DriveModeSpeedUnknown -> lc.getString(R.string.gate_drive_mode_speed_unknown)
                 is DriveModeSpeed -> lc.getString(R.string.gate_drive_mode_speed, speed)
             }
@@ -726,7 +755,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         if (e is CancellationException) throw e
         // Class name only: an exception message can carry the intent URI (tokens, coordinates).
         Log.e(TAG, "dispatch failed for kind=${action.kind}: ${e.javaClass.simpleName}")
-        DispatchResult(false, e.javaClass.simpleName)
+        DispatchResult(false, e.javaClass.simpleName, unreachable = true)
     }
 
     // --- media key (#212, #275) ---
@@ -1111,6 +1140,10 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
 
     // --- media volume (standard AudioManager, no autoservice) ---
 
+    /** The media volume the driver perceives, in steps of the stream; null without an audio service. */
+    fun mediaVolume(): Int? = audioCapture.pendingRestoreVolume()
+        ?: (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.getStreamVolume(AudioManager.STREAM_MUSIC)
+
     private fun setMediaVolume(action: ActionDef): DispatchResult {
         val payload = action.payload ?: return DispatchResult(false, appStrings.get(R.string.dispatch_volume_missing))
         val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -1119,8 +1152,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         // During a voice-session duck the stream sits at the near-zero duck level: "+N"/"-N"
         // must step from the volume the user actually perceives (the pending restore value),
         // and the result must survive the session's teardown restore (volume revert bug).
-        val current = audioCapture.pendingRestoreVolume()
-            ?: am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val current = mediaVolume() ?: return DispatchResult(false, appStrings.get(R.string.dispatch_audio_unavailable))
         return when (val op = resolveVolumeOp(payload, current, max)) {
             is VolumeOp.SetTo -> {
                 // Set + restore-target registration must be one atomic step against the
@@ -1162,9 +1194,11 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         val success = result.isSuccess
         // A seat step the driver asked for is the one a later «toggle» brings back.
         if (success) seatLevelMemory.remember(action.command)
-        val reason = if (!success) paramFailureReason(result.exceptionOrNull(), appStrings) else null
-        if (!success) Log.w(TAG, "param '${action.command}' failed: ${result.exceptionOrNull()?.message}")
-        return DispatchResult(success, reason)
+        val error = result.exceptionOrNull()
+        val reason = if (!success) paramFailureReason(error, appStrings) else null
+        if (!success) Log.w(TAG, "param '${action.command}' failed: ${error?.message}")
+        val unreachable = error != null && (error !is VehicleWriteError || error is VehicleWriteError.HelperUnreachable)
+        return DispatchResult(success, reason, unreachable = unreachable)
     }
 
     /**
@@ -1259,6 +1293,9 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
         return result
     }
 
+    /** Whether [pkg] has a live task on any screen; null when the daemon does not answer. */
+    suspend fun isAppRunning(pkg: String): Boolean? = helper.getTaskState(pkg)?.let { it.taskId > 0 }
+
     /**
      * Force-stop through the shell-uid daemon (#280). Only an app with a launcher entry is
      * closed, never BYDMate itself, and the package is checked again here because a shared
@@ -1278,6 +1315,7 @@ class ActionDispatcher @Inject @Suppress("LongParameterList") constructor( // Hi
             Log.w(TAG, "app close refused: $pkg ($refusal)")
             return DispatchResult(false, refusal)
         }
+        clusterVoiceControl.endProjectionOf(pkg)
         val ok = helper.forceStop(pkg)
         Log.i(TAG, "app close: $pkg ok=$ok")
         return if (ok) DispatchResult(true)

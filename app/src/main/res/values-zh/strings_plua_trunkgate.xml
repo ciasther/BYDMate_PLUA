@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_trunk_speed_unknown">车速未知，无法打开后备箱</string>
+    <string name="gate_trunk_moving">后备箱仅在停车时可打开（车速 %1$d 公里/小时）</string>
+</resources>

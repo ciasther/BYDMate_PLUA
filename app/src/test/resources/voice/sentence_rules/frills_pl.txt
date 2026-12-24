@@ -1,0 +1,24 @@
+# Read by voice/free/SentenceRulesTest.kt; made up, not taken from the held-out set. What stands around a command (those of pairs_*.txt) and changes nothing.
+add cześć {}
+add dzień dobry, {}
+add hej autko, {}
+add słuchaj, {}
+add ej, {}
+add samochodzie, {}
+add kochanie, {}
+add {}, dziękuję
+add {} dzięki
+add {}, z góry dziękuję
+add {} szybko
+add {} natychmiast
+add szybciutko {}
+add {}, bo się spieszę
+add {}, żeby było przyjemniej
+add {} żeby się dobrze jechało
+add {}, żebym mógł odpocząć
+add pomóż mi, {}
+add bądź tak miły i {}
+add {}, jeśli możesz
+add no dobra, {}
+add proszę cię, {}
+

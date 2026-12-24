@@ -1,0 +1,35 @@
+inf jak {}
+inf dlaczego nie da się {}
+inf po co {}
+inf kiedy {}
+inf nie chcę {}
+inf nie trzeba {}
+inf nie musisz {}
+inf nie wolno {}
+inf zapomniałem {}
+inf mąż chciał {}
+inf syn chce {}
+inf kolega umie {}
+inf szkoda {}
+inf nie ma sensu {}
+inf można było {}
+inf ile kosztuje {}
+inf czy warto {}
+inf boję się {}
+imp później {}
+imp {} później
+imp {} jutro
+imp za godzinę {}
+imp {} za pięć minut
+imp jak dojedziemy to {}
+imp jak ruszymy {}
+imp {} kiedy dojedziemy
+imp mama mówi {}
+imp powiedziałem {}
+imp nigdy nie {}
+imp nie {}
+imp proszę nie {}
+imp tylko nie {}
+imp {} jak zacznie padać
+imp {} o ósmej
+imp jeśli będzie zimno {}

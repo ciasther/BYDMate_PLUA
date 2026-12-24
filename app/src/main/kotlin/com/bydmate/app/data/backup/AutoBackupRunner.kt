@@ -1,6 +1,7 @@
 package com.bydmate.app.data.backup
 
 import android.util.Log
+import com.bydmate.app.R
 import com.bydmate.app.data.repository.SettingsRepository
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -185,9 +186,10 @@ class AutoBackupRunner(
     }
 
     private fun caption(file: File): String {
-        val ru = Locale("ru")
-        val date = SimpleDateFormat("d MMMM HH:mm", ru).format(Date(file.lastModified()))
-        val sizeMb = String.format(ru, "%.1f", file.length() / BYTES_PER_MB)
-        return "BYDMate: бэкап $date, $sizeMb МБ"
+        val strings = backupManager.strings
+        val locale = Locale.forLanguageTag(strings.languageTag)
+        val date = SimpleDateFormat("d MMMM HH:mm", locale).format(Date(file.lastModified()))
+        val sizeMb = String.format(locale, "%.1f", file.length() / BYTES_PER_MB)
+        return strings.get(R.string.backup_file_caption, date, sizeMb)
     }
 }

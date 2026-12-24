@@ -54,6 +54,16 @@ class LanguageRoutedAsrTest {
         }
     }
 
+    /** Listens until its sound ends. */
+    private class SessionAsr : ContinuousAsr {
+        var warmUpCalls = 0
+        var releaseCalls = 0
+        override fun isReady() = true
+        override fun warmUp() { warmUpCalls++ }
+        override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = flow { pcm.collect { } }
+        override fun release() { releaseCalls++ }
+    }
+
     @Test
     fun `routes isReady, isWarm, warmUp and transcribe to engine for current language spec`() = runTest {
         var currentLanguage = VoiceLanguage.RU
@@ -234,31 +244,93 @@ class LanguageRoutedAsrTest {
         assertEquals(0, v4Engine.transcribeCalls)
     }
 
+    @Test
+    fun `mid-session runnable switch from v3 to v4 keeps open RU session alive, uses v4 next, and releases v3`() =
+        modelReplacedMidSession(VoiceLanguage.RU, AsrModelSpec.GIGAAM_V3_RU, AsrModelSpec.GIGAAM_V4_RU_EN)
+
+    @Test
+    fun `new PL and UK model published mid-session keeps the open session alive and serves the next one`() {
+        for (language in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            modelReplacedMidSession(language, AsrModelSpec.PARAKEET_V3_PL_UK, AsrModelSpec.PARAKEET_V3_FP_PL_UK)
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `mid-session runnable switch from v3 to v4 keeps open RU session alive, uses v4 next, and releases v3`() = runTest {
-        var currentRunnable: AsrModelSpec? = AsrModelSpec.GIGAAM_V3_RU
-        val v3Subscribed = CompletableDeferred<Unit>()
+    fun `warm-up during a session loads no second model, and loads the new one after the session`() = runTest {
+        var onDisk = AsrModelSpec.PARAKEET_V3_PL_UK
+        val old = SessionAsr()
+        val new = RecordingAsr()
+        val router = LanguageRoutedAsr(
+            language = { VoiceLanguage.PL },
+            runnable = { onDisk },
+            engineFor = { if (it == AsrModelSpec.PARAKEET_V3_PL_UK) old else new },
+        )
+        val pcm = Channel<ShortArray>(Channel.UNLIMITED)
+        val session = launch(UnconfinedTestDispatcher(testScheduler)) { router.transcribe(pcm.receiveAsFlow()).toList() }
+
+        router.warmUp()
+        assertEquals("the engine in use may warm up", 1, old.warmUpCalls)
+
+        onDisk = AsrModelSpec.PARAKEET_V3_FP_PL_UK
+        repeat(2) { router.warmUp() }
+        assertEquals(0, new.warmUpCalls)
+        assertEquals(1, old.warmUpCalls)
+        assertEquals(0, old.releaseCalls)
+
+        pcm.close()
+        session.join()
+        assertEquals(1, old.releaseCalls)
+        assertEquals(0, new.warmUpCalls)
+
+        router.warmUp()
+        assertEquals(1, new.warmUpCalls)
+        assertEquals(1, old.releaseCalls)
+        assertEquals(0, new.releaseCalls)
+    }
+
+    @Test
+    fun `PL and UK never reach the cloud engine, with or without a model on disk`() = runTest {
+        for (language in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            for (onDisk in listOf(emptySet(), setOf(AsrModelSpec.PARAKEET_V3_PL_UK), setOf(AsrModelSpec.PARAKEET_V3_FP_PL_UK))) {
+                val built = mutableListOf<AsrModelSpec?>()
+                val router = LanguageRoutedAsr(
+                    language = { language },
+                    runnable = { lang -> AsrModelSpec.runnableForLanguage(lang) { it in onDisk } },
+                    engineFor = { spec -> built += spec; RecordingAsr(ready = spec in onDisk) },
+                )
+                assertEquals("$language $onDisk", onDisk.isNotEmpty(), router.isReady())
+                router.warmUp()
+                router.transcribe(flowOf(ShortArray(160))).toList()
+                assertEquals("$language $onDisk", listOf(onDisk.firstOrNull() ?: AsrModelSpec.PARAKEET_V3_FP_PL_UK), built)
+            }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun modelReplacedMidSession(language: VoiceLanguage, old: AsrModelSpec, new: AsrModelSpec) = runTest {
+        var currentRunnable: AsrModelSpec? = old
+        val oldSubscribed = CompletableDeferred<Unit>()
         val receivedFrames = mutableListOf<ShortArray>()
-        val v3Engine = object : ContinuousAsr {
+        val oldEngine = object : ContinuousAsr {
             var releaseCalls = 0
             override fun isReady(): Boolean = true
             override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = flow {
-                v3Subscribed.complete(Unit)
+                oldSubscribed.complete(Unit)
                 pcm.collect { receivedFrames += it }
             }
             override fun release() {
                 releaseCalls++
             }
         }
-        val v4Engine = RecordingAsr(event = ContinuousAsrEvent.Utterance("from-v4"))
+        val newEngine = RecordingAsr(event = ContinuousAsrEvent.Utterance("from-new"))
         val router = LanguageRoutedAsr(
-            language = { VoiceLanguage.RU },
+            language = { language },
             runnable = { currentRunnable },
             engineFor = { spec ->
                 when (spec) {
-                    AsrModelSpec.GIGAAM_V3_RU -> v3Engine
-                    AsrModelSpec.GIGAAM_V4_RU_EN -> v4Engine
+                    old -> oldEngine
+                    new -> newEngine
                     else -> error("unexpected spec $spec")
                 }
             },
@@ -268,27 +340,27 @@ class LanguageRoutedAsrTest {
         val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
             router.transcribe(pcm.receiveAsFlow()).toList()
         }
-        v3Subscribed.await()
+        oldSubscribed.await()
 
         pcm.send(shortArrayOf(1))
         pcm.send(shortArrayOf(2))
         assertEquals(2, receivedFrames.size)
 
-        // v4 finishes downloading mid-session: open v3 session must continue receiving frames until pcm ends.
-        currentRunnable = AsrModelSpec.GIGAAM_V4_RU_EN
+        // The new model finishes downloading mid-session: the open session must continue receiving frames until pcm ends.
+        currentRunnable = new
         pcm.send(shortArrayOf(3))
         pcm.send(shortArrayOf(4))
         assertEquals(4, receivedFrames.size)
         assertTrue(collectJob.isActive)
-        assertEquals(0, v3Engine.releaseCalls)
+        assertEquals(0, oldEngine.releaseCalls)
 
         pcm.close()
         withTimeout(2_000L) { collectJob.join() }
 
         val nextEvents = router.transcribe(flowOf(shortArrayOf(5))).toList()
-        assertEquals(listOf(ContinuousAsrEvent.Utterance("from-v4")), nextEvents)
-        assertEquals(1, v4Engine.transcribeCalls)
-        assertEquals(1, v3Engine.releaseCalls)
+        assertEquals(listOf(ContinuousAsrEvent.Utterance("from-new")), nextEvents)
+        assertEquals(1, newEngine.transcribeCalls)
+        assertEquals(1, oldEngine.releaseCalls)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -350,7 +422,7 @@ class LanguageRoutedAsrTest {
         )
         currentLanguage = VoiceLanguage.UK
         router.transcribe(flowOf(ShortArray(160))).toList()
-        assertEquals(listOf<AsrModelSpec?>(AsrModelSpec.PARAKEET_V3_PL_UK), built)
+        assertEquals(listOf<AsrModelSpec?>(AsrModelSpec.PARAKEET_V3_FP_PL_UK), built)
     }
 
     @Test
@@ -366,7 +438,7 @@ class LanguageRoutedAsrTest {
         val ruEngine = RecordingAsr(event = ContinuousAsrEvent.Utterance("new transcript"))
         val router = LanguageRoutedAsr({ currentLanguage }) { spec ->
             when (spec) {
-                AsrModelSpec.PARAKEET_V3_PL_UK -> plEngine
+                AsrModelSpec.PARAKEET_V3_FP_PL_UK -> plEngine
                 AsrModelSpec.GIGAAM_V4_RU_EN -> ruEngine
                 else -> error("Unexpected cloud fallback: $spec")
             }

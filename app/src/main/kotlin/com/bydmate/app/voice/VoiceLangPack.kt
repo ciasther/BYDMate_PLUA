@@ -76,20 +76,6 @@ enum class VoiceLangPack(
             else -> emptySet()
         }
 
-    /** Closed lists (in the form [words] yields them) of a spoken yes and no to a suggestion. */
-    internal val yesAnswers: Set<String>
-        get() = when (this) {
-            PL -> PL_YES
-            UK -> UK_YES
-            else -> emptySet()
-        }
-    internal val noAnswers: Set<String>
-        get() = when (this) {
-            PL -> PL_NO
-            UK -> UK_NO
-            else -> emptySet()
-        }
-
     /** Prefixes of the free-text commands ([VoiceTailCommands]); null where there are none. */
     internal val tail: TailRules?
         get() = when (this) {
@@ -97,9 +83,6 @@ enum class VoiceLangPack(
             UK -> UK_TAIL
             else -> null
         }
-
-    internal fun suggestionQuestion(phrase: String): String =
-        if (this == UK) "Ви мали на увазі: $phrase?" else "Czy chodziło o: $phrase?"
 
     /** "Which: A, B or C?" over the spoken names [names] (two or more) of the options of a choice. */
     internal fun choiceQuestion(names: List<String>): String {
@@ -123,8 +106,6 @@ enum class VoiceLangPack(
     internal val chooseMusicApp: String
         get() = if (this == UK) "Оберіть музичний застосунок у налаштуваннях." else "Wybierz aplikację muzyczną w ustawieniach."
 
-    internal val declined: String get() = if (this == UK) "Гаразд." else "Dobrze."
-
     companion object {
         fun of(language: VoiceLanguage): VoiceLangPack? = entries.firstOrNull { it.language == language }
     }
@@ -136,13 +117,6 @@ private val APP_NAMES: Map<String, String> = mapOf(
     RouteNavigatorUris.GMAPS to "Google Maps", MusicApps.SPOTIFY to "Spotify",
     MusicApps.YTMUSIC to "YouTube Music", MusicApps.YANDEX to "Yandex Music", "youtube" to "YouTube",
 )
-
-private val PL_YES: Set<String> =
-    "tak,tak tak,potwierdzam,zgadza się,dokładnie,no tak".split(',').map(VoiceText::fold).toSet()
-private val PL_NO: Set<String> = "nie,nie nie,anuluj,nieważne".split(',').map(VoiceText::fold).toSet()
-private val UK_YES: Set<String> =
-    "так,так так,підтверджую,саме так,авжеж".split(',').map(VoiceText::fold).toSet()
-private val UK_NO: Set<String> = "ні,ні ні,скасуй,неважливо".split(',').map(VoiceText::fold).toSet()
 
 private val PL_NEGATIONS: Set<String> = setOf("nie")
 private val UK_NEGATIONS: Set<String> = "не,ні".split(',').map(VoiceText::fold).toSet()

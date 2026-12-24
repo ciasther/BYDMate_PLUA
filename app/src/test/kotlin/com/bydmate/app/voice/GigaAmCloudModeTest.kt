@@ -40,7 +40,7 @@ class GigaAmCloudModeTest {
 
     private class FakeRecognizerHandle(private val text: String = "") : RecognizerHandle {
         var closed = false
-        override fun decode(samples: FloatArray): String = text
+        override fun decode(samples: FloatArray, hotwords: String): String = text
         override fun close() { closed = true }
     }
 

@@ -19,7 +19,11 @@ class LocaleResourceParityTest {
     private class Res(val file: String, val text: String?, val items: Map<String, String>, val translatable: Boolean)
 
     private val resDir = File("src/main/res").takeIf { it.isDirectory } ?: File("app/src/main/res")
-    private val pluaFiles = listOf("strings_plua_voice.xml", "strings_plua_setup.xml", "strings_plua_projection.xml")
+    private val pluaFiles = listOf(
+        "strings_plua_voice.xml", "strings_plua_setup.xml", "strings_plua_projection.xml", "strings_plua_alerts2.xml",
+        "strings_plua_asr.xml", "strings_plua_card.xml", "strings_plua_start.xml", "strings_plua_talk.xml",
+        "strings_plua_trunkgate.xml",
+    )
     private val specPattern = Regex("""%(?:(\d+)\$)?[-#+0,(]*\d*(?:\.\d+)?([bBhHsScCdoxXeEfFgGaAtT])""")
     private val russianOnly = Regex("[ыэъёЫЭЪЁ]")
     private val quoted = Regex("«[^»]*»")
@@ -142,6 +146,15 @@ class LocaleResourceParityTest {
             russianOnly.containsMatchIn(own)
         }.keys
         assertTrue("Russian text in values-uk: $leaked", leaked.isEmpty())
+    }
+
+    @Test fun `Ukrainian writes kilowatt hours as its own unit, not the Belarusian one`() {
+        val folders = checkNotNull(resDir.listFiles { f -> f.name.startsWith("values-uk") }).map { it.name }
+        assertTrue("$folders", "values-uk" in folders)
+        for (folder in folders) {
+            val wrong = load(folder).filterValues { "кВтг" in it.text.orEmpty() + it.items.values.joinToString(" ") }.keys
+            assertTrue("$folder: $wrong", wrong.isEmpty())
+        }
     }
 
     @Test fun `a long Ukrainian string is not the Russian one pasted over`() {

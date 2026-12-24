@@ -1,0 +1,24 @@
+# Read by voice/free/SentenceRulesTest.kt; made up, not taken from the held-out set. What stands around a command (those of pairs_*.txt) and changes nothing.
+add привіт {}
+add добрий день, {}
+add гей автівко, {}
+add слухай, {}
+add агов, {}
+add машино, {}
+add кохана, {}
+add {}, дякую
+add {} спасибі
+add {}, наперед дякую
+add {} швидко
+add {} негайно
+add швиденько {}
+add {}, бо я поспішаю
+add {}, щоб було приємніше
+add {} щоб добре їхалося
+add {}, щоб я міг відпочити
+add допоможи мені, {}
+add будь ласкавий, {}
+add {}, якщо можеш
+add ну добре, {}
+add прошу тебе, {}
+

@@ -2,9 +2,11 @@ package com.bydmate.app.voice
 
 import com.bydmate.app.data.automation.DispatchResult
 import com.bydmate.app.data.repository.SettingsRepository
+import com.bydmate.app.voice.run.LocalTexts
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -24,8 +26,8 @@ class VoiceControllerPluaQolTest {
         rigs.clear()
     }
 
-    private fun started(lang: VoiceLanguage, echo: SelfEchoFilter = SelfEchoFilter()) =
-        LocalVoiceRig(lang, echoFilter = echo).also { rigs += it; it.start() }
+    private fun started(lang: VoiceLanguage) =
+        LocalVoiceRig(lang).also { rigs += it; it.start() }
 
     private fun LocalVoiceRig.aliases(json: String): MutableMap<String, String> {
         val data = hashMapOf(VoiceAliasStore.KEY to json)
@@ -85,26 +87,96 @@ class VoiceControllerPluaQolTest {
 
     @Test fun `the hint follows the first not-understood answer only, until ten minutes pass`() {
         val r = started(VoiceLanguage.PL)
-        val hint = VoiceRefusalText.hint(VoiceLanguage.PL)
-        val plain = VoiceLanguage.PL.notUnderstood
+        val withHint = "${VoiceLanguage.PL.notUnderstood}. ${VoiceRefusalText.hint(VoiceLanguage.PL)}"
+        val plain = LocalTexts.sayAgain(VoiceLanguage.PL)
+
+        // The first phrase of a conversation is the one that is answered aloud.
+        fun firstPhraseOfNewSession(): String {
+            r.stop()
+            r.start()
+            r.say("blablabla xyz qqq")
+            return r.spoken.last().first
+        }
 
         r.say("blablabla xyz qqq")
-        assertTrue(r.spoken.last().first, r.spoken.last().first == "$plain. $hint")
-        r.say("blablabla xyz qqq")
-        assertEquals(plain, r.spoken.last().first)
+        assertEquals(withHint, r.spoken.last().first)
+        assertEquals(plain, firstPhraseOfNewSession())
 
         r.now.addAndGet(tenMin - 1_000)
-        r.say("blablabla xyz qqq")
-        assertEquals("before the border", plain, r.spoken.last().first)
+        assertEquals("before the border", plain, firstPhraseOfNewSession())
 
         r.now.addAndGet(2_000)
+        assertEquals("after the border", withHint, firstPhraseOfNewSession())
+    }
+
+    @Test fun `a second phrase that means nothing is told on the card only`() {
+        for (lang in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            val r = started(lang)
+            r.say(if (lang == VoiceLanguage.PL) "cieplej" else "тепліше")
+            val said = r.spoken.size
+            r.say(if (lang == VoiceLanguage.PL) "kiełbasa z grilla ze szparagami" else "ковбаса з грилю зі спаржею")
+
+            assertEquals("$lang ${r.spoken}", said, r.spoken.size)
+            assertTrue(r.controller.state.value is VoiceUiState.NotUnderstood)
+            verify(exactly = 1) { r.earcon.missed() }
+            assertTrue("one of them is no end of the conversation", r.controller.sessionActive())
+        }
+    }
+
+    @Test fun `not understood twice aloud, then on the card, then the conversation is over`() {
+        for ((lang, gibberish) in listOf(VoiceLanguage.PL to "blablabla xyz qqq", VoiceLanguage.UK to "бла бла ксиз ккк")) {
+            val still = LocalTexts.stillNotUnderstood(lang)
+            val r = started(lang)
+            r.say(gibberish)
+            r.say(gibberish)
+            assertEquals("$lang", listOf("${lang.notUnderstood}. ${VoiceRefusalText.hint(lang)}", still), r.spoken.map { it.first })
+            verify(exactly = 0) { r.earcon.missed() }
+
+            r.say(gibberish)
+            assertEquals("$lang third on the card only", 2, r.spoken.size)
+            assertTrue(r.controller.sessionActive())
+            verify(exactly = 1) { r.earcon.missed() }
+
+            r.event(ContinuousAsrEvent.Utterance(gibberish))
+            awaitTrue { !r.controller.sessionActive() }
+            assertEquals("$lang fourth", 2, r.spoken.size)
+
+            r.start()
+            r.say(gibberish)
+            assertEquals("$lang a new conversation starts over", LocalTexts.sayAgain(lang), r.spoken.last().first)
+        }
+    }
+
+    @Test fun `the second answer never carries the hint nor uses it up`() {
+        val r = started(VoiceLanguage.PL)
         r.say("blablabla xyz qqq")
-        assertEquals("after the border", "$plain. $hint", r.spoken.last().first)
+        r.now.addAndGet(tenMin + 1_000)
+        r.say("blablabla xyz qqq")
+        assertEquals(LocalTexts.stillNotUnderstood(VoiceLanguage.PL), r.spoken.last().first)
+        r.stop()
+        r.start()
+        r.say("blablabla xyz qqq")
+        assertTrue(VoiceRefusalText.hint(VoiceLanguage.PL) in r.spoken.last().first)
+    }
+
+    @Test fun `two phrases in a row that mean nothing end the conversation, one in between keeps it`() {
+        val r = started(VoiceLanguage.PL)
+        r.say("cieplej")
+        r.say("kiełbasa z grilla ze szparagami")
+        r.say("zamknij wszystkie okna")
+        r.say("kiełbasa z grilla ze szparagami")
+        assertTrue(r.controller.sessionActive())
+
+        r.event(ContinuousAsrEvent.Utterance("kiełbasa z grilla ze szparagami"))
+        awaitTrue { !r.controller.sessionActive() }
+        assertTrue(r.statuses.any { it.first == VoiceUiState.Closing(CloseReason.SILENCE) })
     }
 
     @Test fun `a refusal that is not a misunderstanding never uses up the hint`() {
         val r = started(VoiceLanguage.PL)
         r.say("włącz światła drogowe")
+        r.stop()
+        r.start()
         r.say("blablabla xyz qqq")
         assertEquals("${VoiceLanguage.PL.notUnderstood}. ${VoiceRefusalText.hint(VoiceLanguage.PL)}", r.spoken.last().first)
     }
@@ -125,7 +197,7 @@ class VoiceControllerPluaQolTest {
 
         val e = r.journal.entries.value.single()
         assertEquals(VoiceJournalEntry.Outcome.BLOCKED, e.outcome)
-        assertEquals(VoiceRefusalText.noReason(VoiceLanguage.PL), e.reason)
+        assertEquals(VoiceLanguage.PL.failed, e.reason)
         assertEquals(1, r.actions.size)
     }
 
@@ -151,11 +223,10 @@ class VoiceControllerPluaQolTest {
     }
 
     @Test fun `an alias runs after the echo filter, so the assistant's own words never trigger it`() {
-        val echo = SelfEchoFilter()
-        val r = started(VoiceLanguage.PL, echo)
+        val r = started(VoiceLanguage.PL)
         r.aliases("""[{"heard":"abrakadabra","target":"zamknij wszystkie okna","lang":"pl"}]""")
-        echo.noteSpoken("abrakadabra")
-        echo.onPlaybackEnd()
+        r.echo.noteSpoken("abrakadabra")
+        r.echo.onPlaybackEnd()
         r.say("abrakadabra", capturedAtMs = r.now.get() + 100)
 
         assertTrue("an echo of our own speech must not run an alias", r.actions.isEmpty())

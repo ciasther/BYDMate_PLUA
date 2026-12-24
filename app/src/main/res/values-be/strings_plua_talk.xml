@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk_button_speak">Гаварыць</string>
+    <string name="talk_button_setup">Падрыхтаваць асістэнта</string>
+    <string name="talk_setup_title">Асістэнт яшчэ не гатовы</string>
+    <string name="talk_setup_text">Уключыце яго і спампуйце маўленне, далей дастаткова гаварыць</string>
+    <string name="talk_state_idle">Націсніце і гаварыце</string>
+    <string name="talk_help_intro">Гаварыце як зручна – гэта толькі прыклады. Націсніце на фразу са стрэлкай, каб выканаць яе.</string>
+    <string name="talk_journal_clear">Ачысціць</string>
+    <string name="talk_journal_empty">Пакуль нічога не сказана</string>
+    <string name="talk_heard">Пачута: %1$s</string>
+    <string name="talk_verdict_done">Зроблена</string>
+    <string name="talk_verdict_asked">Зададзена пытанне</string>
+    <string name="talk_verdict_not_understood">Не зразумета</string>
+    <string name="talk_verdict_failed">Не зроблена</string>
+    <string name="talk_note_rule">Аўтаматызацыя: %1$s</string>
+    <string name="talk_reason_unknown">Паспрабуйце сказаць інакш</string>
+    <string name="talk_reason_no_value">Аўто не паведаміла гэтых даных</string>
+    <string name="talk_reason_silence">Слоў не было чуваць</string>
+    <string name="talk_reason_recognition">Распазнаванне маўлення не спрацавала – паспрабуйце яшчэ раз</string>
+    <string name="talk_reason_setup">Няма файлаў распазнавання маўлення – падрыхтуйце асістэнта</string>
+    <string name="talk_reason_echo">Асістэнт пачуў уласны голас</string>
+    <string name="talk_reason_stopped">Размова была перапынена</string>
+    <string name="talk_reason_speed">Хуткасць аўто невядомая, таму дзеля бяспекі нічога не зроблена</string>
+    <string name="talk_reason_park">Гэта працуе толькі на стаянцы</string>
+    <string name="talk_reason_temperature">Аўто не паведаміла зададзеную тэмпературу</string>
+    <string name="talk_reason_car">Аўто не выканала просьбу</string>
+    <string name="talk_reason_internal">Нешта пайшло не так – паспрабуйце яшчэ раз</string>
+    <string name="talk_shortcut_short">Гаварыць з аўто</string>
+    <string name="talk_tile_label">Асістэнт</string>
+    <string name="hud_remaining_time">%1$s хв</string>
+    <string name="update_error_server">Сервер абнаўленняў адказаў памылкай %1$d</string>
+    <string name="update_error_empty">Сервер абнаўленняў даслаў пусты адказ</string>
+    <string name="update_error_no_version">Сервер абнаўленняў не ўказаў версію</string>
+    <string name="update_error_no_file">У версіі %1$s няма файла для ўсталявання</string>
+    <string name="update_download_failed">Не ўдалося спампаваць абнаўленне</string>
+    <string name="backup_file_caption">BYDMate: рэзервовая копія %1$s, %2$s МБ</string>
+    <string name="talk_left_tap_mode">Гаварыць з асістэнтам</string>
+    <string name="talk_help_own_rules">Вашы аўтаматызацыі</string>
+    <string name="talk_help_own_places">Вашы месцы</string>
+</resources>

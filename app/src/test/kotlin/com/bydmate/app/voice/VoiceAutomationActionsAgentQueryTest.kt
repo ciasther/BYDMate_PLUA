@@ -45,7 +45,7 @@ class VoiceAutomationActionsAgentQueryTest {
         listening: Boolean = false,
         ttsEngine: TtsEngine = mockk(relaxed = true) {
             every { speaking } returns MutableStateFlow(false)
-            every { speak(any()) } returns true
+            every { speak(any(), any()) } returns true
         },
         audioCapture: AudioCapture = mockk(relaxed = true),
         orchestrator: AgentOrchestrator = mockk(relaxed = true),
@@ -69,6 +69,7 @@ class VoiceAutomationActionsAgentQueryTest {
         // Never touch the real static overlay in JVM tests.
         actions.isOrbShowing = { false }
         actions.canShowOrb = { false }
+        actions.voiceLanguage = { VoiceLanguage.RU }
         return actions to ttsEngine
     }
 
@@ -78,7 +79,7 @@ class VoiceAutomationActionsAgentQueryTest {
         val (actions, tts) = makeActions(orchestrator = orch)
         val r = actions.agentQuery("сводка погоды")
         assertTrue(r.success)
-        verify(exactly = 1) { tts.speak("Солнечно") }
+        verify(exactly = 1) { tts.speak("Солнечно", null) }
     }
 
     @Test fun `agent disabled maps to failure with reason`() = runTest {
@@ -134,7 +135,7 @@ class VoiceAutomationActionsAgentQueryTest {
         assertFalse(r.success)
         assertEquals("идёт звонок, действие пропущено", r.reason)
         coVerify(exactly = 0) { orch.askDetached(any()) }
-        verify(exactly = 0) { tts.speak(any()) }
+        verify(exactly = 0) { tts.speak(any(), any()) }
     }
 
     @Test fun `a phone projection on screen still answers the query`() = runTest {
@@ -142,7 +143,7 @@ class VoiceAutomationActionsAgentQueryTest {
         coEvery { orch.askDetached("тест") } returns AgentResult.Answer("Ок", emptyList())
         val (actions, tts) = makeActions(orchestrator = orch).also { phoneSession = PhoneSession.PROJECTION }
         assertTrue(actions.agentQuery("тест").success)
-        verify(exactly = 1) { tts.speak("Ок") }
+        verify(exactly = 1) { tts.speak("Ок", null) }
     }
 
     @Test fun `live voice session drops the query without calling the agent`() = runTest {
@@ -159,7 +160,7 @@ class VoiceAutomationActionsAgentQueryTest {
         val listeningFlow = MutableStateFlow(false)
         val tts = mockk<TtsEngine>(relaxed = true) {
             every { speaking } returns MutableStateFlow(false)
-            every { speak(any()) } returns true
+            every { speak(any(), any()) } returns true
         }
         val capture = mockk<AudioCapture>(relaxed = true)
         val orch = mockk<AgentOrchestrator>()
@@ -188,11 +189,12 @@ class VoiceAutomationActionsAgentQueryTest {
         )
         actions.isOrbShowing = { false }
         actions.canShowOrb = { false }
+        actions.voiceLanguage = { VoiceLanguage.RU }
 
         val r = actions.agentQuery("тест")
         assertFalse(r.success)
         assertEquals("идёт голосовая сессия, действие пропущено", r.reason)
-        verify(exactly = 0) { tts.speak(any()) }
+        verify(exactly = 0) { tts.speak(any(), any()) }
         verify(exactly = 0) { capture.duckMusic() }
     }
 

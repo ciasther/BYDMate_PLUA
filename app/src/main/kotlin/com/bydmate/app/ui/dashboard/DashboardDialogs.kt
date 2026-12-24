@@ -1,13 +1,21 @@
 package com.bydmate.app.ui.dashboard
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -21,6 +29,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bydmate.app.R
@@ -52,17 +61,18 @@ internal fun FuelDetailDialog(state: DashboardUiState, onEditPrice: () -> Unit, 
             state.fuelTotalL?.let { stringResource(R.string.dashboard_fuel_liters_value, it) } ?: "—")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.dashboard_fuel_popup_price), color = TextSecondary, fontSize = 13.sp)
+            Text(stringResource(R.string.dashboard_fuel_popup_price), color = TextSecondary, fontSize = 14.sp,
+                modifier = Modifier.weight(1f).padding(end = 8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(state.fuelPricePerLiter?.let { "%.2f %s".format(it, state.currencySymbol) } ?: "—",
-                    color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                     fontFamily = FontFamily.Monospace)
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.dashboard_fuel_price_edit), color = AccentGreen, fontSize = 13.sp,
-                    modifier = Modifier.clickable { onEditPrice() })
+                Text(stringResource(R.string.dashboard_fuel_price_edit), color = AccentGreen, fontSize = 14.sp,
+                    modifier = Modifier.clickable { onEditPrice() }.heightIn(min = 56.dp).wrapContentHeight())
             }
         }
-        Text(stringResource(R.string.dashboard_fuel_footer), color = TextMuted, fontSize = 11.sp)
+        Text(stringResource(R.string.dashboard_fuel_footer), color = TextMuted, fontSize = 14.sp)
     }
 }
 
@@ -70,6 +80,8 @@ internal fun FuelDetailDialog(state: DashboardUiState, onEditPrice: () -> Unit, 
 // TRIP counter detail popup helpers
 // ============================================================================
 
+/** The label and its value at the two ends of a line; when they do not fit, the value goes below the label. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun TripDetailRow(
     label: String,
@@ -79,10 +91,10 @@ private fun TripDetailRow(
     indent: Boolean = false,
     small: Boolean = false,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = labelColor, fontSize = if (small) 12.sp else 13.sp,
-            modifier = if (indent) Modifier.padding(start = 14.dp) else Modifier)
-        Text(value, color = valueColor, fontSize = if (small) 12.sp else 13.sp,
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = labelColor, fontSize = 14.sp,
+            modifier = Modifier.padding(start = if (indent) 14.dp else 0.dp, end = 8.dp))
+        Text(value, color = valueColor, fontSize = 14.sp,
             fontWeight = if (small) FontWeight.Normal else FontWeight.SemiBold,
             fontFamily = FontFamily.Monospace)
     }
@@ -108,7 +120,8 @@ internal fun TripCounterDialog(
                     java.text.SimpleDateFormat("d MMMM", java.util.Locale.getDefault())
                         .format(java.util.Date(ui.resetTs)),
                     ((System.currentTimeMillis() - ui.resetTs) / 86_400_000L)),
-                color = TextMuted, fontSize = 11.sp)
+                color = TextMuted, fontSize = 14.sp, textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f).padding(start = 8.dp))
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Text("%.1f".format(ui.km), color = TextPrimary, fontSize = 30.sp,
@@ -137,7 +150,7 @@ internal fun TripCounterDialog(
         TripDetailRow(stringResource(R.string.dashboard_trip_cost_label),
             "%.2f %s".format(ui.cost, currencySymbol))
         HorizontalDivider(color = CardBorder)
-        Text(stringResource(R.string.dashboard_trip_auto_reset_label), color = TextSecondary, fontSize = 12.sp)
+        Text(stringResource(R.string.dashboard_trip_auto_reset_label), color = TextSecondary, fontSize = 14.sp)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -153,7 +166,7 @@ internal fun TripCounterDialog(
                 TripAutoResetChip(stringResource(chipLabel), selected = m == mode) { onModeChange(m) }
             }
         }
-        Text(stringResource(R.string.dashboard_trip_reset_hint), color = TextMuted, fontSize = 11.sp,
+        Text(stringResource(R.string.dashboard_trip_reset_hint), color = TextMuted, fontSize = 14.sp,
             modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -164,11 +177,12 @@ private fun TripAutoResetChip(label: String, selected: Boolean, onClick: () -> U
     androidx.compose.material3.FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label, fontSize = 12.sp) },
+        label = { Text(label, fontSize = 14.sp) },
+        modifier = Modifier.heightIn(min = 56.dp),
         shape = RoundedCornerShape(8.dp),
         colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
             selectedContainerColor = AccentGreen,
-            selectedLabelColor = Color.White,
+            selectedLabelColor = NavyDark,
             containerColor = CardSurfaceElevated,
             labelColor = TextSecondary
         ),
@@ -179,4 +193,102 @@ private fun TripAutoResetChip(label: String, selected: Boolean, onClick: () -> U
             selected = selected
         )
     )
+}
+
+/** Popup of the insight card: the dynamics table and the insights of the chosen period. */
+@Composable
+internal fun InsightDialog(state: DashboardUiState, onPeriod: (Int) -> Unit, onDismiss: () -> Unit) {
+    val toneColor = statusColor(state.effectiveInsightTone)
+    CardDetailDialog(
+        title = null,
+        borderColor = toneColor,
+        onDismiss = onDismiss
+    ) {
+        val dynamics = state.insightDynamics
+        val insights = state.insightInsights
+        val hasContent = dynamics.isNotEmpty() || insights.isNotEmpty()
+        if (hasContent) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = state.insightPeriodDays == 7,
+                    onClick = { onPeriod(7) },
+                    label = { Text(stringResource(R.string.insight_period_week), fontSize = 14.sp) },
+                    modifier = Modifier.heightIn(min = 56.dp),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = AccentGreen.copy(alpha = 0.25f),
+                        selectedLabelColor = AccentGreen
+                    ),
+                )
+                FilterChip(
+                    selected = state.insightPeriodDays == 30,
+                    onClick = { onPeriod(30) },
+                    label = { Text(stringResource(R.string.insight_period_month), fontSize = 14.sp) },
+                    modifier = Modifier.heightIn(min = 56.dp),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = AccentGreen.copy(alpha = 0.25f),
+                        selectedLabelColor = AccentGreen
+                    ),
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            // Dynamics table
+            if (dynamics.isNotEmpty()) {
+                Column {
+                    dynamics.forEach { metric ->
+                        if (metric.section != null) {
+                            Text(
+                                metric.section,
+                                color = TextMuted,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp)
+                            )
+                        }
+                        DynamicsRow(metric = metric)
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+            // Divider
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color(0xFF2A2A2E))
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            // Insights as bullet points
+            if (insights.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    insights.forEach { text ->
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 7.dp, end = 8.dp)
+                                    .size(5.dp)
+                                    .background(
+                                        toneColor.copy(alpha = 0.5f),
+                                        shape = CircleShape
+                                    )
+                            )
+                            StyledInsightText(text = text, bulletColor = toneColor)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            // Footer
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                state.insightDate?.let {
+                    Text(it, color = TextMuted, fontSize = 14.sp)
+                }
+            }
+        } else {
+            Text(stringResource(R.string.dashboard_insight_no_data), color = TextMuted, fontSize = 14.sp)
+        }
+    }
 }

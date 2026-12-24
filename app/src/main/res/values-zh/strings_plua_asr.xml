@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="asr_better_model_title">有更好的语音识别可用</string>
+    <string name="asr_better_model_desc">助手始终可以正常使用。新模型漏掉的词更少。</string>
+</resources>

@@ -1,0 +1,27 @@
+# Read by voice/free/SentenceRulesTest.kt; made up, not taken from the held-out set. <do> command, every two of them; <join> template.
+join {a} і {b}
+join {a} {b}
+join {a}, {b}
+join {a} а потім {b}
+join {a} та {b}
+join {a} ну і {b}
+join {a} і ще {b}
+join давай {a} і {b}
+join {a} і одразу {b}
+join {a} а заодно {b}
+do закрий люк
+do відкрий вікно пасажира
+do вимкни клімат
+do увімкни радіо
+do увімкни підігрів сидіння
+do вимкни підігрів керма
+do постав 20 градусів
+do зроби прохолодніше
+do зроби музику гучніше
+do запали світло в салоні
+do відкрий шторку
+do закрий багажник
+do увімкни аварійку
+do увімкни масаж
+do увімкни режим спорт
+do зменш обдув

@@ -1,6 +1,9 @@
 package com.bydmate.app.ui.overlay
 
 import android.content.Context
+import com.bydmate.app.voice.CloseReason
+import com.bydmate.app.voice.VoiceQuestion
+import com.bydmate.app.voice.VoiceUiState
 import io.mockk.mockk
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
@@ -50,10 +53,11 @@ class ListeningOverlayTest {
     fun tearDown() {
         // ListeningOverlay is a process-wide singleton object -- leave it in a clean state so this
         // test's fakes never leak into another test in the same JVM fork.
-        ListeningOverlay.poster = { it.run() } // make sure a pending hide() below runs synchronously
+        ListeningOverlay.poster = { r, _ -> r.run() } // make sure a pending hide() below runs synchronously
         ListeningOverlay.hide()
+        ListeningOverlay.setStatus(VoiceUiState.Preparing, null)
         ListeningOverlay.clearDialog() // dialog state is a process-wide singleton too -- reset it
-        ListeningOverlay.attachWindow = { _, initial -> error("attachWindow not stubbed: $initial") }
+        ListeningOverlay.attachWindow = { error("attachWindow not stubbed") }
         ListeningOverlay.permissionCheck = { context -> ListeningOverlay.canShow(context) }
         Dispatchers.resetMain()
     }
@@ -62,14 +66,14 @@ class ListeningOverlayTest {
     // against the not-yet-destroyed old one.
     @Test fun `hide then immediate show attaches a second window, not a no-op`() = runBlocking {
         var attachCount = 0
-        ListeningOverlay.attachWindow = { _, _ -> attachCount++; FakeHandle() }
-        ListeningOverlay.poster = { it.run() }
+        ListeningOverlay.attachWindow = { attachCount++; FakeHandle() }
+        ListeningOverlay.poster = { r, _ -> r.run() }
 
-        ListeningOverlay.show(context, "Слушаю")
+        ListeningOverlay.show(context)
         assertEquals(1, attachCount)
 
         ListeningOverlay.hide()
-        ListeningOverlay.show(context, "Слушаю")
+        ListeningOverlay.show(context)
 
         assertEquals(2, attachCount) // second show() actually attached a new window
     }
@@ -78,17 +82,17 @@ class ListeningOverlayTest {
     // a new window is already active by the time it runs.
     @Test fun `deferred cleanup destroys only the OLD handle even when a new one is already active`() = runBlocking {
         val handles = mutableListOf<FakeHandle>()
-        ListeningOverlay.attachWindow = { _, _ -> FakeHandle().also { handles.add(it) } }
+        ListeningOverlay.attachWindow = { FakeHandle().also { handles.add(it) } }
         // Deferred poster: capture the runnable instead of running it immediately, so hide()'s
         // teardown can be fired AFTER a new show() has already attached.
         var deferred: Runnable? = null
-        ListeningOverlay.poster = { r -> deferred = r }
+        ListeningOverlay.poster = { r, _ -> deferred = r }
 
-        ListeningOverlay.show(context, "Слушаю")
+        ListeningOverlay.show(context)
         val oldHandle = handles[0]
 
         ListeningOverlay.hide() // captures oldHandle locally, clears `active`, defers destroy()
-        ListeningOverlay.show(context, "Слушаю") // must NOT no-op -- attaches a new handle
+        ListeningOverlay.show(context) // must NOT no-op -- attaches a new handle
         val newHandle = handles[1]
 
         deferred?.run() // now actually run the deferred cleanup
@@ -101,14 +105,14 @@ class ListeningOverlayTest {
     // permanently in shown-state -- a later show() has to try again.
     @Test fun `attach failure leaves state cleared so a later show works`() = runBlocking {
         var attempt = 0
-        ListeningOverlay.attachWindow = { _, _ ->
+        ListeningOverlay.attachWindow = {
             attempt++
             if (attempt == 1) throw RuntimeException("addView failed") else FakeHandle()
         }
-        ListeningOverlay.poster = { it.run() }
+        ListeningOverlay.poster = { r, _ -> r.run() }
 
-        ListeningOverlay.show(context, "Слушаю") // attachWindow throws; must not commit `active`
-        ListeningOverlay.show(context, "Слушаю") // must attempt again, not silently no-op forever
+        ListeningOverlay.show(context) // attachWindow throws; must not commit `active`
+        ListeningOverlay.show(context) // must attempt again, not silently no-op forever
 
         assertEquals(2, attempt)
     }
@@ -128,7 +132,7 @@ class ListeningOverlayTest {
             var attachCount = 0
             val firstAttachStarted = CountDownLatch(1)
             val releaseFirstAttach = CountDownLatch(1)
-            ListeningOverlay.attachWindow = { _, _ ->
+            ListeningOverlay.attachWindow = {
                 attachCount++
                 if (attachCount == 1) {
                     firstAttachStarted.countDown()
@@ -136,7 +140,7 @@ class ListeningOverlayTest {
                 }
                 FakeHandle()
             }
-            ListeningOverlay.poster = { it.run() }
+            ListeningOverlay.poster = { r, _ -> r.run() }
             val permissionChecks = AtomicInteger()
             val secondPassedCheck = CountDownLatch(1)
             ListeningOverlay.permissionCheck = {
@@ -144,9 +148,9 @@ class ListeningOverlayTest {
                 true
             }
 
-            val job1 = launch(Dispatchers.IO) { ListeningOverlay.show(context, "a") }
+            val job1 = launch(Dispatchers.IO) { ListeningOverlay.show(context) }
             assertTrue(firstAttachStarted.await(2, TimeUnit.SECONDS)) // job1 is inside attachWindow; active still null
-            val job2 = launch(Dispatchers.IO) { ListeningOverlay.show(context, "b") }
+            val job2 = launch(Dispatchers.IO) { ListeningOverlay.show(context) }
             // job2 passed its pre-dispatch check while active is still null...
             assertTrue(secondPassedCheck.await(10, TimeUnit.SECONDS))
             // ...and its Main block is queued behind job1's.
@@ -164,7 +168,7 @@ class ListeningOverlayTest {
         }
     }
 
-    // --- Wave D2 Task 5: dialog block state + composite teardown ---
+    // --- Wave D2 Task 5: dialog block state ---
 
     // (a) The three dialog mutators are pure state changes -- calling them before show() must not
     // throw and must still update the observable state (the window just is not there to render it).
@@ -196,21 +200,130 @@ class ListeningOverlayTest {
         assertEquals(null, ListeningOverlay.answerText)
     }
 
-    // (c) hide() must tear down BOTH windows -- realAttach wraps the pill and dialog handles in a
-    // CompositeOverlayHandle, whose destroy() forwards to every child.
-    @Test fun `hide destroys every window the composite handle wraps`() = runBlocking {
-        val pill = FakeHandle()
-        val dialog = FakeHandle()
-        ListeningOverlay.attachWindow = { _, _ ->
-            ListeningOverlay.CompositeOverlayHandle(listOf(pill, dialog))
-        }
-        ListeningOverlay.poster = { it.run() }
+    // --- the farewell: why the conversation is over stays readable, and never blocks the next one ---
 
-        ListeningOverlay.show(context, "Слушаю")
+    @Test fun `a closed conversation stays on the card for 2 s, any other card goes at once`() = runBlocking {
+        val delays = mutableListOf<Long>()
+        val handles = mutableListOf<FakeHandle>()
+        ListeningOverlay.attachWindow = { FakeHandle().also { handles.add(it) } }
+        ListeningOverlay.poster = { r, delayMs -> delays += delayMs; r.run() }
+
+        ListeningOverlay.show(context)
+        ListeningOverlay.setStatus(VoiceUiState.Closing(CloseReason.SILENCE), null)
+        ListeningOverlay.setStatus(VoiceUiState.Idle, null)
+        assertEquals("Idle must not wipe the reason", VoiceUiState.Closing(CloseReason.SILENCE), ListeningOverlay.state)
+        ListeningOverlay.hide()
+        ListeningOverlay.show(context)
+        assertEquals("a new conversation starts clean", VoiceUiState.Preparing, ListeningOverlay.state)
         ListeningOverlay.hide()
 
-        assertTrue(pill.destroyed)
-        assertTrue(dialog.destroyed)
+        assertEquals(listOf(2_000L, 0L), delays)
+        assertTrue(handles.all { it.destroyed })
+    }
+
+    @Test fun `the card with the setup button stays 8 s, a message goes at once`() = runBlocking {
+        val delays = mutableListOf<Long>()
+        ListeningOverlay.attachWindow = { FakeHandle() }
+        ListeningOverlay.poster = { r, delayMs -> delays += delayMs; r.run() }
+
+        for (state in listOf(VoiceUiState.Closing(CloseReason.NO_MIC), VoiceUiState.Blocked("x", needsSetup = true), VoiceUiState.Blocked("x"))) {
+            ListeningOverlay.show(context)
+            ListeningOverlay.setStatus(state, null)
+            ListeningOverlay.hide()
+        }
+        ListeningOverlay.setStatus(VoiceUiState.Closing(CloseReason.NO_MIC), null)
+        assertTrue(ListeningOverlay.announce(context, "Zostaw kluczyki"))
+        ListeningOverlay.endAnnouncement()
+        assertEquals(listOf(8_000L, 8_000L, 0L, 0L), delays)
+    }
+
+    @Test fun `the setup button takes the card down and opens the setup exactly once`() = runBlocking {
+        val before = ListeningOverlay.actions
+        var now = 10_000L
+        ListeningOverlay.nowMs = { now }
+        ListeningOverlay.actions = mockk(relaxed = true)
+        try {
+            for (hidden in listOf(false, true)) {
+                val handle = FakeHandle()
+                val pending = mutableListOf<Runnable>()
+                ListeningOverlay.attachWindow = { handle }
+                ListeningOverlay.poster = { r, _ -> pending += r }
+                ListeningOverlay.show(context)
+                ListeningOverlay.setStatus(VoiceUiState.Closing(CloseReason.NO_MIC), null)
+                if (hidden) ListeningOverlay.hide()
+                ListeningOverlay.taps.shown(emptyList())
+                ListeningOverlay.taps.shown(listOf(CardAction.Setup))
+                now += 1_000
+                var opened = 0
+                repeat(2) {
+                    ListeningOverlay.onAction(CardAction.Setup) {
+                        assertTrue("the card is gone before the setup opens", handle.destroyed)
+                        opened++
+                    }
+                }
+                pending.forEach { it.run() }
+                assertEquals("hidden=$hidden", 1, opened)
+                assertFalse(ListeningOverlay.isShowing())
+            }
+        } finally {
+            ListeningOverlay.actions = before
+            ListeningOverlay.nowMs = { System.nanoTime() / 1_000_000L }
+        }
+    }
+
+    @Test fun `a new conversation takes the farewell card down at once`() = runBlocking {
+        val handles = mutableListOf<FakeHandle>()
+        val pending = mutableListOf<Runnable>()
+        ListeningOverlay.attachWindow = { FakeHandle().also { handles.add(it) } }
+        ListeningOverlay.poster = { r, _ -> pending += r }
+
+        ListeningOverlay.show(context)
+        ListeningOverlay.setStatus(VoiceUiState.Closing(CloseReason.USER), null)
+        ListeningOverlay.hide()
+        ListeningOverlay.show(context)
+        assertTrue(handles[0].destroyed)
+
+        pending.forEach { it.run() }
+        assertFalse(handles[1].destroyed)
+    }
+
+    @Test fun `a message never takes the card from a conversation, a conversation takes it from a message`() = runBlocking {
+        var attached = 0
+        ListeningOverlay.attachWindow = { attached++; FakeHandle() }
+        ListeningOverlay.poster = { r, _ -> r.run() }
+
+        assertTrue(ListeningOverlay.announce(context, "Zostaw kluczyki"))
+        ListeningOverlay.show(context)
+        assertEquals(null, ListeningOverlay.announcementText)
+        ListeningOverlay.endAnnouncement()
+        assertTrue("the conversation stays", ListeningOverlay.isShowing())
+        assertFalse(ListeningOverlay.announce(context, "Druga wiadomość"))
+        assertEquals(1, attached)
+    }
+
+    @Test fun `a touch answers only the question on the card`() {
+        val given = mutableListOf<Pair<Long, Int>>()
+        val before = ListeningOverlay.actions
+        var now = 10_000L
+        ListeningOverlay.nowMs = { now }
+        ListeningOverlay.actions = object : OverlayActions {
+            override fun end() = Unit
+            override fun interrupt() = Unit
+            override fun answer(questionId: Long, index: Int) { given += questionId to index }
+            override fun undo() = Unit
+        }
+        try {
+            ListeningOverlay.setStatus(VoiceUiState.Asking(VoiceQuestion(2, "?", VoiceQuestion.Kind.CONFIRM, listOf("Tak", "Nie"))), null)
+            ListeningOverlay.taps.shown(listOf(CardAction.Answer(1, 0), CardAction.Answer(2, 0)))
+            now += 1_000
+            ListeningOverlay.onAction(CardAction.Answer(1, 0))
+            ListeningOverlay.onAction(CardAction.Answer(2, 0))
+            ListeningOverlay.onAction(CardAction.Answer(2, 0))
+            assertEquals(listOf(2L to 0), given)
+        } finally {
+            ListeningOverlay.actions = before
+            ListeningOverlay.nowMs = { System.nanoTime() / 1_000_000L }
+        }
     }
 
     // --- Task 4 regression: teardown order (removeView-before-onDestroy discipline) ---
@@ -221,15 +334,15 @@ class ListeningOverlayTest {
     // by code review and verified on-device; it cannot be split via this JVM seam.
     @Test fun `rapid show then hide before traversal destroys the handle`() = runBlocking {
         var destroyed = false
-        ListeningOverlay.attachWindow = { _, _ ->
+        ListeningOverlay.attachWindow = {
             object : ListeningOverlay.OverlayHandle {
                 override fun destroy() { destroyed = true }
             }
         }
         // Run cleanup inline (simulates traversal arriving before poster fires, i.e., the race).
-        ListeningOverlay.poster = { it.run() }
+        ListeningOverlay.poster = { r, _ -> r.run() }
 
-        ListeningOverlay.show(context, "Слушаю")
+        ListeningOverlay.show(context)
         // hide() immediately — before any real WindowManager traversal would have run.
         ListeningOverlay.hide()
 

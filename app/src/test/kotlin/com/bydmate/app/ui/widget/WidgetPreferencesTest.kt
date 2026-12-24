@@ -103,6 +103,29 @@ class WidgetPreferencesTest {
         assertEquals(LeftTapMode.APP, fresh.getLeftTapMode())
     }
 
+    // --- new PL/UK install: the left tap talks ---
+
+    @Test fun `a new install talks on the left tap but does not switch the zone on`() {
+        prefs.seedTalkLeftTap()
+        assertEquals(LeftTapMode.TALK, prefs.getLeftTapMode())
+        assertFalse(prefs.isLeftTapZoningEnabled())
+        prefs.setLeftTapZoningEnabled(true)
+        assertFalse("does not open an app", prefs.leftTapOpensApp())
+    }
+
+    @Test fun `a left tap already chosen in any way is left alone`() {
+        val chosen = listOf(
+            WidgetPreferences.KEY_LEFT_TAP_MODE to "SPLIT",
+            WidgetPreferences.KEY_LEFT_TAP_ZONING to false,
+            WidgetPreferences.KEY_LEFT_TAP_APP_PKG to "ru.yandex.music",
+        )
+        for ((key, value) in chosen) {
+            val stored = mutableMapOf<String, Any?>(key to value)
+            WidgetPreferences(fakeSharedPrefs(stored)).seedTalkLeftTap()
+            assertEquals(key, mapOf<String, Any?>(key to value), stored)
+        }
+    }
+
     // --- hide-in-apps tests ---
 
     @Test fun `setHideInApps empty clears the selection`() {

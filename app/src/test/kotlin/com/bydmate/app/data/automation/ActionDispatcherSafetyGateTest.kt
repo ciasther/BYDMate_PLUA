@@ -6,11 +6,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * Tests for the composite safety gate [ActionDispatcher.safetyBlockReason] which
- * combines blocked-pattern, frunk parked-only, door-unlock, and window/sunroof
+ * combines blocked-pattern, front and rear trunk parked-only, door-unlock, and window/sunroof
  * speed checks into a single pure function used by the "Выполнить сейчас" button,
  * and of the frunk and door-unlock gates it is built from. Door unlock ("车门解锁")
  * is forbidden above 30 km/h and at unknown speed; locking ("车门上锁") is never gated.
@@ -38,6 +39,37 @@ class ActionDispatcherSafetyGateTest {
         assertEquals(BlockReason.FrunkMoving(1), gate("前备箱打开", 1))
         assertNull(gate("前备箱打开", 0))
         assertEquals(BlockReason.FrunkSpeedUnknown, ActionDispatcher.safetyBlockReason("前备箱打开", null))
+    }
+
+    @Test fun `rear trunk open only when parked and fails closed`() {
+        assertNull(gate("开后备箱", 0))
+        assertEquals(BlockReason.TrunkMoving(1), gate("开后备箱", 1))
+        assertEquals(BlockReason.TrunkMoving(130), gate("开后备箱", 130))
+        assertEquals("a snapshot without speed", BlockReason.TrunkSpeedUnknown, gate("开后备箱", null))
+        assertEquals("no snapshot", BlockReason.TrunkSpeedUnknown, ActionDispatcher.safetyBlockReason("开后备箱", null))
+    }
+
+    @Test fun `closing either trunk is never gated`() {
+        for (close in listOf("关后备箱", "前备箱关闭")) {
+            assertNull(close, gate(close, 130))
+            assertNull(close, ActionDispatcher.safetyBlockReason(close, null))
+            assertFalse(close, ActionDispatcher.isSpeedGated(close))
+        }
+    }
+
+    // isSpeedGated decides whether the car is asked for its speed at all: a command it misses would
+    // reach its gate with no reading, or worse, skip it.
+    @Test fun `every command with a speed limit is known as speed gated and refused at unknown speed`() {
+        val gated = listOf("开后备箱", "前备箱打开", "车门解锁", "车窗全开", "主驾打开10", "天窗打开50", "雪地模式")
+        for (command in gated) {
+            assertTrue(command, ActionDispatcher.isSpeedGated(command))
+            assertNotNull(command, ActionDispatcher.speedOnlyBlockReason(command, null))
+            assertNull("$command at 0", ActionDispatcher.speedOnlyBlockReason(command, 0))
+        }
+        for (command in listOf("车门上锁", "车窗关闭", "天窗打开0", "运动模式", "自动空调")) {
+            assertFalse(command, ActionDispatcher.isSpeedGated(command))
+            assertNull(command, ActionDispatcher.speedOnlyBlockReason(command, null))
+        }
     }
 
     @Test fun `unlock blocked above 30 and fails closed`() {

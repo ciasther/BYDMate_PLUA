@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_start_welcome_title">欢迎使用 BYDMate</string>
+    <string name="plua_start_other_language">其他语言 / Other language</string>
+    <string name="plua_start_bilingual">波兰语和乌克兰语 – 自动识别</string>
+    <string name="plua_start_other_languages">其他语言</string>
+    <string name="plua_start_step_access">权限</string>
+    <string name="plua_start_step_download">下载</string>
+    <string name="plua_start_access_q">允许麦克风和悬浮窗</string>
+    <string name="plua_start_access_hint">麦克风用来听您说话，地图上方的窗口提示何时开口。</string>
+    <string name="plua_start_access_mic">麦克风</string>
+    <string name="plua_start_access_overlay">显示在其他应用上层</string>
+    <string name="plua_start_access_granted">已允许</string>
+    <string name="plua_start_access_missing">需要权限</string>
+    <string name="plua_start_mic_allow">允许使用麦克风</string>
+    <string name="plua_start_tap_to_copy">点按即可复制</string>
+    <string name="plua_start_download_q">下载识别和语音</string>
+    <string name="plua_start_download_hint">只需一次，之后助手无需联网即可使用。</string>
+    <string name="plua_start_download_size">总下载量：%1$d MB</string>
+    <string name="plua_start_download_ready">助手已就绪</string>
+    <string name="plua_start_download_mobile">车辆未连接 Wi-Fi。使用移动数据下载吗？</string>
+    <string name="plua_start_download_now">立即下载</string>
+    <string name="plua_start_download_failed">下载中断。已完成的部分已保留，其余将重新下载。</string>
+    <string name="plua_start_test_hint">点按圆圈或按方向盘按键，然后说出这句话。</string>
+    <string name="plua_start_test_downloading">仍在下载：%1$d%%。完成后即可试用。</string>
+    <string name="plua_start_test_no_models">请先在上一步下载识别和语音。</string>
+    <string name="plua_start_try_title">试一试</string>
+    <string name="plua_start_close_on">立即结束</string>
+    <string name="plua_start_close_off">执行后继续聆听 %1$d 秒</string>
+    <string name="plua_start_extras_header">名称、导航和音乐</string>
+    <string name="plua_start_more_hint">识别、日志、BYD 原厂助手</string>
+    <string name="plua_start_fid_file">%1$s (%2$d KB, %3$d)</string>
+    <string name="plua_start_fid_no_answer">后台服务未响应</string>
+    <string name="plua_start_fid_no_sensor">没有传感器订阅成功</string>
+    <string name="plua_start_app_settings_failed">无法打开应用设置</string>
+    <string name="plua_start_odometer">%1$s km</string>
+</resources>

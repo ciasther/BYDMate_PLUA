@@ -576,7 +576,7 @@ internal fun ExpandableKeyPanelCard(
                 )
                 IconButton(
                     onClick = onClose,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(64.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
@@ -630,7 +630,7 @@ private fun CustomConnectionFormCard(
                 )
                 IconButton(
                     onClick = onClose,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(64.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
@@ -735,7 +735,7 @@ private fun ExaKeyCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

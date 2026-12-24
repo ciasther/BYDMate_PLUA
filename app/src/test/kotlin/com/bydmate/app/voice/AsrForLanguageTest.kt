@@ -16,13 +16,15 @@ class AsrForLanguageTest {
     fun `english checks v4 readiness without consulting v3 and downloads v4 only`() = runTest {
         val v3 = mockk<GigaAmModelManager>(relaxed = true)
         val v4 = mockk<GigaAmModelManager>(relaxed = true)
-        every { v4.isReady() } returnsMany listOf(false, true)
+        var v4Ready = false
+        every { v4.isReady() } answers { v4Ready }
         coEvery { v4.download(any()) } returns Result.success(Unit)
         val models = AsrModels { spec ->
             if (spec == AsrModelSpec.GIGAAM_V4_RU_EN) v4 else v3
         }
 
         assertFalse(recognitionReadyFor(VoiceLanguage.EN, models))
+        v4Ready = true
         assertTrue(recognitionReadyFor(VoiceLanguage.EN, models))
         verify(exactly = 0) { v3.isReady() }
         verify(exactly = 0) { v3.isVadReady() }
@@ -85,5 +87,31 @@ class AsrForLanguageTest {
         coVerify(exactly = 1) { v3.downloadVad(any()) }
         coVerify(exactly = 0) { v3.download(any()) }
         coVerify(exactly = 0) { v4.download(any()) }
+    }
+
+    @Test
+    fun `polish and ukrainian are ready with the old or the new model and download only the new one`() = runTest {
+        for (language in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            var ready: AsrModelSpec? = null
+            val managers = AsrModelSpec.ALL.associateWith { spec ->
+                mockk<GigaAmModelManager>(relaxed = true).also {
+                    every { it.isReady() } answers { ready == spec }
+                    coEvery { it.download(any()) } returns Result.success(Unit)
+                }
+            }
+            val models = AsrModels { managers.getValue(it) }
+
+            assertFalse(recognitionReadyFor(language, models))
+            for (spec in listOf(AsrModelSpec.PARAKEET_V3_PL_UK, AsrModelSpec.PARAKEET_V3_FP_PL_UK)) {
+                ready = spec
+                assertTrue("$language ${spec.id}", recognitionReadyFor(language, models))
+            }
+
+            assertTrue(downloadRecognitionFor(language, models) { _: GigaAmModelManager.Phase, _: Int -> }.isSuccess)
+            for ((spec, manager) in managers) {
+                val times = if (spec == AsrModelSpec.PARAKEET_V3_FP_PL_UK) 1 else 0
+                coVerify(exactly = times) { manager.download(any()) }
+            }
+        }
     }
 }

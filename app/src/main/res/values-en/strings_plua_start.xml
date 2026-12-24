@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_start_welcome_title">Welcome to BYDMate</string>
+    <string name="plua_start_other_language">Other language</string>
+    <string name="plua_start_bilingual">Polish and Ukrainian – detected automatically</string>
+    <string name="plua_start_other_languages">Other languages</string>
+    <string name="plua_start_step_access">Access</string>
+    <string name="plua_start_step_download">Download</string>
+    <string name="plua_start_access_q">Allow the microphone and the window</string>
+    <string name="plua_start_access_hint">The microphone lets the assistant hear you, and the window over the map shows when to speak.</string>
+    <string name="plua_start_access_mic">Microphone</string>
+    <string name="plua_start_access_overlay">Window over other apps</string>
+    <string name="plua_start_access_granted">Allowed</string>
+    <string name="plua_start_access_missing">Permission needed</string>
+    <string name="plua_start_mic_allow">Allow microphone</string>
+    <string name="plua_start_tap_to_copy">Tap to copy</string>
+    <string name="plua_start_download_q">Download recognition and voice</string>
+    <string name="plua_start_download_hint">Just once; after that the assistant works without internet.</string>
+    <string name="plua_start_download_size">Total download: %1$d MB</string>
+    <string name="plua_start_download_ready">The assistant is ready</string>
+    <string name="plua_start_download_mobile">The car is not on Wi-Fi. Download over mobile data?</string>
+    <string name="plua_start_download_now">Download now</string>
+    <string name="plua_start_download_failed">The download was interrupted. The finished part is kept, the rest will download again.</string>
+    <string name="plua_start_test_hint">Tap the circle or press the steering wheel button and say the phrase.</string>
+    <string name="plua_start_test_downloading">Still downloading: %1$d%%. You can try once it is done.</string>
+    <string name="plua_start_test_no_models">First download recognition and voice in the previous step.</string>
+    <string name="plua_start_try_title">Try it</string>
+    <string name="plua_start_close_on">Ends right away</string>
+    <string name="plua_start_close_off">Keeps listening for %1$d seconds afterwards</string>
+    <string name="plua_start_extras_header">Name, navigation and music</string>
+    <string name="plua_start_more_hint">recognition, journal, built-in BYD assistant</string>
+    <string name="plua_start_fid_file">%1$s (%2$d KB, %3$d)</string>
+    <string name="plua_start_fid_no_answer">the background service did not answer</string>
+    <string name="plua_start_fid_no_sensor">no sensor subscribed</string>
+    <string name="plua_start_app_settings_failed">Could not open the app settings</string>
+    <string name="plua_start_odometer">%1$s km</string>
+</resources>

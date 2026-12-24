@@ -33,14 +33,14 @@
     <string name="settings_cluster_auto_container_desc">Gdy włączone, aplikacja sama przełącza wskaźniki, aby była na nich widoczna nawigacja i kamery martwego pola. Wyłącz, jeśli przy kierunkowskazie lub wyświetlaniu nawigacji znika fabryczny widok wskaźników z ADAS: wtedy obraz zostanie tylko w małej mapie.</string>
     <string name="settings_cluster_full_display_title">Pełny ekran wskaźników</string>
     <string name="settings_cluster_full_display_desc">Mapa na całych wskaźnikach, bez dolnego paska z prędkością. Włącz, jeśli mapa zajmuje tylko wąski pasek u góry. Działa przy następnej projekcji na wskaźniki.</string>
-    <string name="settings_cluster_direct_reboot_hint">Aby asystent głosowy widział nawigację na wskaźnikach, raz zrestartuj DiLink: naciśnij i przytrzymaj pokrętło głośności. Samo zgaszenie silnika nie wystarczy. Do restartu projekcja działa, ale agent nie widzi trasy.</string>
+    <string name="settings_cluster_direct_reboot_hint">Aby asystent głosowy widział nawigację na wskaźnikach, raz zrestartuj DiLink: naciśnij i przytrzymaj pokrętło głośności. Samo zgaszenie silnika nie wystarczy. Do restartu projekcja działa, ale asystent nie widzi trasy.</string>
     <string name="cluster_direct_unsupported_hint">Bezpośredni tryb jest niedostępny w oprogramowaniu tego auta, używany jest tryb zgodności</string>
     <string name="cluster_no_display_for_output">Zestaw wskaźników tego auta nie jest dostępny do wyświetlania</string>
     <string name="settings_projection_mode_title">Tryb wyświetlania na wskaźnikach</string>
     <string name="settings_projection_mode_direct">Rozszerzony</string>
     <string name="settings_projection_mode_vd">Fabryczny</string>
     <string name="settings_projection_mode_only_extended">Na tym samochodzie działa tylko „Rozszerzony”</string>
-    <string name="settings_projection_mode_help" formatted="false">Fabryczny: jak w wersjach do 3.6, ustawienia systemowe auta nie zmieniają się, dokładniej działają suwaki dopasowania. Minus: asystent głosowy i HUD nie widzą ekranu nawigacji, wskazówki tylko z powiadomienia. Rozszerzony: nawigacja działa bezpośrednio na wskaźnikach, widzą ją agent i HUD. Włącza systemowy tryb okienkowy, wymaga jednorazowego restartu DiLink. Powrót do fabryki: przełącz na Fabryczny, ustawienie systemowe wróci do wartości fabrycznej i w pełni zadziała po restarcie. Tryb jest stosowany przy następnym wyświetleniu na wskaźnikach.</string>
+    <string name="settings_projection_mode_help" formatted="false">Fabryczny: jak w wersjach do 3.6, ustawienia systemowe auta nie zmieniają się, dokładniej działają suwaki dopasowania. Minus: asystent głosowy i HUD nie widzą ekranu nawigacji, wskazówki tylko z powiadomienia. Rozszerzony: nawigacja działa bezpośrednio na wskaźnikach, widzą ją asystent i HUD. Włącza systemowy tryb okienkowy, wymaga jednorazowego restartu DiLink. Powrót do fabryki: przełącz na Fabryczny, ustawienie systemowe wróci do wartości fabrycznej i w pełni zadziała po restarcie. Tryb jest stosowany przy następnym wyświetleniu na wskaźnikach.</string>
     <string name="projection_extended_confirm_title">Włączyć tryb rozszerzony?</string>
     <string name="projection_extended_confirm_body">Tryb rozszerzony zmienia systemowe ustawienie trybu okienkowego DiLink, żeby nawigacja działała bezpośrednio na wskaźnikach i widzieli ją asystent głosowy oraz HUD. Potrzebny będzie jednorazowy restart DiLink. Aby przywrócić stan fabryczny, przełącz z powrotem na Fabryczny i zrestartuj DiLink.</string>
     <string name="projection_extended_confirm_enable">Włącz</string>
@@ -262,8 +262,6 @@
     <string name="settings_reset_seat_channel_hint">Jeśli podgrzewanie lub wentylacja foteli nie działa po zmianie auta</string>
     <string name="settings_reset_trip_source">Zresetuj wykrywanie źródła przejazdów</string>
     <string name="settings_reset_trip_source_hint">Jeśli przejazdy nie są zapisywane: aplikacja od nowa sprawdzi, czy auto prowadzi własną bazę przejazdów, i w razie potrzeby włączy własny zapis</string>
-    <string name="orb_you">Ty:</string>
-    <string name="orb_agent">Agent:</string>
     <string name="settings_voice_native_assistant_header">Fabryczny asystent głosowy BYD</string>
     <string name="settings_voice_disable_native_label">Wyłącz fabrycznego asystenta głosowego</string>
     <string name="settings_voice_disable_native_description">Ukrywa wbudowanego asystenta głosowego BYD, żeby nie przerywał. Razem z nim znika aplikacja Shortcuts (szybkie polecenia), to jego część. Odwracalne: wyłącz przełącznik i zrestartuj multimedia, oba wrócą. Przed odinstalowaniem BYDMate wyłącz ten przełącznik, inaczej fabryczny asystent pozostanie wyłączony.</string>
@@ -585,9 +583,9 @@
     <string name="automation_action_screen_on">Ekran centralny: włącz</string>
     <string name="automation_action_go_back">Wstecz</string>
     <string name="automation_action_speak">Odczytaj tekst</string>
-    <string name="automation_action_agent_query">Zapytanie do agenta</string>
+    <string name="automation_action_agent_query">Pytanie do asystenta</string>
     <string name="auto_act_speak">Odczytaj tekst</string>
-    <string name="auto_act_agent_query">Zapytanie do agenta</string>
+    <string name="auto_act_agent_query">Pytanie do asystenta</string>
     <string name="automation_speak_text_label">Tekst do odczytania</string>
     <string name="automation_agent_prompt_label">Zapytanie do asystenta głosowego</string>
 
@@ -657,7 +655,6 @@
 
     <!-- Welcome Wizard -->
     <string name="welcome_step_indicator">Krok %1$d z %2$d</string>
-    <string name="welcome_language_title">Język aplikacji</string>
     <string name="welcome_next_button">Dalej</string>
     <string name="welcome_battery_section_title">Akumulator</string>
     <string name="welcome_battery_capacity_hint">Sprawdź w danych technicznych auta. Leopard 3: 72,9 kWh (BEV) lub 31,8 kWh (PHEV)</string>
@@ -666,7 +663,7 @@
     <string name="welcome_tariff_dc_label">Szybkie ładowanie DC (%1$s/kWh)</string>
     <string name="welcome_autostart_step_title">Autostart na DiLink</string>
     <string name="welcome_autostart_step_description">Aby BYDMate uruchamiał się automatycznie po włączeniu jednostki centralnej:</string>
-    <string name="welcome_autostart_instruction_1">1. Naciśnij przycisk po prawej</string>
+    <string name="welcome_autostart_instruction_1">1. Naciśnij przycisk poniżej</string>
     <string name="welcome_autostart_instruction_2">2. Znajdź BYDMate na liście</string>
     <string name="welcome_autostart_instruction_3">3. Przełącznik musi być WYŁĄCZONY (OFF)</string>
     <string name="welcome_autostart_off_note">OFF = autostart DOZWOLONY. To czarna lista: wyłączone na niej aplikacje MOGĄ startować same.</string>
@@ -676,7 +673,6 @@
     <string name="welcome_autostart_dilink_instruction">Di+ → Predefined → Startup tasks</string>
     <string name="welcome_autostart_command_copied_toast">Skopiowano!</string>
     <string name="welcome_autostart_command_explanation">打开应用 = „otwórz aplikację” + nazwa pakietu.\nDla dwóch aplikacji przez średnik:\n打开应用ru.yandex.yandexnavi;打开应用com.bydmate.app</string>
-    <string name="welcome_system_settings_section_title">Ustawienia systemowe</string>
     <string name="welcome_autostart_open_settings_button">Otwórz ustawienia autostartu</string>
     <string name="welcome_autostart_open_settings_error">Nie udało się otworzyć ustawień autostartu DiLink. Otwarto ustawienia aplikacji.</string>
     <string name="welcome_loading_default">Wczytywanie...</string>
@@ -1225,8 +1221,8 @@
     <string name="auto_act_ac_off">Wyłącz klimatyzację</string>
     <string name="auto_act_ac_auto_on">Klimatyzacja: tryb auto</string>
     <string name="auto_act_ac_auto_off">Klimatyzacja: tryb ręczny</string>
-    <string name="auto_act_mirror_heat_on">Podgrzewanie lusterek wł.</string>
-    <string name="auto_act_mirror_heat_off">Podgrzewanie lusterek wył.</string>
+    <string name="auto_act_mirror_heat_on">Ogrzewanie tylnej szyby i lusterek wł.</string>
+    <string name="auto_act_mirror_heat_off">Ogrzewanie tylnej szyby i lusterek wył.</string>
     <string name="auto_act_steering_heat_on">Podgrzewanie kierownicy wł.</string>
     <string name="auto_act_steering_heat_off">Podgrzewanie kierownicy wył.</string>
     <string name="steering_heat_not_equipped">Ten samochód nie ma podgrzewania kierownicy</string>
@@ -1327,7 +1323,7 @@
     <string name="auto_msg_hotspot_invalid">Akcja #%1$d: nieprawidłowy stan hotspotu</string>
     <string name="auto_msg_screen_invalid">Akcja #%1$d: nieprawidłowy stan ekranu</string>
     <string name="auto_msg_speak_text_empty">Akcja #%1$d: nie podano tekstu do odczytania</string>
-    <string name="auto_msg_agent_query_prompt_empty">Akcja #%1$d: nie podano zapytania do agenta</string>
+    <string name="auto_msg_agent_query_prompt_empty">Akcja #%1$d: nie podano pytania do asystenta</string>
     <string name="auto_msg_name_cond_action_required">Nazwa oraz co najmniej jeden warunek i jedna akcja są wymagane</string>
     <string name="auto_rule_copy_suffix">kopia</string>
     <string name="auto_act_notification">Powiadomienie</string>
@@ -1379,12 +1375,9 @@
 
     <!-- Voice control (Phase 0) -->
     <string name="settings_section_voice_agent">Asystent</string>
-    <string name="settings_voice_close_after_command_label">Zamykaj agenta po wykonanym poleceniu</string>
-    <string name="settings_voice_close_after_command_description">Po wykonanym poleceniu lub odpowiedzi agent sam się zamknie. Jeśli agent zadał pytanie, poczeka na odpowiedź.</string>
+    <string name="settings_voice_close_after_command_label">Kończ po poleceniu</string>
     <string name="settings_voice_model_downloading">Pobieranie… %1$d%%</string>
     <string name="settings_voice_model_unpacking">Rozpakowywanie… %1$d%%</string>
-    <string name="voice_listening">Słucham</string>
-    <string name="voice_thinking">Myślę</string>
     <string name="voice_error_model_missing">Model głosowy nie jest pobrany. Pobierz go w Ustawieniach, sekcja Asystent.</string>
     <string name="voice_error_cloud_stt_missing">Rozpoznawanie mowy w tym języku wymaga klucza OpenRouter i detektora mowy. Otwórz stronę „Język” w Ustawieniach, sekcja Asystent.</string>
     <string name="voice_block_park_required">Wymagany parking</string>
@@ -1403,15 +1396,10 @@
     <!-- Voice journal: debug screen with the last voice sessions -->
     <string name="settings_voice_journal_entry_title">Dziennik głosu</string>
     <string name="settings_voice_journal_entry_description">Ostatnie 50 sesji głosowych</string>
-    <string name="voice_journal_route_nlu">Komenda</string>
-    <string name="voice_journal_route_automation">Automatyzacja</string>
-    <string name="voice_journal_route_agent">Agent</string>
-    <string name="voice_journal_route_refused">Odmowa</string>
-    <string name="voice_journal_timing">Rozpoznano w %1$d ms, wykonano w %2$d ms</string>
 
     <!-- TTS: offline synthesis of agent replies (Phase 2) -->
-    <string name="settings_tts_toggle">Czytaj odpowiedzi agenta na głos</string>
-    <string name="settings_tts_subtitle">Agent odpowiada na głos, działa bez internetu.</string>
+    <string name="settings_tts_toggle">Mówi odpowiedzi</string>
+    <string name="settings_tts_subtitle">Działa bez internetu</string>
     <string name="settings_tts_download_failed">Nie udało się pobrać głosu</string>
     <string name="settings_voice_volume_hint">Głośność odpowiedzi reguluje systemowy kanał Voice: przyciski głośności na kierownicy albo Ustawienia dźwięku auta</string>
     <string name="settings_tts_voice_irina">Irina</string>
@@ -1443,7 +1431,7 @@
     <string name="settings_tts_preview_button">Odsłuchaj próbkę</string>
 
     <!-- Agent identity: name + persona + gender -->
-    <string name="settings_agent_name_label">Imię agenta</string>
+    <string name="settings_agent_name_label">Imię asystenta</string>
     <string name="settings_agent_name_hint">Na przykład: Leo. Lepiej 2-3 sylaby, wyraźne słowo</string>
     <string name="settings_agent_persona_label">Charakter</string>
     <string name="settings_persona_snarky">Zgryźliwy kompan</string>
@@ -1458,7 +1446,7 @@
     <string name="settings_route_navigator_waze">Waze</string>
     <string name="settings_route_navigator_hint">Która aplikacja otwiera się dla tras i wyszukiwania na mapie</string>
     <string name="settings_agent_memory_title">Pamięć o kierowcy</string>
-    <string name="settings_agent_memory_hint">Agent zapamiętuje imię i stałe preferencje, gdy mu o tym powiesz. Powiedz „zapomnij …”, aby usunąć jeden fakt</string>
+    <string name="settings_agent_memory_hint">Asystent zapamiętuje imię i stałe preferencje, gdy mu o tym powiesz. Powiedz „zapomnij …”, aby usunąć jeden fakt</string>
     <string name="settings_agent_memory_empty">Na razie nic nie zapamiętano</string>
     <string name="settings_agent_memory_forget_all">Zapomnij wszystko</string>
     <string name="settings_agent_memory_forget_one">Zapomnij</string>
@@ -1466,7 +1454,7 @@
     <!-- Voice agent (Phase 1) -->
     <string name="agent_enable_desc">Z internetem odpowiada na dowolne pytania własnymi słowami. Wyłączony: tylko komendy dla auta bez internetu.</string>
     <string name="agent_model_shared_caption">Klucz i model ustawia się na stronie „Połączenie” w sekcji „Asystent”.</string>
-    <string name="agent_chat_open">Czat z agentem (debug)</string>
+    <string name="agent_chat_open">Czat z asystentem (debug)</string>
     <string name="agent_test_model_button">Test modelu</string>
     <string name="agent_test_model_running">Sprawdzanie modelu...</string>
     <string name="agent_test_model_result">%1$s: odpowiedź w %2$.1f s - \"%3$s\"</string>
@@ -1507,7 +1495,7 @@
     <string name="settings_search_source_exa">Exa</string>
     <string name="settings_search_source_native">wbudowane wyszukiwanie połączenia</string>
     <string name="settings_search_source_none">niedostępne</string>
-    <string name="settings_search_status_hint">Bez klucza Exa agent używa wbudowanego wyszukiwania bieżącego połączenia. Jeśli i ono jest niedostępne, agent uczciwie powie, że wyszukiwanie nie działa.</string>
+    <string name="settings_search_status_hint">Bez klucza Exa asystent używa wbudowanego wyszukiwania bieżącego połączenia. Jeśli i ono jest niedostępne, asystent uczciwie powie, że wyszukiwanie nie działa.</string>
     <string name="settings_section_service_title">Serwis i dane</string>
     <string name="settings_battery_capacity_desc">Używana do szacowania zasięgu i kosztu</string>
     <string name="settings_tariff_trip_desc">Według jakiej taryfy liczyć koszt przejazdów</string>
@@ -1527,7 +1515,7 @@
     <string name="settings_autostart_desc">BYDMate startuje razem z autem. Jeśli po aktualizacji oprogramowania autostart się wyłączył, włącz go w ustawieniu systemowym</string>
     <string name="settings_places_inline_hint">Punkt dodaje się z mapy albo z bieżącego położenia auta</string>
     <string name="settings_agent_debug_row_title">Sprawdzanie i debug</string>
-    <string name="settings_agent_debug_row_desc">Test modelu sprawdza połączenie, czat pokazuje rozmowę z agentem tekstem</string>
+    <string name="settings_agent_debug_row_desc">Test modelu sprawdza połączenie, czat pokazuje rozmowę z asystentem tekstem</string>
 
     <!-- Donation dialog + support card -->
     <string name="donate_auto_title">Dziękujemy, że jesteś z BYDMate</string>
@@ -1823,7 +1811,7 @@
     <string name="automation_share_button">Udostępnij</string>
     <string name="automation_view_list">Lista</string>
     <string name="automation_view_grid">Siatka</string>
-    <string name="automation_share_note">Z pliku usunięto numery telefonów, nazwy kontaktów i powiązania z Twoimi miejscami. Z linków usuwane są login z hasłem i parametry wyglądające na klucze; sam adres sprawdź przed wysłaniem. Teksty powiadomień i fraz, zapytania do agenta i punkty tras zostają, je też warto sprawdzić.</string>
+    <string name="automation_share_note">Z pliku usunięto numery telefonów, nazwy kontaktów i powiązania z Twoimi miejscami. Z linków usuwane są login z hasłem i parametry wyglądające na klucze; sam adres sprawdź przed wysłaniem. Teksty powiadomień i fraz, pytania do asystenta i punkty tras zostają, je też warto sprawdzić.</string>
     <string name="automation_share_error">Nie udało się zapisać pliku: %1$s</string>
     <string name="automation_test_run_button">Uruchomienie testowe</string>
     <string name="automation_test_run_hint">Wykona wszystkie akcje od razu, jakby warunek został spełniony</string>
@@ -1936,9 +1924,9 @@
     <string name="dispatch_voice_busy">inna akcja głosowa jest jeszcze wykonywana</string>
     <string name="dispatch_voice_speak_timeout">czytanie przerwane po przekroczeniu czasu</string>
     <string name="dispatch_voice_speak_failed">czytanie się nie uruchomiło</string>
-    <string name="dispatch_agent_query_cooldown">zapytanie do agenta nie częściej niż raz na %1$d sekund</string>
-    <string name="dispatch_agent_timeout">agent nie odpowiedział na czas</string>
-    <string name="dispatch_agent_off">agent jest wyłączony w ustawieniach</string>
+    <string name="dispatch_agent_query_cooldown">pytanie do asystenta nie częściej niż raz na %1$d sekund</string>
+    <string name="dispatch_agent_timeout">asystent nie odpowiedział na czas</string>
+    <string name="dispatch_agent_off">asystent jest wyłączony w ustawieniach</string>
     <!-- Telegram reports (3.19) -->
     <string name="tg_report_field_location">Miejsce na mapie</string>
     <string name="tg_report_field_soc">Naładowanie</string>
@@ -2167,7 +2155,7 @@
     <string name="dashboard_fuel_popup_ev_range">Zasięg na baterii</string>
     <string name="dashboard_fuel_popup_engine_rpm">Obroty silnika spalinowego</string>
     <string name="dashboard_fuel_rpm_value">%1$d obr/min</string>
-    <string name="dashboard_fuel_engine_off">Silnik spalinowy wyłączony</string>
+    <string name="dashboard_fuel_engine_off">wyłączony</string>
     <string name="dashboard_fuel_popup_mileage_hev">Przebieg na silniku spalinowym</string>
     <string name="dashboard_fuel_popup_mileage_ev">Przebieg na baterii</string>
     <string name="dashboard_fuel_popup_fuel_total">Paliwo od początku</string>
@@ -2511,7 +2499,6 @@
     <string name="setup_btn_q">Przycisk na kierownicy</string>
     <string name="setup_btn_hint">Tym przyciskiem będziesz wywoływać asystenta.</string>
     <string name="setup_test_q">Sprawdźmy</string>
-    <string name="setup_test_hint">Naciśnij przycisk na kierownicy i wypowiedz frazę.</string>
     <string name="setup_mode_offline_title">Tylko komendy auta</string>
     <string name="setup_mode_offline_badge">bez internetu</string>
     <string name="setup_mode_offline_desc">Szyby, klimat, podgrzewanie, muzyka. Bezpłatnie, działa bez internetu.</string>
@@ -2530,7 +2517,7 @@
     <string name="setup_key_qr_troubleshoot_hint">Nie otwiera się? Wyłącz VPN w telefonie. Jeśli telefon jest połączony z hotspotem auta, na minutę wyłącz w nim dane komórkowe.</string>
     <string name="setup_key_no_wifi">Połącz auto z Wi-Fi lub włącz hotspot, aby wysłać klucz z telefonu.</string>
     <string name="setup_key_from_phone_heading">Z telefonu</string>
-    <string name="setup_key_from_phone_desc">Skieruj aparat na kod, wklej klucz na otwartej stronie i dotknij \"Wyślij do auta\".</string>
+    <string name="setup_key_from_phone_desc">Skieruj aparat na kod, wklej klucz na otwartej stronie i dotknij „Wyślij do auta”.</string>
     <string name="setup_key_in_car_heading">Lub tutaj, w aucie</string>
     <string name="setup_key_input_placeholder">Wpisz klucz</string>
     <string name="setup_key_url_placeholder">https://…</string>
@@ -2584,10 +2571,10 @@
     <string name="setup_btn_mic_needed">Bez dostępu do mikrofonu asystent Cię nie usłyszy</string>
     <string name="setup_btn_mic_allow">Zezwól</string>
     <string name="setup_test_say_heading">Powiedz</string>
-    <string name="setup_test_sample_phrase">\"Jaki jest poziom baterii?\"</string>
+    <string name="setup_test_sample_phrase">„Jaki jest poziom baterii?”</string>
     <string name="setup_test_heard_heading">Asystent usłyszał</string>
     <string name="setup_test_ok">Działa!</string>
-    <string name="setup_test_answer_quoted">\"%1$s\"</string>
+    <string name="setup_test_answer_quoted">„%1$s”</string>
     <string name="setup_test_failed_generic">Nie udało się. Naciśnij przycisk i powiedz jeszcze raz.</string>
     <string name="welcome_finish_done">Gotowe</string>
     <string name="welcome_setup_assistant">Skonfiguruj asystenta</string>
@@ -2681,9 +2668,8 @@
     <string name="settings_preset_warn_adb_restore_unsupported">Przywracanie ADB po restarcie nie jest obsługiwane w tej wersji Androida — pominięto</string>
     <string name="settings_preset_warn_direct_projection_forced">Tryb projekcji na zegary jest stały w tym samochodzie — pominięto</string>
     <string name="settings_preset_warn_reboot_required">Dla części ustawień projekcji lub podziału ekranu może być wymagany restart multimediów</string>
-    <string name="settings_preset_warn_voice_lang_agent_and_voice">Język asystenta „%1$s” przełączy tryb agenta i dobierze odpowiedni głos</string>
-    <string name="settings_preset_warn_voice_lang_agent">Język asystenta „%1$s” zmieni tryb pracy agenta głosowego</string>
+    <string name="settings_preset_warn_voice_lang_agent_and_voice">Język asystenta „%1$s” przełączy tryb asystenta i dobierze odpowiedni głos</string>
+    <string name="settings_preset_warn_voice_lang_agent">Język asystenta „%1$s” zmieni tryb pracy asystenta głosowego</string>
     <string name="settings_preset_warn_voice_lang_voice">Język asystenta „%1$s” dobierze odpowiedni głos lektora</string>
     <string name="settings_preset_warn_unknown_keys">Pominięto nieznanych parametrów: %1$d (prawdopodobnie z innej wersji aplikacji)</string>
-    <string name="setup_asr_desc_parakeet">Lokalne rozpoznawanie mowy polskiej i ukraińskiej. Jeden model NVIDIA Parakeet dla obu języków, pobieranie ok. 490 MB. Po pobraniu działa bez internetu.</string>
 </resources>

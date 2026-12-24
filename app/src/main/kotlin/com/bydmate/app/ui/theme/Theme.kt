@@ -9,20 +9,43 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 
+/** Every role a component may ask for: one left out would fall back to the purple and grey of Material. */
 private val DarkColorScheme = darkColorScheme(
-    background = NavyDark,
-    surface = CardSurface,
-    surfaceVariant = CardSurfaceElevated,
     primary = AccentGreen,
-    secondary = AccentBlue,
-    tertiary = AccentTeal,
-    error = SocRed,
-    onBackground = TextPrimary,
-    onSurface = TextPrimary,
     onPrimary = NavyDark,
+    primaryContainer = NavIndicator,
+    onPrimaryContainer = TextPrimary,
+    inversePrimary = NavIndicator,
+    secondary = AccentBlue,
     onSecondary = NavyDark,
+    secondaryContainer = NavIndicator,
+    onSecondaryContainer = TextPrimary,
+    tertiary = AccentTeal,
+    onTertiary = NavyDark,
+    tertiaryContainer = NavIndicator,
+    onTertiaryContainer = TextPrimary,
+    error = SocRed,
+    onError = NavyDark,
+    errorContainer = CardSurfaceElevated,
+    onErrorContainer = TextPrimary,
+    background = NavyDark,
+    onBackground = TextPrimary,
+    surface = CardSurface,
+    onSurface = TextPrimary,
+    surfaceVariant = CardSurfaceElevated,
+    onSurfaceVariant = TextSecondary,
+    surfaceTint = Color.Transparent,
+    inverseSurface = TextPrimary,
+    inverseOnSurface = NavyDark,
     outline = CardBorder,
-    surfaceTint = Color.Transparent
+    outlineVariant = CardBorder,
+    surfaceDim = NavyDark,
+    surfaceBright = CardBorder,
+    surfaceContainerLowest = NavyDark,
+    surfaceContainerLow = NavyDeep,
+    surfaceContainer = CardSurface,
+    surfaceContainerHigh = CardSurfaceElevated,
+    surfaceContainerHighest = CardSurfaceElevated,
 )
 
 /** Multiplies only the sp scale; dp sizes stay put. Returns [base] itself for 1f. */

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="card_preparing">Минутку…</string>
+    <string name="card_listening">Слушаю – говорите</string>
+    <string name="card_hearing">Слышу вас</string>
+    <string name="card_thinking">Распознаю…</string>
+    <string name="card_working">Выполняю</string>
+    <string name="card_speaking">Говорю</string>
+    <string name="card_question">Есть вопрос</string>
+    <string name="card_waiting">Жду ответа</string>
+    <string name="card_done">Готово</string>
+    <string name="card_no_data">Нет данных от авто</string>
+    <string name="card_blocked">Не могу</string>
+    <string name="card_not_understood">Не понимаю</string>
+    <string name="card_answer">Ответ</string>
+    <string name="card_closed">Разговор завершён</string>
+    <string name="card_message">Сообщение</string>
+    <string name="card_you">Вы: «%1$s»</string>
+    <string name="card_example">Например: «%1$s»</string>
+    <string name="card_say_differently">Скажите это иначе</string>
+    <string name="card_close_silence">Ничего не слышу</string>
+    <string name="card_close_no_answer">Без ответа – ничего не меняю</string>
+    <string name="card_close_call">Телефонный разговор</string>
+    <string name="card_close_projection">Экран занят телефоном</string>
+    <string name="card_close_error">Что-то пошло не так</string>
+    <string name="card_close_no_mic">Нет разрешения на микрофон – включите его в приложении</string>
+    <string name="card_mic_opening">Включаю микрофон</string>
+    <string name="card_mic_on">Микрофон включён</string>
+    <string name="card_mic_answer">Микрофон включён – отвечайте</string>
+    <string name="card_mic_more">Слушаю дальше – что-то ещё?</string>
+    <string name="card_mic_again">Слушаю – скажите иначе</string>
+    <string name="card_mic_paused">Микрофон на паузе</string>
+    <string name="card_mic_soon">Сейчас ответите</string>
+    <string name="card_mic_speaking">Говорю – микрофон на паузе</string>
+    <string name="card_mic_off">Микрофон выключен</string>
+    <string name="card_button_end">Завершить</string>
+    <string name="card_button_close">Закрыть</string>
+    <string name="card_button_undo">Отменить</string>
+    <string name="card_button_interrupt">Прервать и говорить</string>
+    <string name="card_button_setup">Подготовить</string>
+</resources>

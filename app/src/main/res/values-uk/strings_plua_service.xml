@@ -7,4 +7,6 @@
     <string name="plua_service_compat_unverified">Робота на цій моделі не підтверджена тестом</string>
     <string name="plua_service_update_backup_hint">Перед оновленням зробіть копію</string>
     <string name="plua_service_update_backup_button">Зробити копію</string>
+    <string name="plua_service_update_no_internet">Немає інтернету. Перевірте з’єднання та спробуйте ще раз.</string>
+    <string name="plua_service_update_check_failed">Не вдалося перевірити оновлення</string>
 </resources>

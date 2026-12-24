@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
@@ -20,11 +18,9 @@ import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.RadioButtonChecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,7 +40,6 @@ import com.bydmate.app.cluster.DEFAULT_VOICE_KEYCODE
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.keypage.KeySlot
-import com.bydmate.app.ui.components.AppAlertDialog
 import com.bydmate.app.ui.setup.ButtonLearnPanel
 import com.bydmate.app.ui.setup.KeyEntryViewModel
 import com.bydmate.app.ui.setup.SetupBannerTone
@@ -219,7 +213,7 @@ private fun LanguageNeedCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = 64.dp)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -285,22 +279,6 @@ internal fun AssistantVoicePage(
     AssistantBackRow(onBack = onBack)
     SectionHeader(text = stringResource(R.string.setup_step_voice))
 
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-            SettingToggleRow(
-                title = stringResource(R.string.settings_tts_toggle),
-                traceId = "tts_toggle",
-                description = stringResource(R.string.settings_tts_subtitle),
-                checked = state.ttsEnabled,
-                onCheckedChange = { viewModel.setTtsEnabled(it) },
-            )
-        }
-    }
-
     val voiceLanguage = VoiceLanguage.fromCode(state.voiceLanguage)
 
     VoiceChooser(
@@ -325,7 +303,7 @@ internal fun AssistantVoicePage(
         onListenOnlineVoice = viewModel::listenOnlineVoice,
     )
 
-    if (state.openRouterApiKey.isBlank()) {
+    if (!voiceLanguage.localOnly && state.openRouterApiKey.isBlank()) {
         SetupStatusBanner(
             icon = Icons.Outlined.Info,
             title = stringResource(R.string.settings_tts_keys_openrouter_hint),
@@ -441,7 +419,7 @@ private fun MiniMaxSettingsCard(
             SettingHint(stringResource(R.string.settings_minimax_price_hint))
             SettingDivider()
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -519,7 +497,7 @@ internal fun AssistantButtonPage(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = 64.dp)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -597,207 +575,5 @@ internal fun AssistantButtonPage(
             )
         }
         SettingHint(stringResource(R.string.settings_voice_a11y_hint))
-    }
-}
-
-@Composable
-internal fun AssistantMorePage(
-    state: SettingsUiState,
-    viewModel: SettingsViewModel,
-    onBack: () -> Unit,
-    onNavigateToVoiceJournal: () -> Unit,
-    onNavigateToVoiceHelp: () -> Unit,
-    onNavigateToAgentChat: () -> Unit,
-) {
-    AssistantBackRow(onBack = onBack)
-    SectionHeader(text = stringResource(R.string.settings_assistant_more_title))
-
-    val asrSpec = AsrModelSpec.runnableForLanguage(VoiceLanguage.fromCode(state.voiceLanguage)) {
-        it.id in state.asrReady
-    }
-    if (asrSpec != null) {
-        SectionHeader(text = stringResource(R.string.settings_asr_gigaam_title))
-        GigaAmModelCard(spec = asrSpec, state = state, viewModel = viewModel)
-    }
-
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-            SettingToggleRow(
-                title = stringResource(R.string.settings_voice_close_after_command_label),
-                traceId = "close_after_command",
-                description = stringResource(R.string.settings_voice_close_after_command_description),
-                checked = state.closeAfterCommand,
-                onCheckedChange = { viewModel.setCloseAfterCommand(it) },
-            )
-            SettingDivider()
-            if (VoiceLanguage.fromCode(state.voiceLanguage).localOnly) {
-                SettingActionRow(
-                    title = stringResource(R.string.voice_help_entry_title),
-                    description = stringResource(R.string.voice_help_entry_description),
-                    buttonLabel = stringResource(R.string.voice_help_entry_title),
-                    onClick = onNavigateToVoiceHelp,
-                    style = SettingButtonStyle.Secondary,
-                )
-                SettingDivider()
-            }
-            SettingActionRow(
-                title = stringResource(R.string.settings_voice_journal_entry_title),
-                description = stringResource(R.string.settings_voice_journal_entry_description),
-                buttonLabel = stringResource(R.string.settings_voice_journal_entry_title),
-                onClick = onNavigateToVoiceJournal,
-                style = SettingButtonStyle.Secondary,
-            )
-            SettingDivider()
-            SettingActionRow(
-                title = stringResource(R.string.settings_agent_debug_row_title),
-                description = stringResource(R.string.settings_agent_debug_row_desc),
-                buttonLabel = if (state.modelTestRunning)
-                    stringResource(R.string.agent_test_model_running)
-                else
-                    stringResource(R.string.agent_test_model_button),
-                onClick = { viewModel.testAgentModel() },
-                enabled = state.agentConnConfigured && !state.modelTestRunning,
-                secondButtonLabel = stringResource(R.string.agent_chat_open),
-                onSecondClick = onNavigateToAgentChat,
-                secondButtonEnabled = state.agentEnabled,
-            )
-            state.modelTestResult?.let {
-                Text(it, color = TextSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            }
-            SettingDivider()
-            SettingHint(stringResource(R.string.agent_model_shared_caption))
-        }
-    }
-
-    SectionHeader(text = stringResource(R.string.settings_voice_native_assistant_header))
-    NativeAssistantCard(state = state, viewModel = viewModel)
-}
-
-@Composable
-private fun GigaAmModelCard(spec: AsrModelSpec, state: SettingsUiState, viewModel: SettingsViewModel) {
-    val ready = spec.id in state.asrReady
-    val progress = state.asrDownloadProgress[spec.id] ?: -1
-    val phase = state.asrDownloadPhase[spec.id]
-    val failed = spec.id in state.asrDownloadFailed
-    val shortfall = state.asrSpaceShortfall[spec.id]
-    val title = when (spec) {
-        AsrModelSpec.GIGAAM_V3_RU -> "GigaAM v3"
-        AsrModelSpec.CANARY_ES -> "Canary 180M"
-        AsrModelSpec.PARAKEET_V3_PL_UK -> "Parakeet TDT v3 INT8"
-        else -> "GigaAM v4"
-    }
-    val sizeLabel = stringResource(R.string.settings_asr_size_mb, spec.sizeMb)
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-            if (progress >= 0) {
-                val phaseLabel = when (phase) {
-                    GigaAmModelManager.Phase.UNPACK -> R.string.settings_voice_model_unpacking
-                    else -> R.string.settings_voice_model_downloading
-                }
-                Text(
-                    stringResource(phaseLabel, progress),
-                    color = TextSecondary,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    color = AccentGreen,
-                )
-            } else {
-                SettingStatusRow(
-                    title = title,
-                    ok = ready,
-                )
-                SettingDivider()
-                if (ready) {
-                    SettingActionRow(
-                        title = stringResource(R.string.settings_asr_gigaam_ready),
-                        buttonLabel = stringResource(R.string.settings_asr_gigaam_delete),
-                        onClick = { viewModel.deleteLanguageAsrModel() },
-                        style = SettingButtonStyle.Warning,
-                    )
-                } else {
-                    if (failed) {
-                        Text(
-                            if (shortfall != null) {
-                                stringResource(
-                                    R.string.settings_asr_gigaam_no_space,
-                                    shortfall.requiredMb,
-                                    shortfall.availableMb,
-                                )
-                            } else {
-                                stringResource(R.string.settings_asr_gigaam_download_failed)
-                            },
-                            color = SocRed,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(vertical = 4.dp),
-                        )
-                    }
-                    SettingActionRow(
-                        title = title,
-                        buttonLabel = stringResource(R.string.settings_asr_gigaam_download, sizeLabel),
-                        onClick = { viewModel.downloadLanguageAsrModel() },
-                        style = SettingButtonStyle.Primary,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NativeAssistantCard(state: SettingsUiState, viewModel: SettingsViewModel) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-            SettingToggleRow(
-                title = stringResource(R.string.settings_voice_disable_native_label),
-                traceId = "voice_disable_native",
-                description = stringResource(R.string.settings_voice_disable_native_description),
-                checked = state.disableNativeAssistant,
-                onCheckedChange = { viewModel.toggleDisableNativeAssistant(it) },
-            )
-            SettingHint(stringResource(R.string.settings_voice_native_assistant_reboot_note))
-        }
-    }
-    if (state.showDisableNativeAssistantDialog) {
-        AppAlertDialog(
-            onDismissRequest = { viewModel.dismissDisableNativeAssistantDialog() },
-            containerColor = CardSurface,
-            title = {
-                Text(stringResource(R.string.settings_voice_disable_native_confirm_title), color = TextPrimary)
-            },
-            text = {
-                Text(
-                    stringResource(R.string.settings_voice_disable_native_confirm_body),
-                    color = TextSecondary,
-                    fontSize = 14.sp,
-                    lineHeight = 19.sp,
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.confirmDisableNativeAssistant() }) {
-                    Text(stringResource(R.string.settings_voice_disable_native_confirm_button), color = AccentGreen)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.dismissDisableNativeAssistantDialog() }) {
-                    Text(stringResource(R.string.settings_cancel_button), color = TextSecondary)
-                }
-            },
-        )
     }
 }

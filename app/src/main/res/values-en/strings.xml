@@ -248,8 +248,6 @@
     <string name="settings_reset_seat_channel_hint">If seat heating or ventilation stops working after switching cars</string>
     <string name="settings_reset_trip_source">Reset trip source detection</string>
     <string name="settings_reset_trip_source_hint">If trips are not being recorded: the app will re-check whether the car maintains its own trip database and enable built-in recording when needed</string>
-    <string name="orb_you">You:</string>
-    <string name="orb_agent">Agent:</string>
     <string name="settings_voice_native_assistant_header">Native BYD voice assistant</string>
     <string name="settings_voice_disable_native_label">Disable built-in voice assistant</string>
     <string name="settings_voice_disable_native_description">Hides the native BYD voice assistant so it does not interrupt. The Shortcuts app (quick commands) disappears with it, it is part of the assistant. Reversible: turn the toggle off and restart the head unit, both come back. Before you uninstall BYDMate, turn this toggle off, or the built-in assistant stays off.</string>
@@ -580,7 +578,6 @@
     <string name="place_edit_radius_label">Radius, m</string>
     <string name="place_edit_error_min_radius">Minimum radius is 20 m</string>
     <string name="welcome_step_indicator">Step %1$d of %2$d</string>
-    <string name="welcome_language_title">App language</string>
     <string name="welcome_next_button">Next</string>
     <string name="welcome_battery_section_title">Battery</string>
     <string name="welcome_battery_capacity_hint">Check your car\'s specifications. Leopard 3: 72.9 kWh (BEV) or 31.8 kWh (PHEV)</string>
@@ -589,7 +586,7 @@
     <string name="welcome_tariff_dc_label">Fast DC charge (%1$s/kWh)</string>
     <string name="welcome_autostart_step_title">Autostart on DiLink</string>
     <string name="welcome_autostart_step_description">To make BYDMate start automatically when the head unit turns on:</string>
-    <string name="welcome_autostart_instruction_1">1. Tap the button on the right</string>
+    <string name="welcome_autostart_instruction_1">1. Tap the button below</string>
     <string name="welcome_autostart_instruction_2">2. Find BYDMate in the list</string>
     <string name="welcome_autostart_instruction_3">3. The switch must be OFF</string>
     <string name="welcome_autostart_off_note">OFF = autostart ALLOWED. This is a blacklist: apps disabled in it CAN start by themselves.</string>
@@ -599,7 +596,6 @@
     <string name="welcome_autostart_dilink_instruction">Di+ -> Predefined -> Startup tasks</string>
     <string name="welcome_autostart_command_copied_toast">Copied!</string>
     <string name="welcome_autostart_command_explanation">打开应用 = \"open app\" + package name.\nFor two apps separated by semicolon:\n打开应用ru.yandex.yandexnavi;打开应用com.bydmate.app</string>
-    <string name="welcome_system_settings_section_title">System settings</string>
     <string name="welcome_autostart_open_settings_button">Open autostart settings</string>
     <string name="welcome_autostart_open_settings_error">Could not open DiLink autostart settings. App settings were opened.</string>
     <string name="welcome_loading_default">Loading...</string>
@@ -1083,8 +1079,8 @@
     <string name="auto_act_ac_off">AC Off</string>
     <string name="auto_act_ac_auto_on">AC Auto Mode</string>
     <string name="auto_act_ac_auto_off">AC Manual Mode</string>
-    <string name="auto_act_mirror_heat_on">Mirror Heat On</string>
-    <string name="auto_act_mirror_heat_off">Mirror Heat Off</string>
+    <string name="auto_act_mirror_heat_on">Rear Window and Mirror Heat On</string>
+    <string name="auto_act_mirror_heat_off">Rear Window and Mirror Heat Off</string>
     <string name="auto_act_steering_heat_on">Steering Wheel Heat On</string>
     <string name="auto_act_steering_heat_off">Steering Wheel Heat Off</string>
     <string name="steering_heat_not_equipped">This car has no steering wheel heating</string>
@@ -1238,11 +1234,8 @@
     <!-- Voice control (Phase 0) -->
     <string name="settings_section_voice_agent">Assistant</string>
     <string name="settings_voice_close_after_command_label">Close the agent after a completed command</string>
-    <string name="settings_voice_close_after_command_description">After a completed command or an answer, the agent closes by itself. If the agent asked a question, it waits for your answer.</string>
     <string name="settings_voice_model_downloading">Downloading… %1$d%%</string>
     <string name="settings_voice_model_unpacking">Unpacking… %1$d%%</string>
-    <string name="voice_listening">Listening</string>
-    <string name="voice_thinking">Thinking</string>
     <string name="voice_error_model_missing">Voice model is not downloaded. Get it in Settings, Assistant section.</string>
     <string name="voice_error_cloud_stt_missing">Speech recognition for this language needs an OpenRouter key and the speech detector. Open the Language page in Settings, Assistant section.</string>
     <string name="voice_block_park_required">Park required</string>
@@ -1261,11 +1254,6 @@
     <!-- Voice journal: debug screen with the last voice sessions -->
     <string name="settings_voice_journal_entry_title">Voice journal</string>
     <string name="settings_voice_journal_entry_description">Last 50 voice sessions</string>
-    <string name="voice_journal_route_nlu">Command</string>
-    <string name="voice_journal_route_automation">Automation</string>
-    <string name="voice_journal_route_agent">Agent</string>
-    <string name="voice_journal_route_refused">Refused</string>
-    <string name="voice_journal_timing">Recognized in %1$d ms, done in %2$d ms</string>
 
     <!-- TTS: offline synthesis of agent replies (Phase 2) -->
     <string name="settings_tts_toggle">Speak agent replies aloud</string>
@@ -2359,7 +2347,6 @@
     <string name="setup_btn_q">Steering wheel button</string>
     <string name="setup_btn_hint">Press this button to wake the assistant.</string>
     <string name="setup_test_q">Quick test</string>
-    <string name="setup_test_hint">Press the steering wheel button and say a phrase.</string>
     <string name="setup_mode_offline_title">Car commands only</string>
     <string name="setup_mode_offline_badge">offline</string>
     <string name="setup_mode_offline_desc">Windows, climate, seat heating, music. Free and works offline.</string>
@@ -2533,5 +2520,4 @@
     <string name="settings_preset_warn_voice_lang_agent">Assistant language \"%1$s\" will change the voice agent mode</string>
     <string name="settings_preset_warn_voice_lang_voice">Assistant language \"%1$s\" will select a matching TTS voice</string>
     <string name="settings_preset_warn_unknown_keys">Skipped unknown parameters: %1$d (possibly from another app version)</string>
-    <string name="setup_asr_desc_parakeet">Local Polish and Ukrainian speech recognition. One NVIDIA Parakeet model for both languages, about 490 MB download. Works offline once downloaded.</string>
 </resources>

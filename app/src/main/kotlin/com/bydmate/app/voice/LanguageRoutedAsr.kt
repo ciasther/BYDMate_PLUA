@@ -78,7 +78,13 @@ class LanguageRoutedAsr(
 
     override fun requiresWarmBeforeListening(): Boolean = current().requiresWarmBeforeListening()
 
-    override fun warmUp() = current().warmUp()
+    /** Loads nothing while a session runs on another engine: two models do not fit in memory, and
+     *  the next session loads its own. */
+    override fun warmUp() {
+        val engine = current()
+        val otherInUse = synchronized(lock) { inFlight.keys.any { it !== engine } }
+        if (!otherInUse) engine.warmUp()
+    }
 
     override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = flow {
         val (boundSpec, engine) = acquireCurrent(retainSession = true)

@@ -7,4 +7,6 @@
     <string name="plua_service_compat_unverified">Operation on this model is not confirmed by testing</string>
     <string name="plua_service_update_backup_hint">Make a backup before updating</string>
     <string name="plua_service_update_backup_button">Back up</string>
+    <string name="plua_service_update_no_internet">No internet. Check the connection and try again.</string>
+    <string name="plua_service_update_check_failed">Could not check for updates</string>
 </resources>

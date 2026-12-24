@@ -62,6 +62,8 @@ import com.bydmate.app.R
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.ui.components.AppLaunchPickerDialog
 import com.bydmate.app.ui.theme.*
+import androidx.compose.foundation.horizontalScroll
+import com.bydmate.app.data.automation.SpeechPlaceholder
 
 // --- Speak Action Controls (v3.6) ---
 
@@ -95,7 +97,8 @@ internal fun SpeakActionControls(
             text = preview,
             fontSize = 16.sp,
             color = if (text.isBlank()) TextSecondary else TextPrimary,
-            maxLines = 1
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 
@@ -151,6 +154,10 @@ private fun SpeakEditDialog(
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
+                PlaceholderChips { marker ->
+                    val next = if (textValue.isBlank() || textValue.endsWith(" ")) textValue + marker else "$textValue $marker"
+                    if (next.length <= 200) textValue = next
+                }
             }
         },
         confirmButton = {
@@ -164,6 +171,22 @@ private fun SpeakEditDialog(
             }
         }
     )
+}
+
+/** Tappable {markers} the car fills in when the rule speaks. */
+@Composable
+private fun PlaceholderChips(onPick: (String) -> Unit) {
+    val ukrainian = LocalConfiguration.current.locales[0].language == "uk"
+    Text(stringResource(R.string.automation_speak_placeholders_hint), color = TextSecondary, fontSize = 14.sp)
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SpeechPlaceholder.entries.forEach {
+            val marker = "{${if (ukrainian) it.uk else it.pl}}"
+            TextButton(onClick = { onPick(marker) }) { Text(marker, color = AccentTeal, fontSize = 16.sp) }
+        }
+    }
 }
 
 // --- Agent Query Action Controls (v3.6) ---
@@ -198,7 +221,8 @@ internal fun AgentQueryActionControls(
             text = preview,
             fontSize = 16.sp,
             color = if (prompt.isBlank()) TextSecondary else TextPrimary,
-            maxLines = 1
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 
@@ -479,7 +503,8 @@ internal fun AppLaunchActionControls(
             text = preview,
             fontSize = 16.sp,
             color = if (label.isBlank() && pkg.isBlank()) TextSecondary else TextPrimary,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 
@@ -636,7 +661,8 @@ internal fun UrlActionControls(
             text = preview,
             fontSize = 16.sp,
             color = if (url.isBlank()) TextSecondary else TextPrimary,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 

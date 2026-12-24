@@ -14,8 +14,10 @@ import com.bydmate.app.data.settings.VoiceLanguageSwitcher
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.util.appLocalizedContext
 import com.bydmate.app.util.applyAppLanguage
+import com.bydmate.app.voice.VoiceLanguage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,14 +35,14 @@ data class WelcomeUiState(
     val currencyTouched: Boolean = false,
     val homeTariff: String = SettingsRepository.DEFAULT_HOME_TARIFF,
     val dcTariff: String = SettingsRepository.DEFAULT_DC_TARIFF,
+    /** True once the user typed a tariff; language changes stop overriding both. */
+    val tariffTouched: Boolean = false,
     val isLoading: Boolean = false,
     val importStatus: String? = null,
     val isComplete: Boolean = false,
     /** True when the user chose to open the assistant setup wizard right after Welcome. */
     val openAssistantSetup: Boolean = false,
     val adbCheck: AdbCheck = AdbCheck.NotChecked,
-    /** True once the regional set of the chosen language was applied. */
-    val regionApplied: Boolean = false,
 )
 
 /** State of the wizard's advisory ADB check. */
@@ -57,16 +59,15 @@ class WelcomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        (localePreferences.getLanguage() ?: "ru").let { lang ->
-            val currency = findCurrency(currencyForLanguage(lang))
-            WelcomeUiState(language = lang, currency = currency.code, currencySymbol = currency.symbol)
-        }
+        WelcomeUiState().withLanguage(localePreferences.getLanguage() ?: "ru")
     )
     val uiState: StateFlow<WelcomeUiState> = _uiState.asStateFlow()
 
+    private var regionJob: Job? = null
+
     fun setBatteryCapacity(value: String) = _uiState.update { it.copy(batteryCapacity = value) }
-    fun setHomeTariff(value: String) = _uiState.update { it.copy(homeTariff = value) }
-    fun setDcTariff(value: String) = _uiState.update { it.copy(dcTariff = value) }
+    fun setHomeTariff(value: String) = _uiState.update { it.copy(homeTariff = value, tariffTouched = true) }
+    fun setDcTariff(value: String) = _uiState.update { it.copy(dcTariff = value, tariffTouched = true) }
 
     fun setCurrency(code: String) {
         val currency = findCurrency(code)
@@ -88,34 +89,27 @@ class WelcomeViewModel @Inject constructor(
         }
     }
 
-    /** Applies the language right away so the following wizard steps render in it. */
+    /** Applies the language right away, together with its region, so the following wizard steps render in it. */
     fun setLanguage(lang: String) {
+        val previous = _uiState.value.language
         applyAppLanguage(appContext, localePreferences, lang)
-        _uiState.update { state ->
-            if (state.currencyTouched) {
-                state.copy(language = lang, regionApplied = false)
-            } else {
-                // Follow the language until the user picks a currency: Chinese implies CNY
-                val currency = findCurrency(currencyForLanguage(lang))
-                state.copy(
-                    language = lang, currency = currency.code, currencySymbol = currency.symbol,
-                    regionApplied = false,
-                )
-            }
-        }
+        _uiState.update { it.withLanguage(lang) }
+        applyRegion(RegionalPreset.forLanguage(lang), RegionalPreset.forLanguage(previous))
     }
 
-    /** Currency (kept for the Save step), units and assistant language of the chosen language's region. */
-    fun applyRegionalPreset() {
-        val preset = RegionalPreset.forLanguage(_uiState.value.language) ?: return
-        setCurrency(preset.currency)
-        _uiState.update { it.copy(regionApplied = true) }
-        viewModelScope.launch {
-            settingsRepository.setStrings(mapOf(
-                SettingsRepository.KEY_UNITS to SettingsRepository.DEFAULT_UNITS,
-                SettingsRepository.KEY_PRESSURE_UNIT to SettingsRepository.DEFAULT_PRESSURE_UNIT,
-            ))
-            voiceLanguageSwitcher.switch(preset.voiceLanguage.code)
+    /** Units and assistant language of the region; leaving a region brings the default assistant language back. */
+    private fun applyRegion(preset: RegionalPreset?, previous: RegionalPreset?) {
+        if (preset == null && previous == null) return
+        val earlier = regionJob
+        regionJob = viewModelScope.launch {
+            earlier?.join()
+            if (preset != null) {
+                settingsRepository.setStrings(mapOf(
+                    SettingsRepository.KEY_UNITS to SettingsRepository.DEFAULT_UNITS,
+                    SettingsRepository.KEY_PRESSURE_UNIT to SettingsRepository.DEFAULT_PRESSURE_UNIT,
+                ))
+            }
+            voiceLanguageSwitcher.switch((preset?.voiceLanguage ?: VoiceLanguage.RU).code)
         }
     }
 
@@ -142,6 +136,8 @@ class WelcomeViewModel @Inject constructor(
             // @ApplicationContext is not localized — resolve status strings via the app-selected language.
             val ctx = appContext.appLocalizedContext()
             _uiState.update { it.copy(isLoading = true, importStatus = ctx.getString(R.string.welcome_saving_settings_status)) }
+
+            regionJob?.join()
 
             // Save all settings
             val state = _uiState.value
@@ -188,9 +184,6 @@ class WelcomeViewModel @Inject constructor(
     companion object {
         const val TOTAL_STEPS = 4
         private const val TAG = "Welcome"
-
-        private fun currencyForLanguage(lang: String): String =
-            if (lang == "zh") "CNY" else RegionalPreset.forLanguage(lang)?.currency ?: SettingsRepository.DEFAULT_CURRENCY
 
         private fun findCurrency(code: String): SettingsRepository.Currency =
             SettingsRepository.resolveCurrency(code)

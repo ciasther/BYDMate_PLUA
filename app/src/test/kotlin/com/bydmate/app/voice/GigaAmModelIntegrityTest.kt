@@ -147,26 +147,27 @@ class GigaAmModelIntegrityTest {
     }
 
     @Test fun `transducer model requires encoder, decoder, joiner and tokens and detects a changed joiner`() = runBlocking {
-        val spec = AsrModelSpec.PARAKEET_V3_PL_UK
-        val filesDir = tmp.newFolder(spec.id)
-        val modelDir = File(filesDir, "asr/${spec.dirName}").apply { mkdirs() }
-        File(modelDir, "encoder.int8.onnx").writeText("encoder")
-        File(modelDir, "decoder.int8.onnx").writeText("decoder")
-        File(modelDir, "tokens.txt").writeText("tokens")
-        File(filesDir, "asr/silero_vad.onnx").writeText("vad")
-        val m = manager(filesDir, spec)
-        assertEquals(AsrModelKind.TRANSDUCER, m.kind)
-        assertEquals(File(modelDir, "joiner.int8.onnx").absolutePath, m.joinerPath())
-        assertFalse("no joiner: incomplete", m.isReady())
-        val joiner = File(modelDir, "joiner.int8.onnx").apply { writeText("joiner") }
-        assertTrue(m.isReady())
-        m.recordIntegrityIfMissing(model = true)
-        m.recordIntegrityIfMissing(model = false)
-        assertEquals(Integrity.INTACT, m.verifyIntegrity())
-        joiner.writeText("joinex")
-        assertEquals(Integrity.CORRUPT, m.verifyIntegrity())
-        joiner.delete()
-        assertFalse(m.isReady())
+        for (spec in listOf(AsrModelSpec.PARAKEET_V3_PL_UK, AsrModelSpec.PARAKEET_V3_FP_PL_UK)) {
+            val filesDir = tmp.newFolder(spec.id)
+            val modelDir = File(filesDir, "asr/${spec.dirName}").apply { mkdirs() }
+            File(modelDir, "encoder.int8.onnx").writeText("encoder")
+            File(modelDir, "decoder.int8.onnx").writeText("decoder")
+            File(modelDir, "tokens.txt").writeText("tokens")
+            File(filesDir, "asr/silero_vad.onnx").writeText("vad")
+            val m = manager(filesDir, spec)
+            assertEquals(AsrModelKind.TRANSDUCER, m.kind)
+            assertEquals(File(modelDir, "joiner.int8.onnx").absolutePath, m.joinerPath())
+            assertFalse("no joiner: incomplete", m.isReady())
+            val joiner = File(modelDir, "joiner.int8.onnx").apply { writeText("joiner") }
+            assertTrue(m.isReady())
+            m.recordIntegrityIfMissing(model = true)
+            m.recordIntegrityIfMissing(model = false)
+            assertEquals(Integrity.INTACT, m.verifyIntegrity())
+            joiner.writeText("joinex")
+            assertEquals(Integrity.CORRUPT, m.verifyIntegrity())
+            joiner.delete()
+            assertFalse(m.isReady())
+        }
     }
 
     @Test fun `ctc model needs no joiner and canary needs no joiner`() = runBlocking {

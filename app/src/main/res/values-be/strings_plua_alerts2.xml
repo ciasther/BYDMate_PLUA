@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dispatch_speak_no_data">Не сказана: няма свежых даных ад машыны</string>
+    <string name="automation_speak_placeholders_hint">Націсніце, каб дадаць значэнне з машыны (па-польску або па-ўкраінску):</string>
+</resources>

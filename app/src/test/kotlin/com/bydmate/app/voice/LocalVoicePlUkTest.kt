@@ -73,8 +73,8 @@ class LocalVoicePlUkTest {
     @Test fun normalizationAndCommands() {
         assertEquals(ParseResult.Command("设置温度22"), NluParser.parse("Proszę ustaw temperaturę na dwadzieścia dwa stopnie", VoiceLanguage.PL))
         assertEquals(ParseResult.Command("设置温度22"), NluParser.parse("Встанови температуру на двадцять два градуси", VoiceLanguage.UK))
-        assertEquals(ParseResult.Volume("25"), NluParser.parse("Ustaw głośność na 25%", VoiceLanguage.PL))
-        assertEquals(ParseResult.Volume("25"), NluParser.parse("Встанови гучність на 25%", VoiceLanguage.UK))
+        assertEquals(ParseResult.Volume("25%"), NluParser.parse("Ustaw głośność na 25%", VoiceLanguage.PL))
+        assertEquals(ParseResult.Volume("25%"), NluParser.parse("Встанови гучність на 25%", VoiceLanguage.UK))
         assertEquals(ParseResult.OpenNavigator, NluParser.parse("Uruchom nawigację", VoiceLanguage.PL))
         assertEquals(ParseResult.Navigate("home", go = true), NluParser.parse("Їдь додому", VoiceLanguage.UK))
     }
@@ -277,10 +277,10 @@ class LocalVoicePlUkTest {
     @Test fun feminineNumeralsAndPercentSign() {
         assertEquals(ParseResult.Volume("22"), ask("Ustaw głośność na dwadzieścia dwie", VoiceLanguage.PL))
         assertEquals(ParseResult.Volume("22"), ask("Встанови гучність на двадцять дві", VoiceLanguage.UK))
-        assertEquals(ParseResult.Volume("25"), ask("Ustaw głośność na 25%", VoiceLanguage.PL))
+        assertEquals(ParseResult.Volume("25%"), ask("Ustaw głośność na 25%", VoiceLanguage.PL))
         assertEquals(ParseResult.Command("设置温度22"), ask("ustaw temperaturę na dwadzieścia dwa stopnie", VoiceLanguage.PL))
         assertEquals(ParseResult.Volume("0"), ask("Ustaw głośność na zero", VoiceLanguage.PL))
-        assertEquals(ParseResult.Volume("100"), ask("Ustaw głośność na sto procent", VoiceLanguage.PL))
+        assertEquals(ParseResult.Volume("100%"), ask("Ustaw głośność na sto procent", VoiceLanguage.PL))
     }
 
     @Test fun remainingDistanceIsNotTheRangeQuestion() {
@@ -303,20 +303,20 @@ class LocalVoicePlUkTest {
     @Test fun `new feeling phrases only change the temperature and never open a window`() {
         for (text in listOf("jest za zimno", "tu jest za gorąco", "zbyt zimno mi", "zimno tutaj", "gorąco w aucie", "ale upał", "ale ziąb")) {
             assertTrue(text, NluParser.parse(text, VoiceLanguage.PL) is ParseResult.RelativeTemp)
-            assertTrue(text, NluParser.parse(text, VoiceLanguage.PL, fuzzy = true) is ParseResult.RelativeTemp)
+            assertTrue(text, TestUnderstanding.ran(text, VoiceLanguage.PL) is ParseResult.RelativeTemp)
         }
         for (text in listOf("тут занадто холодно", "мені надто холодно", "в салоні занадто жарко", "жарко тут", "оце холоднеча", "яка спека")) {
             assertTrue(text, NluParser.parse(text, VoiceLanguage.UK) is ParseResult.RelativeTemp)
-            assertTrue(text, NluParser.parse(text, VoiceLanguage.UK, fuzzy = true) is ParseResult.RelativeTemp)
+            assertTrue(text, TestUnderstanding.ran(text, VoiceLanguage.UK) is ParseResult.RelativeTemp)
         }
     }
 
     @Test fun `open everything and the bare door never run in any wording or filler`() {
         for (text in listOf("otwórz wszystko", "otwórz wszystko już", "ej otwórz wszystko", "zamknij drzwi", "ej zamknij drzwi", "otwórz drzwi")) {
-            assertEquals(text, ParseResult.Unrecognized, NluParser.parse(text, VoiceLanguage.PL, fuzzy = true))
+            assertEquals(text, ParseResult.Unrecognized, TestUnderstanding.ran(text, VoiceLanguage.PL))
         }
         for (text in listOf("відкрий все", "відкрий усе", "не відкривай все", "закрий двері", "швидко закрий двері")) {
-            assertEquals(text, ParseResult.Unrecognized, NluParser.parse(text, VoiceLanguage.UK, fuzzy = true))
+            assertEquals(text, ParseResult.Unrecognized, TestUnderstanding.ran(text, VoiceLanguage.UK))
         }
     }
 

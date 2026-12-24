@@ -54,7 +54,7 @@ private val UK_QUESTIONS: List<Pair<String, VehicleQuestion>> = listOf(
 class LocalVoiceMediaQuestionsTest {
 
     private fun nlu(text: String, pack: VoiceLangPack): ParseResult =
-        NluParser.parse(text, TestDictionaries.of(pack), pack, false)
+        NluParser.parse(text, TestDictionaries.of(pack), pack)
 
     private fun assertAll(pack: VoiceLangPack, table: List<Pair<String, ParseResult>>) {
         for ((phrase, expected) in table) assertEquals("${pack.name}: $phrase", expected, nlu(phrase, pack))
@@ -116,46 +116,51 @@ class LocalVoiceMediaQuestionsTest {
         }
     }
 
-    @Test fun `yes and no answers survive the new fillers`() {
-        val pl = VoiceLangPack.PL
-        val uk = VoiceLangPack.UK
-        fun said(pack: VoiceLangPack, text: String) = pack.words(text).joinToString(" ")
-        for (text in listOf("tak", "Tak!", "no tak", "no tak tak", "tak tak", "potwierdzam", "zgadza się", "dokładnie", "ej tak", "tak już")) {
-            assertTrue(text, said(pl, text) in pl.yesAnswers)
-        }
-        for (text in listOf("nie", "no nie", "nie nie", "anuluj", "nieważne", "ej nie")) assertTrue(text, said(pl, text) in pl.noAnswers)
-        for (text in listOf("так", "ну так", "так так", "підтверджую", "саме так", "авжеж", "ей так", "так вже")) assertTrue(text, said(uk, text) in uk.yesAnswers)
-        for (text in listOf("ні", "ну ні", "ні ні", "скасуй", "неважливо", "ей ні")) assertTrue(text, said(uk, text) in uk.noAnswers)
+    // --- yes and no ---
+
+    private fun assertAnswer(language: VoiceLanguage, expected: Boolean?, vararg texts: String) {
+        for (text in texts) assertEquals("$language: $text", expected, VoiceContext.yesNo(text, language))
     }
 
-    @Test fun `yes and no answers survive the natural speech fillers`() {
-        val pl = VoiceLangPack.PL
-        val uk = VoiceLangPack.UK
-        fun said(pack: VoiceLangPack, text: String) = pack.words(text).joinToString(" ")
-        for (text in listOf("ok tak", "tak siema", "kurde tak", "tak zaraz", "cześć tak", "tak dzięki", "no tak kurde", "tak, ten")) {
-            assertEquals(text, "tak", said(pl, text))
-            assertTrue(text, said(pl, text) in pl.yesAnswers)
-        }
-        for (text in listOf("ok nie", "nie siema", "kurde nie", "nie dzięki")) {
-            assertEquals(text, "nie", said(pl, text))
-            assertTrue(text, said(pl, text) in pl.noAnswers)
-        }
-        for (text in listOf("ок так", "так пліз", "привіт так", "так це")) {
-            assertEquals(text, "так", said(uk, text))
-            assertTrue(text, said(uk, text) in uk.yesAnswers)
-        }
-        for (text in listOf("ні пліз", "блін ні", "ні привіт")) assertTrue(text, said(uk, text) in uk.noAnswers)
-        for (text in listOf("ok", "siema", "zaraz", "kurde ten", "dzięki")) assertTrue(text, pl.words(text).isEmpty())
-        for (text in listOf("ок", "пліз", "це", "блін")) assertTrue(text, uk.words(text).isEmpty())
+    @Test fun `yes and no are understood with any filler around them`() {
+        assertAnswer(
+            VoiceLanguage.PL, true, "tak", "Tak!", "no tak", "no tak tak", "tak tak", "potwierdzam", "zgadza się", "dokładnie",
+            "ej tak", "tak już", "ok tak", "tak siema", "kurde tak", "tak zaraz", "cześć tak", "tak dzięki", "no tak kurde", "tak, ten",
+        )
+        assertAnswer(
+            VoiceLanguage.PL, false, "nie", "no nie", "nie nie", "anuluj", "nieważne", "ej nie", "ok nie", "nie siema", "kurde nie", "nie dzięki",
+        )
+        assertAnswer(
+            VoiceLanguage.UK, true, "так", "ну так", "так так", "підтверджую", "саме так", "авжеж", "ей так", "так вже", "ок так",
+            "так пліз", "привіт так", "так це",
+        )
+        assertAnswer(VoiceLanguage.UK, false, "ні", "ну ні", "ні ні", "скасуй", "неважливо", "ей ні", "ні пліз", "блін ні", "ні привіт")
     }
 
-    @Test fun `filler or near words are neither yes nor no`() {
-        for ((pack, texts) in listOf(
-            VoiceLangPack.PL to listOf("dobra", "dobrze", "okej", "no to", "nie wiem", "tak nie", "taki"),
-            VoiceLangPack.UK to listOf("добре", "окей", "ну", "не знаю", "так ні"),
-        )) for (text in texts) {
-            val said = pack.words(text).joinToString(" ")
-            assertFalse("${pack.name} $text", said in pack.yesAnswers || said in pack.noAnswers)
-        }
+    @Test fun `a polite dobra alone is a yes and yields to a no`() {
+        assertAnswer(VoiceLanguage.PL, true, "dobra", "dobrze", "okej")
+        assertAnswer(VoiceLanguage.UK, true, "добре", "окей")
+        assertAnswer(VoiceLanguage.PL, false, "dobra nie", "dobrze, nie trzeba")
+        assertAnswer(VoiceLanguage.UK, false, "добре не треба")
+    }
+
+    @Test fun `both languages answer whatever the assistant speaks`() {
+        assertAnswer(VoiceLanguage.PL, true, "так")
+        assertAnswer(VoiceLanguage.PL, false, "ні")
+        assertAnswer(VoiceLanguage.UK, true, "tak")
+        assertAnswer(VoiceLanguage.UK, false, "nie")
+    }
+
+    @Test fun `filler words, both at once or a new request are neither yes nor no`() {
+        assertAnswer(
+            VoiceLanguage.PL, null, "", "no to", "nie wiem", "tak nie", "taki", "siema", "zaraz", "kurde ten",
+            "nie, pasażera", "tak, ale tylne", "nie otwieraj okna", "zamknij okno",
+        )
+        assertAnswer(VoiceLanguage.UK, null, "", "ну", "не знаю", "так ні", "пліз", "це", "ні, пасажира", "закрий вікно")
+    }
+
+    @Test fun `filler words alone leave nothing of the sentence`() {
+        for (text in listOf("ok", "siema", "zaraz", "kurde ten", "dzięki")) assertTrue(text, VoiceLangPack.PL.words(text).isEmpty())
+        for (text in listOf("ок", "пліз", "це", "блін")) assertTrue(text, VoiceLangPack.UK.words(text).isEmpty())
     }
 }

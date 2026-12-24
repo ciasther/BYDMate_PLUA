@@ -2,12 +2,14 @@ package com.bydmate.app.hud
 
 import android.content.Context
 import android.util.Log
+import com.bydmate.app.R
 import com.bydmate.app.data.vehicle.HelperBootstrap
 import com.bydmate.app.data.vehicle.HelperClient
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.navdata.NavA11yFeed
 import com.bydmate.app.navdata.NavGuidanceHub
+import com.bydmate.app.util.AppStrings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -339,9 +341,11 @@ class HudController @Inject constructor(
                     // A family a process death left up is stopped before a new route can start one.
                     HudWayChannels.stopLmcnLeftover(b, prefs())
                     NavA11yFeed.enabled = true
+                    val strings = AppStrings(context)
                     loop = HudPushLoop(b, speedSignEnabled = { isSpeedSignEnabled() },
                         amap = HudAmapBroadcaster(context),
-                        maneuvers = HudManeuverJournal(prefs()))
+                        maneuvers = HudManeuverJournal(prefs()),
+                        remainingText = { strings.get(R.string.hud_remaining_time, it) })
                         .also { it.start(scope) }
                     // Mode 2: the car's navigation status, only while a route is guided; own
                     // coroutine, so a slow or refused write never delays a frame.

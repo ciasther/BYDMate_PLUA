@@ -47,10 +47,11 @@ internal fun SettingsSearchField(query: String, onQueryChange: (String) -> Unit)
 @Composable
 internal fun SettingsSearchResults(
     query: String,
+    localOnly: Boolean,
     onPick: (SettingsSearchEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val entries = SETTINGS_SEARCH_INDEX.map { stringResource(it.titleRes) to it }
+    val entries = visibleSearchIndex(localOnly).map { stringResource(it.titleRes) to it }
     val results = remember(query, entries) { search(query, entries) }
     Column(modifier = modifier.verticalScroll(rememberScrollState())) {
         if (results.isEmpty()) {

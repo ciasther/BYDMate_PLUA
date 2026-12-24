@@ -1,0 +1,164 @@
+# Read by voice/free/PlainRequestsTest.kt; made up, not taken from the held-out set.
+# sentence <TAB> expected [ | also good ]; "a > b" is one conversation, the last counts. CODE: done or asked, !CODE: done, ?CODE: asked, "-": nothing
+klima za zimna	TEMP:+1
+za zimna klima	TEMP:+1
+klima jest za zimna	TEMP:+1
+klima mrozi	TEMP:+1
+za mocno chłodzi	TEMP:+1
+klima chłodzi za mocno	TEMP:+1
+za bardzo chłodzi	TEMP:+1
+za słabo chłodzi	TEMP:-1
+klima ledwo chłodzi	TEMP:-1
+klima za ciepła	TEMP:-1
+za mocno grzeje	TEMP:-1
+klima grzeje za mocno	TEMP:-1
+za słabo grzeje	TEMP:+1
+słabo grzeje	TEMP:+1
+mniej grzej	TEMP:-1
+grzej mocniej	TEMP:+1
+klima za mocno dmucha	STEP:fan:-1
+klima dmucha za mocno	STEP:fan:-1
+za mocno wieje z nawiewu	STEP:fan:-1
+klima za słabo dmucha	STEP:fan:+1
+klima za głośno chodzi	STEP:fan:-1
+nawiew za głośny	STEP:fan:-1
+klima za głośna	STEP:fan:-1
+przestań tak dmuchać	STEP:fan:-1
+nie dmuchaj tak mocno	STEP:fan:-1
+nie dmuchaj na mnie	吹脚 | STEP:fan:-1
+dawaj mniej ciepła	TEMP:-1
+temperatura jest za wysoka	TEMP:-1
+za wysoka temperatura	TEMP:-1
+temperatura za niska	TEMP:+1
+za niska temperatura	TEMP:+1
+leci zimne powietrze	TEMP:+1
+z nawiewu leci zimne	TEMP:+1
+z klimy leci gorące	TEMP:-1
+nie chcę już muzyki	MEDIA:pause
+już nie chcę radia	MEDIA:pause
+wyłącz sport	普通模式
+wyłącz eko	普通模式
+już nie chcę trybu śnieżnego	普通模式
+bez odmrażania szyby	关闭吹前挡
+bez wyciszenia	VOL:unmute
+bez nadmuchu na nogi	吹面 | 关闭空调 | -
+zatrzymaj obieg wewnętrzny	外循环
+podgrzej tylną szybę	!后视镜加热
+ogrzej tylną szybę	!后视镜加热
+odszroń tylną szybę	!后视镜加热
+odmroź tylną szybę	!后视镜加热
+włącz ogrzewanie tylnej szyby	!后视镜加热
+włącz podgrzewanie tylnej szyby	!后视镜加热
+wyłącz ogrzewanie tylnej szyby	!关闭后视镜加热
+wyłącz podgrzewanie tylnej szyby	!关闭后视镜加热
+tylna szyba zaparowana	后视镜加热
+tylna szyba paruje	后视镜加热
+zamarzła tylna szyba	后视镜加热
+nic nie widzę przez tylną szybę	后视镜加热
+włącz ogrzewanie tylnej szyby i lusterek	!后视镜加热
+odparuj tył	后视镜加热
+odmroź szyby	吹前挡
+odmroź przednią szybę	!吹前挡
+chcę żebyś zamknął okna	车窗关闭
+chciałbym żebyś zamknął okna	车窗关闭
+chciałabym żebyś włączył klimę	自动空调
+wolałbym żebyś ściszył	VOL:-1
+trzeba włączyć nadmuch szyby	吹前挡 | 除霜
+trzeba włączyć ogrzewanie szyby	吹前挡 | 除霜
+włącz ogrzewanie szyb	吹前挡 | 除霜
+daj na dwadzieścia trzy	设置温度23
+podnieś do dwudziestu czterech	设置温度24
+zmniejsz do dwudziestu	设置温度20
+zejdź na dwadzieścia	设置温度20
+już nie grzej fotela	主驾座椅加热关闭
+nie grzej już fotela	主驾座椅加热关闭
+nie grzej mi pleców	主驾座椅加热关闭
+chcę ciepły fotel	主驾座椅加热
+potrzebuję ciepłego fotela	主驾座椅加热1档
+zamknij dach > potrzebuję ciepłego fotela	主驾座椅加热1档
+przewietrz	车窗通风
+zrób szparkę	通风
+zostaw szparę	通风
+niech wleci trochę powietrza	通风 | 外循环
+nie wpuszczaj powietrza z zewnątrz	内循环
+zamknij obieg	内循环
+otwórz jej okno	副驾打开
+otwórz mu okno	副驾打开
+otwórz z tyłu po prawej	后右打开100
+od ósmej włącz klimę	UNSUPPORTED:later
+zaraz wracam	-
+zaraz będziemy	-
+jedziemy w teren	?模式
+włącz światełka	打开车内灯 | 氛围灯打开
+wróć do normalnego	普通模式
+otwórz maskę	?前备箱打开
+klima	自动空调
+światło	打开车内灯
+chcę klimę	自动空调
+potrzebuję klimy	自动空调
+chcę nawiew	打开空调通风 | 自动空调
+chcę ogrzewanie	自动空调 | 座椅加热1档
+potrzebuję hotspotu	hotspot_on
+chcę wartownika	sentry_on
+potrzebuję światła	打开车内灯
+chcę chłodzenie	自动空调
+zakończ nawigację	!CLOSE_NAVIGATOR
+wyłącz nawigację	!CLOSE_NAVIGATOR
+zamknij nawigację	!CLOSE_NAVIGATOR
+przerwij nawigację	!CLOSE_NAVIGATOR
+zamknij mapy	!CLOSE_NAVIGATOR
+wyłącz mapę	!CLOSE_NAVIGATOR
+zakończ trasę	CLOSE_NAVIGATOR
+anuluj trasę	CLOSE_NAVIGATOR
+nie prowadź już	CLOSE_NAVIGATOR
+nie prowadź mnie dalej	CLOSE_NAVIGATOR
+dalej trafię sam	CLOSE_NAVIGATOR
+dojadę do Krakowa	ASK:range | ASK:can_reach
+czy dojadę do Krakowa	ASK:range | ASK:can_reach
+starczy mi baterii do Krakowa	ASK:range | ASK:can_reach
+czy wystarczy prądu na drogę	ASK:can_reach | ASK:range
+chcę kawy	?SEARCH:kawiarnia
+napiłbym się kawy	?SEARCH:kawiarnia
+ile zużywa	ASK:consumption
+ile żre	ASK:consumption
+włącz kamerę	!APP_LAUNCH:kamera
+pokaż kamerę	!APP_LAUNCH:kamera
+pokaż kamerę cofania	!APP_LAUNCH:kamera
+kamera cofania	APP_LAUNCH:kamera
+włącz kamerę 360	APP_LAUNCH:kamera
+pokaż co jest z tyłu	APP_LAUNCH:kamera
+wyłącz kamerę	CLOSE_APP:kamera | ACTION:go_home
+włącz rejestrator	APP_LAUNCH:rejestrator
+pokaż wideorejestrator	APP_LAUNCH:wideorejestrator | APP_LAUNCH:rejestrator
+otwórz ustawienia auta	!APP_LAUNCH:ustawienia auta
+otwórz ustawienia samochodu	!APP_LAUNCH:ustawienia
+otwórz telefon	!APP_LAUNCH:telefon
+otwórz pliki	APP_LAUNCH:pliki
+dzięki	!COURTESY:thanks
+dziękuję	!COURTESY:thanks
+dzięki wielkie	!COURTESY:thanks
+dobra robota	!COURTESY:thanks
+okej	!COURTESY:fine
+dobrze	!COURTESY:fine
+super	!COURTESY:fine
+świetnie	!COURTESY:fine
+no i dobrze	!COURTESY:fine
+cześć	!COURTESY:hello
+dzień dobry	!COURTESY:hello
+halo	!COURTESY:hello
+słyszysz mnie	!COURTESY:hello
+jesteś tam	!COURTESY:hello
+kim jesteś	!COURTESY:who
+jak masz na imię	!COURTESY:who
+źle	!COURTESY:wrong
+nie to	!COURTESY:wrong
+nie o to mi chodziło	!COURTESY:wrong
+nie tak	!COURTESY:wrong
+włącz klimę > nie prosiłem o to	!COURTESY:wrong
+włącz klimę > nie tak	!COURTESY:wrong
+zamknij okna > po co to zrobiłeś	!COURTESY:wrong
+otwórz okno > nie to okno	COURTESY:wrong | 副驾打开100 | WHICH
+dobranoc	END
+cześć włącz klimę	!自动空调
+dzięki a teraz zamknij okna	!车窗关闭
+super i jeszcze podgłośnij	!VOL:+1

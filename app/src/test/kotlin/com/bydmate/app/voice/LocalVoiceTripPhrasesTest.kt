@@ -31,7 +31,7 @@ private val UK_TRIP: List<Pair<String, VehicleQuestion>> = listOf(
 class LocalVoiceTripPhrasesTest {
 
     private fun nlu(text: String, pack: VoiceLangPack): ParseResult =
-        NluParser.parse(text, TestDictionaries.of(pack), pack, false)
+        NluParser.parse(text, TestDictionaries.of(pack), pack)
 
     @Test fun `Polish trip phrases ask the right question`() {
         for ((phrase, q) in PL_TRIP) assertEquals(phrase, ParseResult.Ask(q), nlu(phrase, VoiceLangPack.PL))

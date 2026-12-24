@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** [VoiceController.endSessionForCall]: ends a running session silently and forgets the pending question and context. */
+/** [VoiceController.endSessionForCall]: ends a running session silently and forgets the pending question, but not what was last done. */
 class VoiceControllerCallEndTest {
 
     private val rigs = CopyOnWriteArrayList<LocalVoiceRig>()
@@ -80,13 +80,13 @@ class VoiceControllerCallEndTest {
         assertTrue(r.dispatched.isEmpty())
     }
 
-    @Test fun `the repeat context is gone after the call`() {
+    @Test fun `the last step can still be repeated right after a short call`() {
         val r = started()
         r.say("cieplej")
         r.endForCall()
         r.start()
         r.say("jeszcze")
 
-        assertEquals(listOf("设置温度23"), r.dispatched)
+        assertEquals(listOf("设置温度23", "设置温度23"), r.dispatched)
     }
 }

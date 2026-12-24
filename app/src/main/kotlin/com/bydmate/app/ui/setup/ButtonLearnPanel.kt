@@ -1,8 +1,5 @@
 package com.bydmate.app.ui.setup
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,18 +68,13 @@ fun ButtonLearnPanel(
         },
     )
 
-    val micLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        Trace.event(TraceArea.USER, "setup_mic_perm", "granted" to granted)
-        onMicPermission(granted)
-    }
+    val requestMic = rememberMicRequest(onMicPermission)
 
     var askedMicOnce by remember { mutableStateOf(false) }
     LaunchedEffect(micNeeded) {
         if (micNeeded && !askedMicOnce) {
             askedMicOnce = true
-            micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            requestMic(false)
         }
     }
 
@@ -162,7 +154,7 @@ fun ButtonLearnPanel(
                         text = stringResource(R.string.setup_btn_mic_allow),
                         onClick = {
                             Trace.event(TraceArea.USER, "setup_mic_retry")
-                            micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            requestMic(true)
                         },
                     )
                 },

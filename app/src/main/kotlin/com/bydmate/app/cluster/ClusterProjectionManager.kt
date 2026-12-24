@@ -538,8 +538,8 @@ object ClusterProjectionManager {
     /**
      * Ends the running projection when it is the one holding [pkg] on the cluster (W6-F1 FIX-B).
      *
-     * Called by [SplitSessionManager] when a split session is starting and [pkg]'s task is found on
-     * a non-main display. Without this the split path would force-stop the app out from under a live
+     * Called before [pkg] is closed on request ([ClusterVoiceControl.endProjectionOf]), and by
+     * [SplitSessionManager] when a split session is starting and [pkg]'s task is found on a non-main display. Without this the split path would force-stop the app out from under a live
      * projection, leaving this manager reporting [ClusterMode.FULLSCREEN] with nothing on the
      * cluster (overlay still attached, VirtualDisplay still alive, density override still applied).
      *
@@ -556,12 +556,12 @@ object ClusterProjectionManager {
      * [mutex] (see [onBeforeClusterSend] KDoc for the full cycle analysis).
      */
     suspend fun endProjectionForPkg(
-        pkg: String, context: Context, helper: HelperClient, bootstrap: HelperBootstrap,
+        pkg: String, context: Context, helper: HelperClient, bootstrap: HelperBootstrap, reason: String = "split_takeover",
     ): Boolean = mutex.withLock {
         installJournal(context)
         if (currentMode == ClusterMode.OFF || projectedPackage != pkg) return@withLock false
-        Log.i(TAG, "endProjectionForPkg: $pkg is on the cluster — ending projection before the split launch")
-        log("setMode $currentMode -> OFF (reason=split_takeover pkg=$pkg)")
+        Log.i(TAG, "endProjectionForPkg: $pkg is on the cluster — ending projection ($reason)")
+        log("setMode $currentMode -> OFF (reason=$reason pkg=$pkg)")
         applyModeLocked(context.applicationContext, ClusterMode.OFF, helper, bootstrap)
         true
     }

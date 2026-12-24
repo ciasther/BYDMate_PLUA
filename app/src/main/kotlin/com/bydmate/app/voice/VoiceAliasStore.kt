@@ -1,6 +1,10 @@
 package com.bydmate.app.voice
 
 import com.bydmate.app.data.repository.SettingsRepository
+import com.bydmate.app.voice.free.LocalUnderstanding
+import com.bydmate.app.voice.free.TurnMemory
+import com.bydmate.app.voice.free.Understanding
+import com.bydmate.app.voice.free.Via
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -27,12 +31,29 @@ enum class AliasError {
 private object AliasRules {
     fun packOf(language: VoiceLanguage): VoiceLangPack? = VoiceLangPack.of(language)?.takeIf { language.localOnly }
 
-    fun isKnownPhrase(text: String, words: List<String>, pack: VoiceLangPack): Boolean =
-        NluParser.parse(text, pack.language, fuzzy = false) != ParseResult.Unrecognized ||
-            VoiceContext.missingNumber(words, pack) != null
+    private val understanding = LocalUnderstanding()
+    private val ANY_STEP = TurnMemory(ParseResult.RelativeTemp(1), "")
 
-    fun targetError(target: String, pack: VoiceLangPack): AliasError? =
-        if (NluParser.parse(target, pack.language, fuzzy = false) == ParseResult.Unrecognized) AliasError.TARGET_UNKNOWN else null
+    /** Said word for word as the assistant knows it; what it only makes out freely an alias may take over. */
+    fun isKnownPhrase(text: String, pack: VoiceLangPack): Boolean =
+        when (val meaning = understanding.understand(text, pack.language)) {
+            is Understanding.Run -> meaning.via == Via.EXACT
+            is Understanding.Which -> meaning.via == Via.EXACT
+            is Understanding.HowMuch -> true
+            else -> false
+        }
+
+    /** Means something only after another turn: "tak", "jeszcze". */
+    fun isAnswer(text: String, pack: VoiceLangPack): Boolean {
+        if (VoiceContext.yesNo(text, pack.language) != null) return true
+        val meaning = understanding.understand(text, pack.language, ANY_STEP)
+        return meaning is Understanding.Run && meaning.via == Via.CONTEXT
+    }
+
+    fun targetError(target: String, pack: VoiceLangPack): AliasError? {
+        val meaning = understanding.understand(target, pack.language)
+        return if (meaning is Understanding.Run && meaning.via != Via.NEAR) null else AliasError.TARGET_UNKNOWN
+    }
 }
 
 private object AliasJson {
@@ -98,7 +119,7 @@ class VoiceAliasStore @Inject constructor(
     suspend fun substitute(text: String, language: VoiceLanguage): String? {
         val pack = AliasRules.packOf(language) ?: return null
         val spoken = pack.words(text)
-        if (spoken.isEmpty() || AliasRules.isKnownPhrase(text, spoken, pack)) return null
+        if (spoken.isEmpty() || AliasRules.isKnownPhrase(text, pack)) return null
         val alias = list().firstOrNull {
             it.language == language && pack.words(it.heard) == spoken && heardError(it.heard, spoken, pack) == null
         } ?: return null
@@ -119,9 +140,8 @@ class VoiceAliasStore @Inject constructor(
         words.isEmpty() -> AliasError.HEARD_EMPTY
         words.size > MAX_HEARD_WORDS -> AliasError.HEARD_TOO_LONG
         words.any { it in pack.negations } -> AliasError.HEARD_NEGATED
-        words.joinToString(" ") in pack.yesAnswers + pack.noAnswers ||
-            VoiceContext.isRepeatPhrase(words, pack) -> AliasError.HEARD_IS_ANSWER
-        AliasRules.isKnownPhrase(heard, words, pack) -> AliasError.HEARD_IS_COMMAND
+        AliasRules.isAnswer(heard, pack) -> AliasError.HEARD_IS_ANSWER
+        AliasRules.isKnownPhrase(heard, pack) -> AliasError.HEARD_IS_COMMAND
         automations.match(heard) != null -> AliasError.HEARD_IS_AUTOMATION
         else -> null
     }

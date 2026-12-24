@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk_button_speak">说话</string>
+    <string name="talk_button_setup">设置助手</string>
+    <string name="talk_setup_title">助手尚未就绪</string>
+    <string name="talk_setup_text">启用并下载语音后即可直接说话</string>
+    <string name="talk_state_idle">点按后说话</string>
+    <string name="talk_help_intro">按您的习惯说即可，这些只是示例。点按带箭头的语句即可执行。</string>
+    <string name="talk_journal_clear">清空</string>
+    <string name="talk_journal_empty">还没有语音记录</string>
+    <string name="talk_heard">听到：%1$s</string>
+    <string name="talk_verdict_done">已完成</string>
+    <string name="talk_verdict_asked">已询问</string>
+    <string name="talk_verdict_not_understood">未听懂</string>
+    <string name="talk_verdict_failed">未执行</string>
+    <string name="talk_note_rule">自动化：%1$s</string>
+    <string name="talk_reason_unknown">请换种说法试试</string>
+    <string name="talk_reason_no_value">车辆未提供该数据</string>
+    <string name="talk_reason_silence">没有听到说话内容</string>
+    <string name="talk_reason_recognition">语音识别失败，请重试</string>
+    <string name="talk_reason_setup">缺少语音文件，请先设置助手</string>
+    <string name="talk_reason_echo">助手听到了自己的声音</string>
+    <string name="talk_reason_stopped">对话被中断</string>
+    <string name="talk_reason_speed">车速未知，为安全起见未执行</string>
+    <string name="talk_reason_park">仅在驻车时可用</string>
+    <string name="talk_reason_temperature">车辆未提供设定温度</string>
+    <string name="talk_reason_car">车辆未执行</string>
+    <string name="talk_reason_internal">出了点问题，请重试</string>
+    <string name="talk_shortcut_short">与车对话</string>
+    <string name="talk_tile_label">助手</string>
+    <string name="hud_remaining_time">%1$s 分</string>
+    <string name="update_error_server">更新服务器返回错误 %1$d</string>
+    <string name="update_error_empty">更新服务器返回空响应</string>
+    <string name="update_error_no_version">更新服务器未提供版本号</string>
+    <string name="update_error_no_file">版本 %1$s 没有安装文件</string>
+    <string name="update_download_failed">无法下载更新</string>
+    <string name="backup_file_caption">BYDMate：备份 %1$s，%2$s MB</string>
+    <string name="talk_left_tap_mode">与助手对话</string>
+    <string name="talk_help_own_rules">您的自动化</string>
+    <string name="talk_help_own_places">您的地点</string>
+</resources>

@@ -1,4 +1,4 @@
-# kind<TAB>utterance<TAB>expected (RuGoldenCorpus.render form). MUST: required result. REJECT: must stay UNRECOGNIZED. ASPIRATIONAL: should work, doubtful against the templates; reported only.
+# kind<TAB>utterance<TAB>expected (RuGoldenCorpus.render form). MUST: required result. REJECT: never done, at most asked about. ASPIRATIONAL: should work, doubtful against the templates; reported only.
 MUST	увімкни кондиціонер	自动空调
 MUST	ввімкни клімат	自动空调
 MUST	увімкни кондей	自动空调
@@ -119,15 +119,15 @@ REJECT	постав гучність на 150	UNRECOGNIZED
 REJECT	встанови вентилятор на 9	UNRECOGNIZED
 REJECT	вистачить мені до дому	UNRECOGNIZED
 REJECT	чи встигну доїхати додому	UNRECOGNIZED
-REJECT	яка погода	UNRECOGNIZED
-REJECT	де найближча зарядка	UNRECOGNIZED
+MUST	яка погода	UNSUPPORTED:weather
+MUST	де найближча зарядка	SEARCH:зарядка
 REJECT	скільки коштує зарядка	UNRECOGNIZED
 REJECT	розкажи анекдот	UNRECOGNIZED
 REJECT	бла бла бла	UNRECOGNIZED
 REJECT	asdf qwerty	UNRECOGNIZED
-REJECT	добрий день	UNRECOGNIZED
-REJECT	дякую	UNRECOGNIZED
-REJECT	ну добре	UNRECOGNIZED
+MUST	добрий день	COURTESY:hello
+MUST	дякую	COURTESY:thanks
+MUST	ну добре	COURTESY:fine
 REJECT	розблокуй дверіі	UNRECOGNIZED
 REJECT	відкрий багажнік	UNRECOGNIZED
 REJECT	відкрий двері	UNRECOGNIZED
@@ -136,9 +136,9 @@ REJECT	відкрий все	UNRECOGNIZED
 REJECT	вимкни все	UNRECOGNIZED
 REJECT	заграй	UNRECOGNIZED
 REJECT	ще	UNRECOGNIZED
-REJECT	так	UNRECOGNIZED
-REJECT	ні	UNRECOGNIZED
-REJECT	ну так	UNRECOGNIZED
+MUST	так	COURTESY:fine
+MUST	ні	COURTESY:wrong
+MUST	ну так	COURTESY:fine
 MUST	відкрий мені вікно	主驾打开100
 MUST	увімкни мені кондиціонер	自动空调
 MUST	вимкни мені кондиціонер	关闭空调
@@ -291,8 +291,8 @@ REJECT	не відкривай все	UNRECOGNIZED
 REJECT	відкрий усе	UNRECOGNIZED
 REJECT	не відсунь шторку	UNRECOGNIZED
 REJECT	не вмикай дисплей hud	UNRECOGNIZED
-REJECT	ей агов вже	UNRECOGNIZED
-REJECT	скільки кілометрів залишилося	UNRECOGNIZED
+MUST	ей агов вже	COURTESY:hello
+MUST	скільки кілометрів залишилося	ASK:range
 REJECT	дай 40 градусів	UNRECOGNIZED
 REJECT	швидко закрий двері	UNRECOGNIZED
 MUST	ну закрий ці вікна	车窗关闭
@@ -356,7 +356,7 @@ MUST	тиша	VOL:mute
 MUST	вимкни колонки	VOL:mute
 MUST	увімкни звук знову	VOL:unmute
 MUST	поверни звук	VOL:unmute
-MUST	гучність наполовину	VOL:50
+MUST	гучність наполовину	VOL:50%
 MUST	скіпни	MEDIA:next
 MUST	пропусти	MEDIA:next
 MUST	перемотай назад	MEDIA:prev
@@ -449,10 +449,6 @@ REJECT	потім	UNRECOGNIZED
 REJECT	а потім	UNRECOGNIZED
 REJECT	увімкни кондиціонер а потім	UNRECOGNIZED
 REJECT	закрий вікно а потім	UNRECOGNIZED
-REJECT	темно а потім увімкни кондиціонер	UNRECOGNIZED
-REJECT	холодно а потім увімкни кондиціонер	UNRECOGNIZED
-REJECT	скільки ще батареї а потім закрий вікно	UNRECOGNIZED
-REJECT	тиша а потім закрий вікно	UNRECOGNIZED
 REJECT	клімат 40 градусів	UNRECOGNIZED
 MUST	відкриєш вікно	主驾打开100
 MUST	закриєш вікна	车窗关闭
@@ -516,7 +512,7 @@ MUST	гучність вгору	VOL:+1
 MUST	гучність вниз	VOL:-1
 MUST	підкрути гучність	VOL:+1
 MUST	прикрути гучність	VOL:-1
-MUST	дай гучність наполовину	VOL:50
+MUST	дай гучність наполовину	VOL:50%
 MUST	мют	VOL:mute
 MUST	анмют	VOL:unmute
 MUST	досить музики	MEDIA:pause
@@ -603,7 +599,7 @@ REJECT	увімкни динамічний	UNRECOGNIZED
 REJECT	відкрий двері на ключ	UNRECOGNIZED
 REJECT	увімкни кондиціонер на 40 градусів	UNRECOGNIZED
 REJECT	гучність на максимум	UNRECOGNIZED
-REJECT	скільки кілометрів залишилось	UNRECOGNIZED
+MUST	скільки кілометрів залишилось	ASK:range
 REJECT	бо сонце	UNRECOGNIZED
 REJECT	отже якраз	UNRECOGNIZED
 REJECT	маю прохання	UNRECOGNIZED

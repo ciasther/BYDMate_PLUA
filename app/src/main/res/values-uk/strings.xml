@@ -4,7 +4,7 @@
     <string name="cluster_a11y_description">Перехоплення кнопок керма для проєкції навігації на панель приладів. Вмикається вручну, працює лише за ввімкненої функції.</string>
     <string name="settings_language_title">Мова</string>
     <string name="settings_font_scale_title">Розмір тексту</string>
-    <string name="settings_font_scale_desc">Стосується екранів застосунку та вікон голосового агента. Віджет і панель приладів не змінюються.</string>
+    <string name="settings_font_scale_desc">Стосується екранів застосунку та вікон голосового асистента. Віджет і панель приладів не змінюються.</string>
     <string name="settings_font_scale_normal">Звичайний</string>
     <string name="settings_font_scale_large">Великий</string>
     <string name="settings_font_scale_xlarge">Дуже великий</string>
@@ -33,16 +33,16 @@
     <string name="settings_cluster_auto_container_desc">Коли ввімкнено, застосунок сам перемикає панель приладів, щоб на ній були видимі навігатор і камери сліпих зон. Вимкніть, якщо під час поворотника або виведення навігатора зникає штатний вигляд панелі з ADAS: тоді зображення залишиться лише в малій карті.</string>
     <string name="settings_cluster_full_display_title">Повний екран панелі приладів</string>
     <string name="settings_cluster_full_display_desc">Карта на всю панель приладів, без нижньої смуги зі швидкістю. Увімкніть, якщо карта займає лише вузьку смугу зверху. Застосовується під час наступного виведення на панель приладів.</string>
-    <string name="settings_cluster_direct_reboot_hint">Щоб голосовий агент бачив навігатор на панелі приладів, один раз перезавантажте ДіЛінк: затисніть і утримуйте коліщатко гучності. Просто заглушити авто недостатньо. До перезавантаження проєкція працює, але агент не бачить маршрут.</string>
+    <string name="settings_cluster_direct_reboot_hint">Щоб голосовий асистент бачив навігатор на панелі приладів, один раз перезавантажте ДіЛінк: затисніть і утримуйте коліщатко гучності. Просто заглушити авто недостатньо. До перезавантаження проєкція працює, але асистент не бачить маршрут.</string>
     <string name="cluster_direct_unsupported_hint">Пряме виведення недоступне на прошивці цього авто, використовується сумісний режим</string>
     <string name="cluster_no_display_for_output">На цьому авто панель приладів недоступна для виведення</string>
     <string name="settings_projection_mode_title">Режим виведення на панель приладів</string>
     <string name="settings_projection_mode_direct">Розширений</string>
     <string name="settings_projection_mode_vd">Заводський</string>
     <string name="settings_projection_mode_only_extended">На цьому авто працює лише «Розширений»</string>
-    <string name="settings_projection_mode_help" formatted="false">Заводський: як у версіях до 3.6, системні налаштування авто не змінюються, точніше працюють повзунки підстроювання. Мінус: голосовий агент і HUD не бачать екран навігатора, підказки лише зі сповіщення. Розширений: навігатор працює безпосередньо на панелі приладів, його бачать агент і HUD. Вмикає системний віконний режим, потрібне одноразове перезавантаження ДіЛінка. Повернення до заводського: перемкніть на Заводський, системне налаштування повернеться до заводського значення і повністю застосується після перезавантаження. Режим застосовується під час наступного виведення на панель приладів.</string>
+    <string name="settings_projection_mode_help" formatted="false">Заводський: як у версіях до 3.6, системні налаштування авто не змінюються, точніше працюють повзунки підстроювання. Мінус: голосовий асистент і HUD не бачать екран навігатора, підказки лише зі сповіщення. Розширений: навігатор працює безпосередньо на панелі приладів, його бачать асистент і HUD. Вмикає системний віконний режим, потрібне одноразове перезавантаження ДіЛінка. Повернення до заводського: перемкніть на Заводський, системне налаштування повернеться до заводського значення і повністю застосується після перезавантаження. Режим застосовується під час наступного виведення на панель приладів.</string>
     <string name="projection_extended_confirm_title">Увімкнути розширений режим?</string>
-    <string name="projection_extended_confirm_body">Розширений режим змінює системне налаштування віконного режиму ДіЛінка, щоб навігатор працював безпосередньо на панелі приладів, а голосовий агент і HUD його бачили. Знадобиться одноразове перезавантаження ДіЛінка. Щоб повернути заводський стан, перемкніть назад на Заводський і перезавантажте ДіЛінк.</string>
+    <string name="projection_extended_confirm_body">Розширений режим змінює системне налаштування віконного режиму ДіЛінка, щоб навігатор працював безпосередньо на панелі приладів, а голосовий асистент і HUD його бачили. Знадобиться одноразове перезавантаження ДіЛінка. Щоб повернути заводський стан, перемкніть назад на Заводський і перезавантажте ДіЛінк.</string>
     <string name="projection_extended_confirm_enable">Увімкнути</string>
     <string name="projection_extended_confirm_cancel">Скасувати</string>
     <string name="settings_display_app_title">Застосунок на панель приладів</string>
@@ -238,7 +238,7 @@
     <string name="settings_model_caption_fast">швидка, за замовчуванням</string>
     <string name="settings_model_caption_smart">розумніша</string>
     <string name="settings_exa_section_header">Exa</string>
-    <string name="settings_exa_search_hint">Для пошуку в інтернеті голосовим агентом. Без ключа пошук іде через OpenRouter</string>
+    <string name="settings_exa_search_hint">Для пошуку в інтернеті голосовим асистентом. Без ключа пошук іде через OpenRouter</string>
 
     <!-- Settings: Model picker dialog -->
     <string name="settings_model_picker_title">Вибір моделі</string>
@@ -262,8 +262,6 @@
     <string name="settings_reset_seat_channel_hint">Якщо підігрів або вентиляція сидінь не спрацьовують після зміни авто</string>
     <string name="settings_reset_trip_source">Скинути визначення джерела поїздок</string>
     <string name="settings_reset_trip_source_hint">Якщо поїздки не записуються: застосунок заново перевірить, чи веде авто свою базу поїздок, і за потреби ввімкне власний запис</string>
-    <string name="orb_you">Ти:</string>
-    <string name="orb_agent">Агент:</string>
     <string name="settings_voice_native_assistant_header">Штатний голосовий помічник BYD</string>
     <string name="settings_voice_disable_native_label">Вимкнути штатний голосовий помічник</string>
     <string name="settings_voice_disable_native_description">Ховає вбудований голосовий асистент BYD, щоб він не перебивав. Разом із ним зникає й застосунок Shortcuts (швидкі команди), це його частина. Оборотно: вимкніть перемикач і перезавантажте мультимедіа, обидва повернуться. Перед видаленням BYDMate вимкніть цей перемикач, інакше штатний помічник залишиться вимкненим.</string>
@@ -287,7 +285,7 @@
     <string name="settings_app_pressure_unit_label">Тиск у шинах</string>
     <string name="settings_app_currency_label">Валюта</string>
     <string name="settings_charge_connector_label">Рознімання для заряджання</string>
-    <string name="settings_charge_connector_desc">Помічник шукає зарядки з цим розніманням</string>
+    <string name="settings_charge_connector_desc">Асистент шукає зарядки з цим розніманням</string>
     <string name="settings_map_tile_source_label">Джерело карти</string>
     <string name="settings_app_data_header">Дані</string>
     <string name="settings_log_recording_start_button">Запис логів</string>
@@ -328,7 +326,7 @@
     <string name="trips_col_km">км</string>
     <string name="trips_col_soc">SOC</string>
     <string name="trips_col_kwh">кВт·год</string>
-    <string name="trips_chart_kwh_chip">кВтг</string>
+    <string name="trips_chart_kwh_chip">кВт·год</string>
     <string name="trips_chart_no_data">Немає даних</string>
     <string name="trips_chart_tooltip_count">%1$s · %2$d поїзд.</string>
     <!-- Formatted value labels used in month/day summary rows -->
@@ -509,7 +507,7 @@
     <string name="automation_trigger_steering_key_single">одне натискання</string>
     <string name="automation_trigger_steering_key_double">подвійне натискання</string>
     <string name="automation_steering_key_occupied_projection">Ця клавіша вмикає навігацію на панелі приладів. Звільніть її в Налаштуваннях, розділ Дисплей, або виберіть іншу.</string>
-    <string name="automation_steering_key_occupied_voice">Ця клавіша викликає голосового помічника BYDMate. Змініть клавішу в Налаштуваннях, розділ Помічник, або виберіть іншу.</string>
+    <string name="automation_steering_key_occupied_voice">Ця клавіша викликає голосового асистента BYDMate. Змініть клавішу в Налаштуваннях, розділ Асистент, або виберіть іншу.</string>
     <string name="automation_steering_key_occupied_knob">Натискання коліщатка зайняте функцією play/pause. Вимкніть її в Налаштуваннях, розділ Дисплей, або виберіть іншу клавішу.</string>
     <string name="automation_steering_key_occupied_split">Ця клавіша перемикає розділення екрана. Звільніть її в Налаштуваннях, розділ Розділення екрана, або виберіть іншу.</string>
     <string name="automation_trigger_type_voice">Голос</string>
@@ -585,11 +583,11 @@
     <string name="automation_action_screen_on">Центральний екран: увімкнути</string>
     <string name="automation_action_go_back">Назад</string>
     <string name="automation_action_speak">Озвучити текст</string>
-    <string name="automation_action_agent_query">Запит агенту</string>
+    <string name="automation_action_agent_query">Запит асистенту</string>
     <string name="auto_act_speak">Озвучити текст</string>
-    <string name="auto_act_agent_query">Запит агенту</string>
+    <string name="auto_act_agent_query">Запит асистенту</string>
     <string name="automation_speak_text_label">Текст для озвучення</string>
-    <string name="automation_agent_prompt_label">Запит голосовому агенту</string>
+    <string name="automation_agent_prompt_label">Запит голосовому асистенту</string>
 
     <!-- Overlay permission dialog -->
     <string name="automation_overlay_permission_title">Потрібен дозвіл</string>
@@ -657,7 +655,6 @@
 
     <!-- Welcome Wizard -->
     <string name="welcome_step_indicator">Крок %1$d з %2$d</string>
-    <string name="welcome_language_title">Мова застосунку</string>
     <string name="welcome_next_button">Далі</string>
     <string name="welcome_battery_section_title">Батарея</string>
     <string name="welcome_battery_capacity_hint">Звірте з паспортом авто. Leopard 3: 72,9 кВт·год (BEV) або 31,8 кВт·год (PHEV)</string>
@@ -666,7 +663,7 @@
     <string name="welcome_tariff_dc_label">Швидке заряджання DC (%1$s/кВт·год)</string>
     <string name="welcome_autostart_step_title">Автозапуск на DiLink</string>
     <string name="welcome_autostart_step_description">Щоб BYDMate запускався автоматично під час вмикання магнітоли:</string>
-    <string name="welcome_autostart_instruction_1">1. Натисніть кнопку праворуч</string>
+    <string name="welcome_autostart_instruction_1">1. Натисніть кнопку нижче</string>
     <string name="welcome_autostart_instruction_2">2. Знайдіть BYDMate у списку</string>
     <string name="welcome_autostart_instruction_3">3. Перемикач має бути ВИМКНЕНИЙ (OFF)</string>
     <string name="welcome_autostart_off_note">OFF = автозапуск ДОЗВОЛЕНО. Це чорний список: вимкнені в ньому застосунки МОЖУТЬ запускатися самі.</string>
@@ -676,7 +673,6 @@
     <string name="welcome_autostart_dilink_instruction">Di+ → Predefined → Startup tasks</string>
     <string name="welcome_autostart_command_copied_toast">Скопійовано!</string>
     <string name="welcome_autostart_command_explanation">打开应用 = «відкрити застосунок» + імʼя пакета.\nДля двох застосунків через крапку з комою:\n打开应用ru.yandex.yandexnavi;打开应用com.bydmate.app</string>
-    <string name="welcome_system_settings_section_title">Системні налаштування</string>
     <string name="welcome_autostart_open_settings_button">Відкрити налаштування автозапуску</string>
     <string name="welcome_autostart_open_settings_error">Не вдалося відкрити налаштування автозапуску DiLink. Відкрито налаштування застосунку.</string>
     <string name="welcome_loading_default">Завантаження...</string>
@@ -726,7 +722,7 @@
     <!-- Left column - live stats -->
     <string name="dashboard_unit_km">км</string>
     <string name="dashboard_unit_kwh">кВт·год</string>
-    <string name="dashboard_range_label">розрахунковий пробіг</string>
+    <string name="dashboard_range_label">орієнтовний запас ходу</string>
     <!-- Trip 1/2 dashboard counters -->
     <string name="dashboard_trip_since">з %1$s · %2$d дн.</string>
     <string name="dashboard_trip_since_all_time">за весь час</string>
@@ -885,15 +881,15 @@
     <string name="insight_metric_idle">Стоянка</string>
     <string name="insight_section_week_to_week">Тиждень до тижня</string>
     <string name="insight_section_month_to_month">Місяць до місяця</string>
-    <string name="insight_unit_kwh_per_100">%.1f кВтг/100</string>
+    <string name="insight_unit_kwh_per_100">%.1f кВт·год/100</string>
     <string name="insight_unit_kwh_per_100_prev">%.1f</string>
     <string name="insight_trips_value">%1$d · %2$s км</string>
     <string name="insight_trips_prev">%1$d · %2$s км</string>
     <string name="insight_short_value">%1$d%% (%2$d/%3$d)</string>
     <string name="insight_short_prev">%1$d%%</string>
     <string name="insight_avg_distance_value">%1$s км</string>
-    <string name="insight_idle_value">%1$s кВтг · %2$s</string>
-    <string name="insight_idle_prev">%1$s кВтг</string>
+    <string name="insight_idle_value">%1$s кВт·год · %2$s</string>
+    <string name="insight_idle_prev">%1$s кВт·год</string>
     <string name="insight_idle_minutes">%1$s хв</string>
     <string name="insight_idle_hours">%1$s год</string>
     <string name="insight_metric_night_idle">Ніч 22:00–06:00</string>
@@ -915,8 +911,8 @@
     <string name="local_insight_no_consumption_summary">За тиждень немає поїздок із витратою батареї</string>
     <string name="local_insight_no_consumption_summary_month">За місяць немає поїздок із витратою батареї</string>
     <string name="local_insight_short_trips">%1$d із %2$d поїздок коротші за 5 км (%3$d%%) — обʼєднуйте короткі виїзди</string>
-    <string name="local_insight_idle">На стоянці з двигуном: %1$.1f кВт·год за %2$s — %3$d%% тижневої витрати</string>
-    <string name="local_insight_idle_month">На стоянці з двигуном: %1$.1f кВт·год за %2$s, %3$d%% місячної витрати</string>
+    <string name="local_insight_idle">На стоянці з увімкненим запалюванням: %1$.1f кВт·год за %2$s — %3$d%% тижневої витрати</string>
+    <string name="local_insight_idle_month">На стоянці з увімкненим запалюванням: %1$.1f кВт·год за %2$s, %3$d%% місячної витрати</string>
     <string name="local_insight_12v_critical_title">12V критично низька</string>
     <string name="local_insight_12v_critical_summary">Бортова мережа %1$.1f В — перевірте акумулятор</string>
     <string name="local_insight_12v_low">12V зараз %1$.2f В, нижче за норму 12,5 В</string>
@@ -930,8 +926,8 @@
     <string name="local_insight_cost">За тиждень %1$.0f %2$s на поїздки</string>
     <string name="local_insight_cost_month">За місяць %1$.0f %2$s на поїздки</string>
     <string name="local_insight_night_idle_title">Нічна витрата на стоянці</string>
-    <string name="local_insight_night_idle_summary">%1$.1f кВт·год уночі — %2$d%% простою з двигуном</string>
-    <string name="local_insight_night_idle">Уночі (22:00–06:00) з двигуном пішло %1$.1f кВт·год — %2$d%% усього простою. Вимикайте запалювання, якщо клімат не потрібен</string>
+    <string name="local_insight_night_idle_summary">%1$.1f кВт·год уночі — %2$d%% простою з увімкненим запалюванням</string>
+    <string name="local_insight_night_idle">Уночі (22:00–06:00) з увімкненим запалюванням пішло %1$.1f кВт·год — %2$d%% усього простою. Вимикайте запалювання, якщо клімат не потрібен</string>
     <string name="local_insight_dc_more_expensive">DC %1$.2f %4$s/кВт·год vs AC %2$.2f — на %3$d%% дорожче за домашнє заряджання</string>
     <string name="local_insight_dc_heavy">DC %1$.0f кВт·год (%2$d сесій) vs AC %3$.0f — для щоденних поїздок домашня AC лагідніша до батареї</string>
     <string name="local_insight_ac_only">Усі %2$d заряджання AC (%1$.0f кВт·год) — оптимально для батареї та бюджету</string>
@@ -956,8 +952,8 @@
     <string name="local_insight_mixed_charging">Заряджання за тиждень: AC %1$.0f кВт·год, DC %2$.0f кВт·год — для батареї частіше заряджайтеся вдома</string>
     <string name="local_insight_mixed_charging_month">Заряджання за місяць: AC %1$.0f кВт·год, DC %2$.0f кВт·год, для батареї частіше заряджайтеся вдома</string>
     <string name="local_insight_low_night_idle">Нічний простій лише %1$d%% — гарна звичка глушити двигун</string>
-    <string name="local_insight_low_idle_share">Простій з двигуном — лише %1$d%% тижневої витрати, це добре</string>
-    <string name="local_insight_low_idle_share_month">Простій з двигуном, лише %1$d%% місячної витрати, це добре</string>
+    <string name="local_insight_low_idle_share">Простій з увімкненим запалюванням — лише %1$d%% тижневої витрати, це добре</string>
+    <string name="local_insight_low_idle_share_month">Простій з увімкненим запалюванням, лише %1$d%% місячної витрати, це добре</string>
     <string name="local_insight_cost_per_100">Вартість пробігу ~%1$.2f %3$s/100 км (%2$.0f %3$s за тиждень)</string>
     <string name="local_insight_cost_per_100_month">Вартість пробігу ~%1$.2f %3$s/100 км (%2$.0f %3$s за місяць)</string>
 
@@ -1225,8 +1221,8 @@
     <string name="auto_act_ac_off">Вимкнути клімат</string>
     <string name="auto_act_ac_auto_on">Клімат: авторежим</string>
     <string name="auto_act_ac_auto_off">Клімат: ручний режим</string>
-    <string name="auto_act_mirror_heat_on">Підігрів дзеркал увімк</string>
-    <string name="auto_act_mirror_heat_off">Підігрів дзеркал вимк</string>
+    <string name="auto_act_mirror_heat_on">Обігрів заднього скла та дзеркал увімк</string>
+    <string name="auto_act_mirror_heat_off">Обігрів заднього скла та дзеркал вимк</string>
     <string name="auto_act_steering_heat_on">Підігрів керма увімк</string>
     <string name="auto_act_steering_heat_off">Підігрів керма вимк</string>
     <string name="steering_heat_not_equipped">На цьому авто немає підігріву керма</string>
@@ -1327,7 +1323,7 @@
     <string name="auto_msg_hotspot_invalid">Дія #%1$d: некоректний стан точки доступу</string>
     <string name="auto_msg_screen_invalid">Дія #%1$d: некоректний стан екрана</string>
     <string name="auto_msg_speak_text_empty">Дія #%1$d: не задано текст для озвучення</string>
-    <string name="auto_msg_agent_query_prompt_empty">Дія #%1$d: не задано запит агенту</string>
+    <string name="auto_msg_agent_query_prompt_empty">Дія #%1$d: не задано запит асистенту</string>
     <string name="auto_msg_name_cond_action_required">Назва та принаймні одна умова й дія обовʼязкові</string>
     <string name="auto_rule_copy_suffix">копія</string>
     <string name="auto_act_notification">Сповіщення</string>
@@ -1378,15 +1374,12 @@
     <string name="drive_mode_failed">Не вдалося змінити режим руху</string>
 
     <!-- Voice control (Phase 0) -->
-    <string name="settings_section_voice_agent">Помічник</string>
-    <string name="settings_voice_close_after_command_label">Закривати агента після виконаної команди</string>
-    <string name="settings_voice_close_after_command_description">Після виконаної команди або відповіді агент закриється сам. Якщо агент поставив запитання, він дочекається відповіді.</string>
+    <string name="settings_section_voice_agent">Асистент</string>
+    <string name="settings_voice_close_after_command_label">Завершувати після команди</string>
     <string name="settings_voice_model_downloading">Завантаження… %1$d%%</string>
     <string name="settings_voice_model_unpacking">Розпакування… %1$d%%</string>
-    <string name="voice_listening">Слухаю</string>
-    <string name="voice_thinking">Думаю</string>
-    <string name="voice_error_model_missing">Голосову модель не завантажено. Завантажте її в Налаштуваннях, розділ Помічник.</string>
-    <string name="voice_error_cloud_stt_missing">Для розпізнавання мовлення цією мовою потрібні ключ OpenRouter і детектор мовлення. Відкрийте сторінку «Мова» в Налаштуваннях, розділ Помічник.</string>
+    <string name="voice_error_model_missing">Голосову модель не завантажено. Завантажте її в Налаштуваннях, розділ Асистент.</string>
+    <string name="voice_error_cloud_stt_missing">Для розпізнавання мовлення цією мовою потрібні ключ OpenRouter і детектор мовлення. Відкрийте сторінку «Мова» в Налаштуваннях, розділ Асистент.</string>
     <string name="voice_block_park_required">Потрібне паркування</string>
 
     <!-- GigaAM v3: free-form Russian speech recognition (offline) -->
@@ -1403,15 +1396,10 @@
     <!-- Voice journal: debug screen with the last voice sessions -->
     <string name="settings_voice_journal_entry_title">Журнал голосу</string>
     <string name="settings_voice_journal_entry_description">Останні 50 голосових сесій</string>
-    <string name="voice_journal_route_nlu">Команда</string>
-    <string name="voice_journal_route_automation">Автоматизація</string>
-    <string name="voice_journal_route_agent">Агент</string>
-    <string name="voice_journal_route_refused">Відмова</string>
-    <string name="voice_journal_timing">Розпізнано за %1$d мс, виконано за %2$d мс</string>
 
     <!-- TTS: offline synthesis of agent replies (Phase 2) -->
-    <string name="settings_tts_toggle">Озвучувати відповіді агента</string>
-    <string name="settings_tts_subtitle">Агент відповідає вголос, працює без інтернету.</string>
+    <string name="settings_tts_toggle">Озвучує відповіді</string>
+    <string name="settings_tts_subtitle">Працює без інтернету</string>
     <string name="settings_tts_download_failed">Не вдалося завантажити голос</string>
     <string name="settings_voice_volume_hint">Гучність відповідей регулюється системним каналом Voice: кнопки гучності на кермі або Налаштування звуку авто</string>
     <string name="settings_tts_voice_irina">Ірина</string>
@@ -1443,7 +1431,7 @@
     <string name="settings_tts_preview_button">Прослухати приклад</string>
 
     <!-- Agent identity: name + persona + gender -->
-    <string name="settings_agent_name_label">Імʼя агента</string>
+    <string name="settings_agent_name_label">Імʼя асистента</string>
     <string name="settings_agent_name_hint">Наприклад: Лео. Краще 2-3 склади, чітке слово</string>
     <string name="settings_agent_persona_label">Характер</string>
     <string name="settings_persona_snarky">Їдкий напарник</string>
@@ -1458,19 +1446,19 @@
     <string name="settings_route_navigator_waze">Waze</string>
     <string name="settings_route_navigator_hint">Який застосунок відкривати для маршрутів і пошуку на карті</string>
     <string name="settings_agent_memory_title">Памʼять про водія</string>
-    <string name="settings_agent_memory_hint">Агент запамʼятовує імʼя та стійкі вподобання, коли ви йому про це кажете. Скажіть «забудь …», щоб прибрати один факт</string>
+    <string name="settings_agent_memory_hint">Асистент запамʼятовує імʼя та стійкі вподобання, коли ви йому про це кажете. Скажіть «забудь …», щоб прибрати один факт</string>
     <string name="settings_agent_memory_empty">Поки нічого не запамʼятовано</string>
     <string name="settings_agent_memory_forget_all">Забути все</string>
     <string name="settings_agent_memory_forget_one">Забути</string>
 
     <!-- Voice agent (Phase 1) -->
     <string name="agent_enable_desc">З інтернетом відповідає на будь-які запитання своїми словами. Без нього працюють лише команди авто.</string>
-    <string name="agent_model_shared_caption">Ключ і модель налаштовуються на сторінці «Підключення» розділу «Помічник».</string>
-    <string name="agent_chat_open">Чат з агентом (налагодження)</string>
+    <string name="agent_model_shared_caption">Ключ і модель налаштовуються на сторінці «Підключення» розділу «Асистент».</string>
+    <string name="agent_chat_open">Чат з асистентом (налагодження)</string>
     <string name="agent_test_model_button">Тест моделі</string>
     <string name="agent_test_model_running">Перевірка моделі...</string>
     <string name="agent_test_model_result">%1$s: відповідь за %2$.1f с - \"%3$s\"</string>
-    <string name="agent_test_model_disabled">Спочатку увімкніть розумного помічника й задайте ключ на сторінці «Підключення».</string>
+    <string name="agent_test_model_disabled">Спочатку увімкніть розумного асистента й задайте ключ на сторінці «Підключення».</string>
     <string name="agent_exa_api_key_label">Exa API Key (вебпошук)</string>
 
     <!-- Voice agent (Wave J): multi-provider LLM connections -->
@@ -1507,7 +1495,7 @@
     <string name="settings_search_source_exa">Exa</string>
     <string name="settings_search_source_native">вбудований пошук підключення</string>
     <string name="settings_search_source_none">недоступний</string>
-    <string name="settings_search_status_hint">Без ключа Exa агент використовує вбудований пошук поточного підключення. Якщо й він недоступний, агент чесно скаже, що пошук не працює.</string>
+    <string name="settings_search_status_hint">Без ключа Exa асистент використовує вбудований пошук поточного підключення. Якщо й він недоступний, асистент чесно скаже, що пошук не працює.</string>
     <string name="settings_section_service_title">Сервіс і дані</string>
     <string name="settings_battery_capacity_desc">Використовується для оцінки запасу ходу та вартості</string>
     <string name="settings_tariff_trip_desc">Яким тарифом рахувати вартість поїздок</string>
@@ -1527,7 +1515,7 @@
     <string name="settings_autostart_desc">BYDMate стартує разом з авто. Якщо після оновлення прошивки автозапуск злетів, увімкніть його в системному налаштуванні</string>
     <string name="settings_places_inline_hint">Точка додається за картою або за поточним положенням авто</string>
     <string name="settings_agent_debug_row_title">Перевірка та налагодження</string>
-    <string name="settings_agent_debug_row_desc">Тест моделі перевіряє підключення, чат показує діалог з агентом текстом</string>
+    <string name="settings_agent_debug_row_desc">Тест моделі перевіряє підключення, чат показує діалог з асистентом текстом</string>
 
     <!-- Donation dialog + support card -->
     <string name="donate_auto_title">Дякуємо, що ви з BYDMate</string>
@@ -1701,7 +1689,7 @@
     <string name="settings_split_tap_replace_confirm">Замінити</string>
     <string name="settings_split_tap_replace_cancel">Скасувати</string>
     <string name="settings_split_tap_widget_off_hint">Увімкніть віджет у розділі «Віджет»</string>
-    <string name="settings_split_voice_line">Голосом: попросіть голосового агента ввімкнути розділення екрана.</string>
+    <string name="settings_split_voice_line">Голосом: попросіть голосового асистента ввімкнути розділення екрана.</string>
     <string name="settings_split_automation_line">Автоматизацією: дія «Перемкнути розділення екрана» запускає застосунки з цього меню, а якщо ви змінювали їх після ввімкнення авто, останні вибрані.</string>
     <string name="split_feature_disabled">Розділення екрана вимкнено в налаштуваннях</string>
     <!-- Tech panel («Машина»): compact card cell + full screen -->
@@ -1834,7 +1822,7 @@
     <string name="automation_share_button">Поділитися</string>
     <string name="automation_view_list">Списком</string>
     <string name="automation_view_grid">Картками</string>
-    <string name="automation_share_note">З файлу видалено номери телефонів, імена контактів і привʼязки до ваших місць. З посилань видаляються логін із паролем та параметри, схожі на ключі; саму адресу перевірте перед надсиланням. Тексти сповіщень і фраз, запити агенту й точки маршрутів залишаються, їх теж варто перевірити.</string>
+    <string name="automation_share_note">З файлу видалено номери телефонів, імена контактів і привʼязки до ваших місць. З посилань видаляються логін із паролем та параметри, схожі на ключі; саму адресу перевірте перед надсиланням. Тексти сповіщень і фраз, запити асистенту й точки маршрутів залишаються, їх теж варто перевірити.</string>
     <string name="automation_share_error">Не вдалося зберегти файл: %1$s</string>
     <string name="automation_test_run_button">Тестовий запуск</string>
     <string name="automation_test_run_hint">Виконає всі дії одразу, ніби спрацювала умова</string>
@@ -1941,15 +1929,15 @@
     <string name="dispatch_navigate_go_not_found">кнопку Поїхали не знайдено за %1$d с</string>
     <string name="dispatch_navigate_go_click_failed">не вдалося натиснути Поїхали</string>
     <string name="dispatch_navigate_go_no_guidance">натиснув Поїхали, але ведення не почалося</string>
-    <string name="dispatch_voice_assistant_off">голосовий помічник вимкнено в налаштуваннях</string>
+    <string name="dispatch_voice_assistant_off">голосовий асистент вимкнено в налаштуваннях</string>
     <string name="dispatch_voice_tts_off">озвучення відповідей вимкнено в налаштуваннях</string>
     <string name="dispatch_voice_session_active">триває голосова сесія, дію пропущено</string>
     <string name="dispatch_voice_busy">інша голосова дія ще виконується</string>
     <string name="dispatch_voice_speak_timeout">озвучення перервано за таймаутом</string>
     <string name="dispatch_voice_speak_failed">озвучення не запустилося</string>
-    <string name="dispatch_agent_query_cooldown">запит агенту не частіше ніж раз на %1$d секунд</string>
-    <string name="dispatch_agent_timeout">агент не відповів вчасно</string>
-    <string name="dispatch_agent_off">агента вимкнено в налаштуваннях</string>
+    <string name="dispatch_agent_query_cooldown">запит асистенту не частіше ніж раз на %1$d секунд</string>
+    <string name="dispatch_agent_timeout">асистент не відповів вчасно</string>
+    <string name="dispatch_agent_off">асистента вимкнено в налаштуваннях</string>
     <!-- Telegram reports (3.19) -->
     <string name="tg_report_field_location">Місце на карті</string>
     <string name="tg_report_field_soc">Заряд</string>
@@ -2467,7 +2455,7 @@
     <string name="auto_ui_miss_bt_device">Виберіть пристрій Bluetooth в умові %1$d</string>
 
     <!-- Phone QR key entry page and result messages -->
-    <string name="keypage_title">Ключ для помічника</string>
+    <string name="keypage_title">Ключ для асистента</string>
     <string name="keypage_key_label">Ключ</string>
     <string name="keypage_url_label">Адреса сервера</string>
     <string name="keypage_model_label">Модель</string>
@@ -2493,7 +2481,7 @@
     <string name="keypage_reason_server_busy">сервер зайнятий</string>
 
     <!-- Assistant setup wizard -->
-    <string name="setup_title">Налаштування помічника</string>
+    <string name="setup_title">Налаштування асистента</string>
     <string name="setup_step_counter">Крок %1$d з %2$d</string>
     <string name="setup_close_cd">Закрити</string>
     <string name="setup_back">Назад</string>
@@ -2507,7 +2495,7 @@
     <string name="setup_step_recognition">Розпізнавання</string>
     <string name="setup_step_button">Кнопка</string>
     <string name="setup_step_test">Перевірка</string>
-    <string name="setup_mode_q">Як працюватиме помічник?</string>
+    <string name="setup_mode_q">Як працюватиме асистент?</string>
     <string name="setup_mode_hint">Вибір можна змінити будь-якої миті.</string>
     <string name="setup_conn_q">Через кого підключатися?</string>
     <string name="setup_conn_hint">Ключ потрібен один раз. Гроші списуються лише за ваші запити.</string>
@@ -2518,18 +2506,17 @@
     <string name="setup_voice_q">Яким голосом відповідати?</string>
     <string name="setup_voice_hint">Натисніть на голос, щоб вибрати. Кнопка праворуч вмикає приклад.</string>
     <string name="setup_asr_q">Розпізнавання мовлення</string>
-    <string name="setup_asr_hint">Щоб помічник розумів вас без інтернету.</string>
+    <string name="setup_asr_hint">Щоб асистент розумів вас без інтернету.</string>
     <string name="setup_btn_q">Кнопка на кермі</string>
-    <string name="setup_btn_hint">Цією кнопкою ви кликатимете помічника.</string>
+    <string name="setup_btn_hint">Цією кнопкою ви кликатимете асистента.</string>
     <string name="setup_test_q">Перевіримо</string>
-    <string name="setup_test_hint">Натисніть кнопку на кермі й скажіть фразу.</string>
     <string name="setup_mode_offline_title">Лише команди авто</string>
     <string name="setup_mode_offline_badge">без інтернету</string>
     <string name="setup_mode_offline_desc">Вікна, клімат, підігрів, музика. Безкоштовно, працює без інтернету.</string>
-    <string name="setup_mode_smart_title">Розумний помічник</string>
+    <string name="setup_mode_smart_title">Розумний асистент</string>
     <string name="setup_mode_smart_badge">рекомендуємо</string>
     <string name="setup_mode_smart_desc">Розуміє будь-які фрази, відповідає на запитання, шукає зарядки та будує маршрути. Потрібні ключ та інтернет.</string>
-    <string name="setup_conn_openrouter_desc">Один ключ для розумного помічника й онлайн-голосів Gemini та Seed. Рахунок поповнюєте самі.</string>
+    <string name="setup_conn_openrouter_desc">Один ключ для розумного асистента й онлайн-голосів Gemini та Seed. Рахунок поповнюєте самі.</string>
     <string name="setup_conn_google_title">Google напряму</string>
     <string name="setup_conn_google_desc">Безкоштовний денний ліміт від Google.</string>
     <string name="setup_conn_google_warn">Працює не в усіх країнах: де Google закрив доступ, ключ не підключиться.</string>
@@ -2589,23 +2576,23 @@
     <string name="setup_asr_background_hint">Можна йти далі: завантаження триватиме саме.</string>
     <string name="setup_asr_done">Готово</string>
     <string name="setup_asr_retry">Повторити</string>
-    <string name="setup_btn_prompt">Натисніть на кермі кнопку, якою кликатимете помічника.</string>
+    <string name="setup_btn_prompt">Натисніть на кермі кнопку, якою кликатимете асистента.</string>
     <string name="setup_btn_current_label">Зараз</string>
     <string name="setup_btn_remembered">Запамʼятав. Натисніть іншу, якщо хочете змінити.</string>
-    <string name="setup_btn_mic_needed">Без доступу до мікрофона помічник вас не почує</string>
+    <string name="setup_btn_mic_needed">Без доступу до мікрофона асистент вас не почує</string>
     <string name="setup_btn_mic_allow">Дозволити</string>
     <string name="setup_test_say_heading">Скажіть</string>
     <string name="setup_test_sample_phrase">«Який заряд батареї?»</string>
-    <string name="setup_test_heard_heading">Помічник почув</string>
+    <string name="setup_test_heard_heading">Асистент почув</string>
     <string name="setup_test_ok">Працює!</string>
     <string name="setup_test_answer_quoted">«%1$s»</string>
     <string name="setup_test_failed_generic">Не вийшло. Натисніть кнопку й скажіть ще раз.</string>
     <string name="welcome_finish_done">Готово</string>
-    <string name="welcome_setup_assistant">Налаштувати помічника</string>
+    <string name="welcome_setup_assistant">Налаштувати асистента</string>
 
     <!-- Assistant settings pages & custom currency -->
-    <string name="settings_assistant_status_on">Помічник увімкнено</string>
-    <string name="settings_assistant_status_off">Помічник вимкнено</string>
+    <string name="settings_assistant_status_on">Асистент увімкнено</string>
+    <string name="settings_assistant_status_off">Асистент вимкнено</string>
     <string name="settings_assistant_setup_again">Налаштувати заново</string>
     <string name="settings_assistant_key_checked_today">Ключ перевірено сьогодні о %1$s</string>
     <string name="settings_assistant_key_checked_date">Ключ перевірено %1$s</string>
@@ -2640,25 +2627,25 @@
     <string name="settings_currency_custom_example">Приклад: 0,45 %1$s за кВт·год</string>
     <string name="settings_currency_custom_save">Зберегти</string>
     <string name="setup_step_language">Мова</string>
-    <string name="setup_lang_q">Якою мовою розмовляти з помічником?</string>
+    <string name="setup_lang_q">Якою мовою розмовляти з асистентом?</string>
     <string name="setup_lang_hint">Змінити можна потім у налаштуваннях.</string>
     <string name="setup_lang_online_badge">через інтернет</string>
     <string name="setup_mode_offline_disabled_lang">Для цієї мови лише з інтернетом</string>
     <string name="setup_conn_disabled_online_lang">Для цієї мови розпізнавання мовлення працює через ключ OpenRouter</string>
     <string name="setup_asr_desc_online">Мовлення цією мовою розпізнається в хмарі через ключ OpenRouter. Завантажимо лише детектор мовлення, 2 МБ.</string>
-    <string name="setup_asr_hint_online">Щоб помічник чув початок і кінець фрази.</string>
+    <string name="setup_asr_hint_online">Щоб асистент чув початок і кінець фрази.</string>
     <string name="setup_asr_vad_ready">Детектор мовлення готовий</string>
     <string name="setup_asr_vad_failed">Не вдалося завантажити детектор мовлення</string>
     <string name="settings_assistant_lang_offline_and_online">без інтернету та з інтернетом</string>
     <string name="settings_assistant_lang_online_only">лише з інтернетом</string>
-    <string name="settings_assistant_lang_page_title">Мова помічника</string>
+    <string name="settings_assistant_lang_page_title">Мова асистента</string>
     <string name="settings_lang_need_recognition">Потрібне розпізнавання мовлення для цієї мови, %1$d МБ</string>
     <string name="settings_lang_need_vad">Потрібен детектор мовлення, 2 МБ</string>
     <string name="settings_lang_need_openrouter">Потрібен ключ OpenRouter: мовлення цією мовою розпізнається в хмарі</string>
     <string name="settings_lang_need_voice">Потрібно завантажити голос</string>
     <string name="settings_lang_action_download">Завантажити</string>
     <string name="settings_lang_ready">Усе готово для цієї мови</string>
-    <string name="settings_agent_locked_desc">Для цієї мови помічник працює лише з інтернетом</string>
+    <string name="settings_agent_locked_desc">Для цієї мови асистент працює лише з інтернетом</string>
 
     <!-- Setup presets (bydmate_setup_*.json) -->
     <string name="settings_preset_header">Пресет налаштувань</string>
@@ -2692,9 +2679,8 @@
     <string name="settings_preset_warn_adb_restore_unsupported">Відновлення ADB після перезавантаження недоступне на цій версії Android — пропущено</string>
     <string name="settings_preset_warn_direct_projection_forced">Режим виведення на панель приладів зафіксовано на цьому авто — пропущено</string>
     <string name="settings_preset_warn_reboot_required">Для частини налаштувань проєкції або розділення екрана може знадобитися перезавантаження мультимедіа</string>
-    <string name="settings_preset_warn_voice_lang_agent_and_voice">Мова помічника «%1$s» перемкне режим агента й підбере відповідний голос</string>
-    <string name="settings_preset_warn_voice_lang_agent">Мова помічника «%1$s» змінить режим роботи голосового агента</string>
-    <string name="settings_preset_warn_voice_lang_voice">Мова помічника «%1$s» підбере відповідний голос озвучення</string>
+    <string name="settings_preset_warn_voice_lang_agent_and_voice">Мова асистента «%1$s» перемкне режим асистента й підбере відповідний голос</string>
+    <string name="settings_preset_warn_voice_lang_agent">Мова асистента «%1$s» змінить режим роботи голосового асистента</string>
+    <string name="settings_preset_warn_voice_lang_voice">Мова асистента «%1$s» підбере відповідний голос озвучення</string>
     <string name="settings_preset_warn_unknown_keys">Пропущено незнайомих параметрів: %1$d (можливо, з іншої версії застосунку)</string>
-    <string name="setup_asr_desc_parakeet">Локальне розпізнавання польського та українського мовлення. Одна модель NVIDIA Parakeet для обох мов, завантаження близько 490 МБ. Після завантаження працює без інтернету.</string>
 </resources>

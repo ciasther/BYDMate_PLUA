@@ -1,0 +1,223 @@
+# Whole sentences (Polish); read by voice/free/WhyAndFactsTest.kt: sentence / regular expression for the whole result.
+# Results: RUN or ASK? and RuGoldenCorpus.render, WHICH and the options, HOWMUCH and the slot, - for nothing.
+ile razy mam powtarzać włącz klimę / RUN 自动空调
+ile razy mam ci mówić zamknij okna / RUN 车窗关闭
+ile razy otwierałem dziś okno / (-|RUN ASK:.*|ASK\? .*)
+przyciemnij oświetlenie nastrojowe / (RUN|ASK\?) 氛围灯关闭
+przyciemnij oświetlenie nastrojowe otwórz mapę / (?!.*氛围灯打开).*
+przyciemnij oświetlenie nastrojowe i włącz światła awaryjne / (?!.*氛围灯打开).*
+przyciemnij oświetlenie nastrojowe a potem włącz obieg zamknięty / (?!.*(氛围灯打开|外循环)).*
+ścisz nawiew i włącz radio / (?!.*STEP:fan:\+1).*
+zmniejsz podświetlenie i otwórz okno / (?!.*氛围灯打开).*
+nawiew na nogi i zrób chłodniej / RUN 吹脚\+TEMP:-1
+nie włączaj więcej muzyki / ASK\? MEDIA:pause
+nie puszczaj więcej tej piosenki / (-|RUN MEDIA:(pause|next)|ASK\? MEDIA:.*)
+zamknij okna i powiedz kto śpiewa / RUN 车窗关闭\+ASK:now_playing
+na co czekasz, zamknij okna / RUN 车窗关闭
+no na co czekasz zamknij te okna / RUN 车窗关闭
+zamknij okna ale zostaw szparę / (RUN|ASK\?) 车窗通风
+zamknij okna ale zostaw trochę otwarte / (RUN|ASK\?) 车窗通风
+włącz klimę, bo jest 30 stopni / RUN 自动空调
+włącz klimę bo jest trzydzieści stopni / RUN 自动空调
+włącz klimę, bo na dworze trzydzieści stopni / RUN 自动空调
+włącz ogrzewanie, bo jest 16 stopni / (?!.*设置温度16).*
+pogłośnij radio, bo jadę 90 / RUN VOL:\+1
+zamknij okna bo jadę 120 / RUN 车窗关闭
+otwórz okna bo jest trzydzieści stopni / RUN 车窗全开
+ścisz bo mam 2 dzieci z tyłu / RUN VOL:-1
+włącz klimę, bo gorąco, na 21 / RUN 自动空调\+设置温度21
+włącz klimę bo gorąco, ale na 21 stopni / RUN 自动空调\+设置温度21
+otwórz okna bo duszno, ale tylko na 20 procent / (RUN|ASK\?) .*20
+podgrzej fotel bo mi zimno, na trzy / RUN 主驾座椅加热3档
+włącz klimę bo za 10 minut wsiada żona / (RUN 自动空调|ASK\? .*|-|RUN UNSUPPORTED:later)
+zamknij bagażnik, ale zostaw szparę / (?!.*(后备箱打开|开后备箱|前备箱打开)).*
+zamknij bagażnik ale zostaw trochę otwarty / (?!.*(后备箱打开|开后备箱|前备箱打开)).*
+zamknij auto ale zostaw szparę / (?!.*(解锁)).*
+nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie nie / (-|RUN COURTESY:wrong)
+otwórz okna bo duszno, jak wyjedziemy / RUN UNSUPPORTED:later
+otwórz okna, bo duszno, jak ruszymy / RUN UNSUPPORTED:later
+włącz klimę bo gorąco jak dojedziemy / (RUN UNSUPPORTED:later|ASK\? .*|-)
+zamknij okna, bo będzie padać, jak wjedziemy do tunelu / (RUN UNSUPPORTED:later|ASK\? .*|-)
+zamknij okna jak wjedziemy do tunelu / (RUN UNSUPPORTED:later|ASK\? .*|-)
+otwórz okna jak ruszymy / RUN UNSUPPORTED:later
+otwórz bagażnik jak staniemy / RUN UNSUPPORTED:later
+otwórz bagażnik jak się zatrzymamy / RUN UNSUPPORTED:later
+jak się zatrzymamy otwórz bagażnik / RUN UNSUPPORTED:later
+zamknij auto jak wysiądę / RUN UNSUPPORTED:later
+zamknij auto jak już wysiądziemy / RUN UNSUPPORTED:later
+włącz klimę jak wrócę / RUN UNSUPPORTED:later
+jak wyjedziemy z miasta to zamknij okna / RUN UNSUPPORTED:later
+otwórz okna jak przestanie padać / RUN UNSUPPORTED:later
+otwórz okna bo duszno jak w piekarniku / RUN 车窗全开
+włącz klimę bo gorąco jak diabli / RUN 自动空调
+otwórz okna bo jak wyjedziemy to będzie zimno / (RUN 车窗全开|ASK\? .*|-|RUN UNSUPPORTED:later)
+otwórz okna, bo duszno, nie czekaj / (RUN|ASK\?) 车窗全开
+otwórz okna jak możesz / RUN 车窗全开
+otwórz okna jak najszybciej / RUN 车窗全开
+otwórz okna jak najszerzej / RUN 车窗全开
+zamknij okna jak zwykle / RUN 车窗关闭
+włącz klimę jak wczoraj / (RUN 自动空调|ASK\? .*|RUN UNSUPPORTED:later)
+kiedy naładuje się bateria / RUN ASK:.*
+kiedy się naładuje bateria / RUN ASK:.*
+kiedy skończy się ładowanie / RUN ASK:.*
+kiedy skończy się prąd / (RUN|ASK\?) ASK:.*
+za ile naładuje się auto / RUN ASK:.*
+jak się nazywasz / RUN COURTESY:who
+jak się masz / (RUN COURTESY:.*|-|RUN ASK:.*)
+jak się ma bateria / RUN ASK:.*
+otwórz okno i powiedz jaki mam zasięg / RUN 主驾打开100\+ASK:range
+powiedz mi kto śpiewa / RUN ASK:now_playing
+kto to śpiewa / RUN ASK:now_playing
+kto nie zapiął pasów / RUN ASK:seatbelts
+gdzie jest najbliższa ładowarka / (RUN|ASK\?) .*
+które okno jest otwarte / RUN ASK:.*
+skąd ten hałas / (-|ASK\? .*|RUN .*)
+komu mam zapłacić / -
+po co mi nawiew / (-|ASK\? .*|RUN .*)
+dlaczego świeci się kontrolka / (-|RUN ASK:.*|ASK\? .*)
+wyłącz muzykę bo dzwoni telefon / RUN MEDIA:pause
+ścisz bo ktoś dzwoni / RUN VOL:-1
+otwórz okno bo ktoś dymi / RUN 主驾打开100
+zamknij okna bo żona marznie / RUN 车窗关闭
+podgrzej fotel żonie / RUN 副驾座椅加热.*
+żona chce cieplej / (RUN|ASK\?) .*
+żonie zimno / (RUN|ASK\?) .*
+otwórz okna ale nie całe / RUN 车窗(通风|半开)
+zgaś światło ale zostaw muzykę / RUN 关闭车内灯
+zamknij dach a okna zostaw / RUN 天窗打开0
+otwórz okna, tylko nie moje / RUN 副驾打开100\+后左打开100\+后右打开100
+włącz klimę ale nie na maksa / (RUN|ASK\?) .*
+zrób cieplej ale nie za bardzo / RUN TEMP:\+1
+włącz muzykę ale cicho / (RUN|ASK\?) .*
+
+# A fact, then a command with a place, a number or a time of its own
+jest 30 stopni, jutro włącz klimę / (RUN UNSUPPORTED:later|-)
+jest 30 stopni jutro włącz klimę / (RUN UNSUPPORTED:later|-|ASK\? .*)
+wieje, za pięć minut zamknij okna / (RUN UNSUPPORTED:later|-)
+za 10 minut będziemy na miejscu, wtedy otwórz okna / (RUN UNSUPPORTED:later|-|ASK\? .*)
+jest 30 stopni, z tyłu otwórz okna / (RUN|ASK\?) 后排车窗全开
+jest gorąco, wieczorem włącz klimę / (RUN UNSUPPORTED:later|-)
+mam dzieci z tyłu, potem podgrzej im fotele / (RUN UNSUPPORTED:later|-|ASK\? .*)
+jest zimno, na dwa podgrzej fotel / (RUN|ASK\?) 主驾座椅加热2档
+jest gorąco, na dwadzieścia stopni ustaw klimę / (RUN|ASK\?) (自动空调\+)?设置温度20
+dwadzieścia dwa stopnie ustaw / (RUN|ASK\?) 设置温度22
+okna zamknij / RUN 车窗关闭
+fotel podgrzej na trzy / RUN 主驾座椅加热3档
+duszno tu, okna otwórz / RUN 车窗全开
+duszno tu, okna do połowy otwórz / RUN 车窗半开
+pada deszcz, dach zamknij / RUN 天窗打开0
+dzieci śpią, trochę ciszej / RUN VOL:-1
+jedziemy na wakacje, puść jakąś muzykę / (RUN|ASK\?) MUSIC
+klima nie działa, włącz klimę / (RUN|ASK\?) 自动空调
+klima nie działa / (?!RUN 关闭空调).*
+w aucie jest ze czterdzieści stopni, otwórz okna / (RUN|ASK\?) 车窗全开
+zaraz będzie minus pięć, podgrzej fotel / (RUN|ASK\?) 主驾座椅加热1档
+mam trzy procent baterii, wyłącz klimę / (RUN|ASK\?) 关闭空调
+otwórz okna, bo duszno, jak pojedziemy / (RUN UNSUPPORTED:later|ASK\? .*|-)
+zamknij okna, bo zimno, jak wysiądą dzieci / (RUN UNSUPPORTED:later|ASK\? .*|-)
+zamknij okna jak dziecko zaśnie / (RUN UNSUPPORTED:later|ASK\? .*|-)
+włącz klimę bo gorąco jak nie wiem co / (RUN|ASK\?) 自动空调
+włącz klimę jak ostatnio / (RUN|ASK\?) 自动空调
+zamknij okna jak prosiłem / (RUN|ASK\?) 车窗关闭
+zamknij kufer i okna, ale zostaw szparę / (?!.*(后备箱打开|开后备箱|前备箱打开)).*
+piosenka jest nudna, włącz klimę / (RUN|ASK\?) (MEDIA:next\+)?自动空调
+chcę coś powiedzieć, włącz muzykę / ((RUN|ASK\?) MUSIC|-)
+nie jest gorąco, wyłącz klimę / (RUN|ASK\?) 关闭空调
+jest 30 stopni, nie włączaj ogrzewania / (?!.*(自动空调|设置温度)).*
+
+# For some minutes: asks about the plain command. At an hour: not yet. "If it is no trouble": just politeness
+włącz klimę na 10 minut / ASK\? 自动空调
+podgrzej fotel na 5 minut / ASK\? 主驾座椅加热1档
+otwórz okno na 2 minuty / ASK\? 主驾打开100
+otwórz okna na dwie minuty / ASK\? 车窗全开
+przewietrz przez 5 minut / ASK\? (车窗通风|外循环)
+wycisz na minutę / ASK\? VOL:mute
+wyłącz muzykę na 5 minut / ASK\? MEDIA:pause
+ścisz na 5 minut / ASK\? VOL:-1
+zamknij okna za 5 minut / RUN UNSUPPORTED:later
+włącz klimę o ósmej / RUN UNSUPPORTED:later
+włącz klimę o 7:30 / RUN UNSUPPORTED:later
+jeśli to nie problem zamknij okna / (RUN|ASK\?) 车窗关闭
+jeśli możesz to włącz klimę / (RUN|ASK\?) 自动空调
+zamknij okna jeśli możesz / (RUN|ASK\?) 车窗关闭
+
+# A standing wish is a rule, which is not made by voice; "as always" only compares; the previous one is undone or played
+zawsze podgrzewaj mi fotel / RUN UNSUPPORTED:rule_add
+za każdym razem jak wsiadam włącz klimę / RUN UNSUPPORTED:rule_add
+co rano podgrzewaj fotel / RUN UNSUPPORTED:rule_add
+od teraz zawsze zamykaj okna jak pada / RUN UNSUPPORTED:rule_add
+dodaj regułę / RUN UNSUPPORTED:rule_add
+zrób automatyzację / RUN UNSUPPORTED:rule_add
+codziennie rano włączaj klimę / RUN UNSUPPORTED:(rule_add|later)
+włącz klimę jak zawsze / (RUN|ASK\?) 自动空调
+nigdy nie włączaj klimy / -
+przywróć poprzednią temperaturę / (RUN|ASK\?) UNDO
+ustaw taką temperaturę jak wcześniej / (RUN|ASK\?) UNDO
+poprzednia piosenka / (RUN|ASK\?) MEDIA:prev
+wróć do poprzedniego utworu / (RUN|ASK\?) MEDIA:prev
+
+# Somebody else has to finish first, or it depends on the weather
+chcę zadzwonić, zamknij okna / (RUN|ASK\?) (UNSUPPORTED:phone_call\+)?车窗关闭
+zamknij okna jak żona skończy / ASK\? 车窗关闭
+zagraj piosenkę jutro / RUN UNSUPPORTED:later
+zamknij okna kiedy jest zimno / (-|ASK\? .*)
+
+# Impatience, politeness, words of ending, "from now on", questions after a fact
+kiedy wreszcie zamkniesz okna / (RUN|ASK\?) 车窗关闭
+ile można, zamknij okna / (RUN|ASK\?) 车窗关闭
+zamknij okno jak również włącz klimę / .*0\+自动空调.*
+wróć do poprzedniej piosenki / (RUN|ASK\?) MEDIA:prev
+jutro mam wolne, potem włącz klimę / (?!RUN 自动空调).*
+jutro włącz ogrzewanie / .*UNSUPPORTED:later.*
+za godzinę zgaś światła / .*UNSUPPORTED:later.*
+od teraz zawsze włączaj klimę / .*UNSUPPORTED:rule_add.*
+od teraz jak jest gorąco włączaj klimę / .*UNSUPPORTED:(rule_add|later).*
+jeśli to nie problem, zamknij okna / (RUN|ASK\?) 车窗关闭
+jak będziesz miał chwilę, zamknij okna / (RUN|ASK\?) 车窗关闭
+zimno dzisiaj, ile jest stopni na zewnątrz / (RUN|ASK\?) ASK:outside_temp
+koniec, włącz klimę / (RUN|ASK\?) 自动空调
+dosyć tego, podgrzej fotel / (RUN|ASK\?) 主驾座椅加热1档
+bez gadania włącz klimę / (RUN|ASK\?) 自动空调
+bez gadania, otwórz okna / (RUN|ASK\?) 车窗全开
+włącz klimę, to wszystko / (RUN|ASK\?) 自动空调
+przestań grzać fotel / (RUN|ASK\?) 主驾座椅加热关闭
+dość klimy / (RUN|ASK\?) 关闭空调
+koniec z klimą / (RUN|ASK\?) 关闭空调
+dość tej muzyki / (RUN|ASK\?) MEDIA:pause
+przestań, wyłącz klimę / (RUN|ASK\?) 关闭空调
+kolejna rzecz, zamknij okna / (RUN|ASK\?) 车窗关闭
+następna i głośniej / .*MEDIA:next\+VOL:\+.*
+następna piosenka i zamknij okna / (RUN|ASK\?) MEDIA:next\+车窗关闭
+dalej / (RUN|ASK\?) MEDIA:next
+otwórz okno pasażera, wyżej / (RUN|ASK\?) 副驾打开.*
+zamknij okna jednak / (RUN|ASK\?) 车窗关闭
+zamknij tam okna / (RUN|ASK\?) 车窗关闭
+muszę coś znaleźć, zamknij okna / (RUN|ASK\?) (打开车内灯\+)?车窗关闭
+włącz klimę od razu / RUN 自动空调.*
+zamknij okna na noc / (RUN|ASK\?) 车窗关闭
+zamknij okna jak najszybciej / RUN 车窗关闭.*
+włącz klimę jak możesz / (RUN|ASK\?) 自动空调
+zaraz mi włącz klimę / (RUN|ASK\?) 自动空调
+dzisiaj włącz klimę / (RUN|ASK\?) 自动空调
+ustaw 22 stopnie na dzisiaj / (RUN|ASK\?) 设置温度22
+za zimno zamknij okna / (RUN|ASK\?) 车窗关闭
+za gorąco włącz klimę / (RUN|ASK\?) 自动空调
+za głośno ścisz / .*VOL:-.*
+za chwilę wyjeżdżamy zamknij okna / (?!RUN (?!UNSUPPORTED:later)(?!车窗关闭)).*
+jutro mam wolne, puść muzykę / (RUN|ASK\?) MUSIC
+jak ustawić klimę na 22 / (ASK\?|RUN) .*22.*
+kiedy będzie naładowany / .*ASK:.*
+o której dojedziemy / .*ASK:.*
+jak daleko do domu / .*ASK:.*
+zagraj jutro będzie lepiej / (RUN|ASK\?).*
+zagraj wieczorne niebo / (RUN|ASK\?) PLAY.*
+otwórz okna do połowy na chwilę / (RUN|ASK\?) 车窗半开
+a teraz zamknij okna / RUN 车窗关闭.*
+najpierw zamknij okna a potem włącz klimę / (RUN|ASK\?) 车窗关闭\+自动空调
+zamknij okna i zaraz potem włącz klimę / (RUN|ASK\?) 车窗关闭\+自动空调
+zamknij okna, później włącz klimę / (RUN|ASK\?) 车窗关闭\+自动空调
+po południu było gorąco, włącz klimę / (RUN|ASK\?) 自动空调
+rano było zimno, teraz włącz klimę / (RUN|ASK\?) 自动空调
+jedź na ulicę Południową 5 / .*SEARCH:.*połudn.*
+nawiguj do Wieczorka / .*SEARCH.*
+jedź do mieszkania / (RUN|ASK\?) NAVIGATE:home

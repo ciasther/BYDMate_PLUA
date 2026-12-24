@@ -1,7 +1,6 @@
 package com.bydmate.app.voice
 
 import android.content.Context
-import com.bydmate.app.R
 import com.bydmate.app.agent.AgentOrchestrator
 import com.bydmate.app.agent.AgentResult
 import com.bydmate.app.agent.AgentToolOutcome
@@ -48,16 +47,19 @@ class VoiceControllerPlaybackGateTest {
         private var speech = false
         private val current = mutableListOf<Float>()
         private val segments = ArrayDeque<FloatArray>()
-        // GigaAM asks empty() once more after the frame's last segment: at that point every
-        // event of the frame has been handled by the controller.
+        private var framesTaken = 0
+
+        // GigaAM asks empty() once more after the frame's last segment: at that point every phrase
+        // of the frame has been handled by the controller. It may ask more than once per frame.
         val framesDone = MutableStateFlow(0)
         override fun acceptWaveform(samples: FloatArray) {
+            framesTaken++
             speech = samples.any { it != 0f }
             if (speech) current += samples.asList()
             else if (current.isNotEmpty()) { segments.addLast(current.toFloatArray()); current.clear() }
         }
         override fun isSpeechDetected(): Boolean = speech
-        override fun empty(): Boolean = segments.isEmpty().also { if (it) framesDone.value++ }
+        override fun empty(): Boolean = segments.isEmpty().also { if (it) framesDone.value = framesTaken }
         override fun front(): FloatArray = segments.first()
         override fun pop() { segments.removeFirst() }
         override fun close() = Unit
@@ -69,7 +71,7 @@ class VoiceControllerPlaybackGateTest {
         @Volatile private var hold: CountDownLatch? = null
         val decodeEntered = CountDownLatch(1)
         fun holdNextDecode(release: CountDownLatch) { hold = release }
-        override fun decode(samples: FloatArray): String {
+        override fun decode(samples: FloatArray, hotwords: String): String {
             hold?.let { release ->
                 hold = null
                 decodeEntered.countDown()
@@ -179,10 +181,7 @@ class VoiceControllerPlaybackGateTest {
         every { gate.ttsEnabled() } returns ttsEnabled
         val resolver = mockk<VoiceAutomationResolver>()
         coEvery { resolver.match(any()) } returns null
-        val context = mockk<Context>(relaxed = true).also {
-            every { it.getString(R.string.voice_listening) } returns "Слушаю"
-            every { it.getString(R.string.voice_thinking) } returns "Думаю"
-        }
+        val context = mockk<Context>(relaxed = true)
         val earcon = mockk<VoiceEarcon>(relaxed = true)
         val dispatcher = mockk<ActionDispatcher>(relaxed = true)
         val journal = VoiceJournal()
@@ -196,7 +195,6 @@ class VoiceControllerPlaybackGateTest {
             appStrings = appStringsOver(context),
             echoFilter = SelfEchoFilter(now = { now }))
         controller.clock = { now }
-        controller.updateListeningOverlay = {}
         controller.showListeningOverlay = {}
         controller.hideListeningOverlay = {}
         controller.showHeardHook = {}

@@ -129,7 +129,8 @@ class SteeringWheelKeyService : AccessibilityService() {
         val voice = voiceDecision(event.keyCode, isDown, voiceEnabled, voiceKey, voiceCompanions)
         when (phoneVoiceDecision(voice, phone)) {
             VoiceKeyDecision.TRIGGER -> {
-                entryPoint().voiceController().onPttPressed()
+                // A held key repeats its DOWN: one press toggles once, the repeats are only swallowed.
+                if (firstDown) entryPoint().voiceController().onPttPressed()
                 return traced(event, "voice")
             }
             // Swallow the matching key's UP edge too — otherwise it falls through to the

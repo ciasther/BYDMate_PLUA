@@ -1,21 +1,18 @@
 package com.bydmate.app.ui.setup
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,15 +28,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bydmate.app.R
 import com.bydmate.app.ui.theme.AccentGreen
 import com.bydmate.app.ui.theme.CardBorder
 import com.bydmate.app.ui.theme.CardSurfaceElevated
@@ -50,7 +44,13 @@ import com.bydmate.app.ui.theme.SocYellow
 import com.bydmate.app.ui.theme.TextMuted
 import com.bydmate.app.ui.theme.TextPrimary
 import com.bydmate.app.ui.theme.TextSecondary
-import com.bydmate.app.voice.VoiceLanguage
+
+/** Below this window width the start and setup screens and the rule editor drop their second column. */
+private const val NARROW_WINDOW_DP = 840
+
+@Composable
+internal fun isNarrowWindow(widthDp: Float = LocalConfiguration.current.screenWidthDp.toFloat()): Boolean =
+    widthDp < NARROW_WINDOW_DP
 
 /** Uppercase section caption matching the assistant setup mock. */
 @Composable
@@ -61,7 +61,7 @@ fun SetupSectionCaption(
     Text(
         text = text.uppercase(),
         color = TextMuted,
-        fontSize = 13.sp,
+        fontSize = 16.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.5.sp,
         modifier = modifier,
@@ -80,7 +80,7 @@ fun SetupBadge(
     Text(
         text = text,
         color = textColor,
-        fontSize = 12.sp,
+        fontSize = 16.sp,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
@@ -90,6 +90,7 @@ fun SetupBadge(
 }
 
 /** Radio-style selectable card used across the setup wizard and assistant settings pages. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SetupOptionCard(
     title: String,
@@ -133,43 +134,44 @@ fun SetupOptionCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                // The badge goes under a title that leaves it no room.
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         text = title,
                         color = TextPrimary,
-                        fontSize = 16.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier.align(Alignment.CenterVertically),
                     )
                     if (badge != null) {
-                        SetupBadge(text = badge, highlighted = badgeHighlighted)
+                        SetupBadge(badge, badgeHighlighted, Modifier.align(Alignment.CenterVertically))
                     }
                 }
                 if (!enabled && disabledReason != null) {
                     Text(
                         text = disabledReason,
                         color = TextSecondary,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
                     )
                 } else {
                     if (description != null) {
                         Text(
                             text = description,
                             color = TextSecondary,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 22.sp,
                         )
                     }
                     if (warning != null) {
                         Text(
                             text = warning,
                             color = SocYellow,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 22.sp,
                         )
                     }
                 }
@@ -202,7 +204,7 @@ private fun SetupRadioDot(
 
 enum class SetupBannerTone { Positive, Neutral, Warning, Error }
 
-/** Compact status banner matching the mock's highlighted result/info cards. */
+/** Compact status banner; in a narrow window [trailing] goes below the text. */
 @Composable
 fun SetupStatusBanner(
     icon: ImageVector,
@@ -210,8 +212,9 @@ fun SetupStatusBanner(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     tone: SetupBannerTone = SetupBannerTone.Positive,
-    trailing: (@Composable RowScope.() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
+    val trailingBelow = isNarrowWindow()
     val (border, bg, tint) = when (tone) {
         SetupBannerTone.Positive -> Triple(AccentGreen, AccentGreen.copy(alpha = 0.08f), AccentGreen)
         SetupBannerTone.Neutral -> Triple(CardBorder, NavyMid, TextSecondary)
@@ -244,19 +247,22 @@ fun SetupStatusBanner(
                 Text(
                     text = title,
                     color = TextPrimary,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
                         color = TextSecondary,
-                        fontSize = 14.sp,
-                        lineHeight = 19.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
                     )
                 }
+                if (trailing != null && trailingBelow) {
+                    Box(modifier = Modifier.padding(top = 8.dp)) { trailing() }
+                }
             }
-            if (trailing != null) {
+            if (trailing != null && !trailingBelow) {
                 trailing()
             }
         }
@@ -281,7 +287,7 @@ fun SetupPrimaryButton(
             disabledContentColor = NavyDark.copy(alpha = 0.6f),
         ),
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = 64.dp),
     ) {
         Text(
             text = text,
@@ -313,7 +319,7 @@ fun SetupSecondaryButton(
         ),
         border = BorderStroke(1.dp, CardBorder),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 64.dp),
     ) {
         if (icon != null) {
             Icon(
@@ -324,7 +330,7 @@ fun SetupSecondaryButton(
         }
         Text(
             text = text,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -349,57 +355,15 @@ fun SetupGhostButton(
             disabledContentColor = TextMuted,
         ),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 64.dp),
     ) {
         Text(
             text = text,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-/**
- * 10-language option grid shared between the wizard's LANGUAGE step and the manual Assistant
- * language page. Uses 3 columns by default and wraps to 2 columns at font scale >= 1.25.
- */
-@Composable
-fun VoiceLanguageGrid(
-    selectedCode: String,
-    onChoose: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val columns = if (LocalDensity.current.fontScale >= 1.25f) 2 else 3
-    val offlineBadge = stringResource(R.string.setup_mode_offline_badge)
-    val onlineBadge = stringResource(R.string.setup_lang_online_badge)
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        VoiceLanguage.entries.chunked(columns).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                row.forEach { lang ->
-                    SetupOptionCard(
-                        title = lang.nativeName,
-                        badge = if (lang.offline) offlineBadge else onlineBadge,
-                        badgeHighlighted = lang.offline,
-                        selected = lang.code == selectedCode,
-                        centerVertically = true,
-                        onClick = { onChoose(lang.code) },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                }
-                repeat(columns - row.size) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-        }
     }
 }
 

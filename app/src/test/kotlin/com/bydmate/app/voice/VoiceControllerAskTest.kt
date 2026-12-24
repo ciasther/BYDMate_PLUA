@@ -9,6 +9,7 @@ import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.remote.DiParsData
 import com.bydmate.app.data.remote.diParsData
 import com.bydmate.app.util.appStringsOver
+import com.bydmate.app.voice.answers.VehicleAnswers
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -94,6 +95,7 @@ class VoiceControllerAskTest {
         )
         return Rig(controller, asr, agent, dispatcher, tts, journal).also { r ->
             controller.showAnswerHook = { r.shown.set(it) }
+            controller.injectVehicleAnswers(VehicleAnswers(gate, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)))
         }
     }
 

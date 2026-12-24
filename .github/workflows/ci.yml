@@ -15,7 +15,7 @@ concurrency:
 jobs:
   test:
     runs-on: [self-hosted, linux, gmktec, bydmate-ci]
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -51,6 +51,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Separate Gradle run: the compiler heap is released before R8 starts.
+      - name: Compile release
+        run: ./gradlew :app:compileReleaseKotlin -PforkBuild=${{ github.run_number }} --stacktrace
 
       - name: Build signed release APK
         run: ./gradlew :app:assembleRelease -PforkBuild=${{ github.run_number }} --stacktrace

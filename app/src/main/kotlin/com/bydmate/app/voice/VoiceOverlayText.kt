@@ -180,10 +180,10 @@ object VoiceOverlayText {
         homePlace = "Dom",
         workPlace = "Praca",
         agentNotConfigured = "Asystent nie jest skonfigurowany: wprowadź klucz w Ustawienia → Asystent → Połączenie",
-        noConnection = "Brak połączenia z serwerem, powiedz prostą komendę",
-        emptyReply = "Pusta odpowiedź modelu",
-        loopDetected = "Model zapętlił się, spróbuj powiedzieć inaczej",
-        tooManyToolRounds = "Zbyt długi łańcuch narzędzi",
+        noConnection = "Brak połączenia z serwerem, powiedz prostsze polecenie",
+        emptyReply = "Nie ma odpowiedzi, spróbuj jeszcze raz",
+        loopDetected = "Nie udało się odpowiedzieć, powiedz to inaczej",
+        tooManyToolRounds = "To zbyt złożone, powiedz prościej",
     )
 
     private val RO = Strings(
@@ -208,22 +208,22 @@ object VoiceOverlayText {
     )
 
     private val UK = Strings(
-        heard = "Почув",
+        heard = "Почуто",
         running = "Виконую",
         internalError = "внутрішня помилка",
         tempUnknown = "Не знаю поточну температуру",
         noNavigator = "Навігатор не встановлено",
         routeFailed = "Не вдалося побудувати маршрут",
         addressNotFound = { name ->
-            "Адресу «$name» не знайдено. Додай Місце «$name» у BYDMate або збережи точку «$name» у навігаторі"
+            "Адресу «$name» не знайдено. Додайте Місце «$name» у BYDMate або збережіть точку «$name» у навігаторі"
         },
         homePlace = "Дім",
         workPlace = "Робота",
-        agentNotConfigured = "Помічник не налаштований: введіть ключ у Налаштування → Помічник → Підключення",
-        noConnection = "Немає зв'язку з сервером, скажи просту команду",
-        emptyReply = "Порожня відповідь моделі",
-        loopDetected = "Модель зациклилась, спробуй переформулювати",
-        tooManyToolRounds = "Занадто довгий ланцюжок інструментів",
+        agentNotConfigured = "Асистент не налаштований: введіть ключ у Налаштування → Асистент → Підключення",
+        noConnection = "Немає зв'язку з сервером, скажіть просту команду",
+        emptyReply = "Немає відповіді, спробуйте ще раз",
+        loopDetected = "Не вдалося відповісти, скажіть це інакше",
+        tooManyToolRounds = "Це надто складно, скажіть простіше",
     )
 
     private val KK = Strings(

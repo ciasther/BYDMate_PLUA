@@ -280,49 +280,51 @@ class WelcomeViewModelTest {
     private fun realRepo(dao: FakeSettingsDao = FakeSettingsDao()) = SettingsRepository(dao, localePreferences)
 
     @Test
-    fun `Polish preset sets PLN, km, bar and the Polish assistant`() = runTest(testDispatcher) {
+    fun `choosing Polish sets PLN, Polish prices, km, bar and the Polish assistant at once`() = runTest(testDispatcher) {
         val dao = FakeSettingsDao(mapOf(
             SettingsRepository.KEY_UNITS to "miles", SettingsRepository.KEY_PRESSURE_UNIT to "psi",
         ))
         val vm = viewModel(realRepo(dao))
-        vm.setLanguage("pl")
 
-        vm.applyRegionalPreset()
+        vm.setLanguage("pl")
         advanceUntilIdle()
 
-        assertEquals("PLN", vm.uiState.value.currency)
-        assertEquals("zł", vm.uiState.value.currencySymbol)
-        assertTrue(vm.uiState.value.regionApplied)
+        val state = vm.uiState.value
+        assertEquals("PLN", state.currency)
+        assertEquals("zł", state.currencySymbol)
+        assertEquals("1.00", state.homeTariff)
+        assertEquals("2.69", state.dcTariff)
         assertEquals("km", dao.map[SettingsRepository.KEY_UNITS])
         assertEquals("bar", dao.map[SettingsRepository.KEY_PRESSURE_UNIT])
         assertEquals("pl", voicePrefs.getString("voice_language", null))
     }
 
     @Test
-    fun `Ukrainian preset sets UAH, km, bar and the Ukrainian assistant`() = runTest(testDispatcher) {
+    fun `choosing Ukrainian sets UAH, Ukrainian prices, km, bar and the Ukrainian assistant at once`() = runTest(testDispatcher) {
         val dao = FakeSettingsDao(mapOf(SettingsRepository.KEY_UNITS to "miles"))
         val vm = viewModel(realRepo(dao))
-        vm.setLanguage("uk")
 
-        vm.applyRegionalPreset()
+        vm.setLanguage("uk")
         advanceUntilIdle()
 
-        assertEquals("UAH", vm.uiState.value.currency)
-        assertEquals("₴", vm.uiState.value.currencySymbol)
+        val state = vm.uiState.value
+        assertEquals("UAH", state.currency)
+        assertEquals("₴", state.currencySymbol)
+        assertEquals("4.32", state.homeTariff)
+        assertEquals("25.00", state.dcTariff)
         assertEquals("km", dao.map[SettingsRepository.KEY_UNITS])
         assertEquals("bar", dao.map[SettingsRepository.KEY_PRESSURE_UNIT])
         assertEquals("uk", voicePrefs.getString("voice_language", null))
     }
 
     @Test
-    fun `Polish preset switches a previously enabled agent off through the switcher`() = runTest(testDispatcher) {
+    fun `choosing Polish switches a previously enabled cloud agent off`() = runTest(testDispatcher) {
         val dao = FakeSettingsDao(mapOf(SettingsRepository.KEY_AGENT_ENABLED to "true"))
         voicePrefs.edit().clear().putString("voice_language", "ru")
             .putBoolean(com.bydmate.app.data.settings.VoiceLanguageSwitcher.PREF_AGENT_ON_FOR_LANGUAGE, true).commit()
         val vm = viewModel(realRepo(dao))
-        vm.setLanguage("pl")
 
-        vm.applyRegionalPreset()
+        vm.setLanguage("pl")
         advanceUntilIdle()
 
         assertEquals("false", dao.map[SettingsRepository.KEY_AGENT_ENABLED])
@@ -331,50 +333,48 @@ class WelcomeViewModelTest {
     }
 
     @Test
-    fun `the preset currency is what the Save step stores`() = runTest(testDispatcher) {
+    fun `the currency and prices of the region are what the last step stores`() = runTest(testDispatcher) {
         val dao = FakeSettingsDao()
         val vm = viewModel(realRepo(dao))
         vm.setLanguage("uk")
-        vm.applyRegionalPreset()
-        advanceUntilIdle()
 
         vm.startBydMate()
         advanceUntilIdle()
 
         assertEquals("UAH", dao.map[SettingsRepository.KEY_CURRENCY])
+        assertEquals("4.32", dao.map[SettingsRepository.KEY_HOME_TARIFF])
+        assertEquals("25.00", dao.map[SettingsRepository.KEY_DC_TARIFF])
+        assertEquals("uk", voicePrefs.getString("voice_language", null))
     }
 
     @Test
-    fun `any other language has no preset and nothing is written`() = runTest(testDispatcher) {
+    fun `any other language has no region and nothing is written`() = runTest(testDispatcher) {
         for (lang in listOf("ru", "en", "zh", "be", "es", "pt", "PL", "pl-PL")) {
             val dao = FakeSettingsDao(mapOf(SettingsRepository.KEY_UNITS to "miles"))
             voicePrefs.edit().clear().commit()
+            localePreferences.setLanguage("en")
             val vm = viewModel(realRepo(dao))
-            vm.setLanguage(lang)
-            val before = vm.uiState.value
 
-            vm.applyRegionalPreset()
+            vm.setLanguage(lang)
             advanceUntilIdle()
 
-            assertEquals("[$lang] state", before, vm.uiState.value)
-            assertFalse("[$lang] regionApplied", vm.uiState.value.regionApplied)
+            assertEquals("[$lang] home price", SettingsRepository.DEFAULT_HOME_TARIFF, vm.uiState.value.homeTariff)
             assertEquals("[$lang] settings", mapOf(SettingsRepository.KEY_UNITS to "miles"), dao.map)
             assertNull("[$lang] voice language", voicePrefs.getString("voice_language", null))
         }
     }
 
     @Test
-    fun `applying the preset twice changes nothing the second time`() = runTest(testDispatcher) {
+    fun `choosing the same language twice changes nothing the second time`() = runTest(testDispatcher) {
         val dao = FakeSettingsDao()
         val vm = viewModel(realRepo(dao))
         vm.setLanguage("pl")
-        vm.applyRegionalPreset()
         advanceUntilIdle()
         val stateAfterFirst = vm.uiState.value
         val storedAfterFirst = dao.map.toMap()
         val voiceAfterFirst = voicePrefs.all.toMap()
 
-        vm.applyRegionalPreset()
+        vm.setLanguage("pl")
         advanceUntilIdle()
 
         assertEquals(stateAfterFirst, vm.uiState.value)
@@ -383,42 +383,48 @@ class WelcomeViewModelTest {
     }
 
     @Test
-    fun `changing the language withdraws the applied mark and the new region applies its own values`() = runTest(testDispatcher) {
-        val dao = FakeSettingsDao()
-        val vm = viewModel(realRepo(dao))
+    fun `leaving Ukrainian for English brings the default currency, prices and assistant back`() = runTest(testDispatcher) {
+        val vm = viewModel(realRepo())
         vm.setLanguage("pl")
-        vm.applyRegionalPreset()
         advanceUntilIdle()
-        assertTrue(vm.uiState.value.regionApplied)
-
         vm.setLanguage("uk")
-        assertFalse(vm.uiState.value.regionApplied)
-        vm.applyRegionalPreset()
+        advanceUntilIdle()
+        assertEquals("uk", voicePrefs.getString("voice_language", null))
+
+        vm.setLanguage("en")
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(SettingsRepository.DEFAULT_CURRENCY, state.currency)
+        assertEquals(SettingsRepository.DEFAULT_HOME_TARIFF, state.homeTariff)
+        assertEquals(SettingsRepository.DEFAULT_DC_TARIFF, state.dcTariff)
+        assertEquals("ru", voicePrefs.getString("voice_language", null))
+    }
+
+    @Test
+    fun `quick taps through the languages end with the last one`() = runTest(testDispatcher) {
+        val vm = viewModel(realRepo())
+        listOf("pl", "en", "uk", "pl", "uk").forEach(vm::setLanguage)
         advanceUntilIdle()
 
         assertEquals("UAH", vm.uiState.value.currency)
         assertEquals("uk", voicePrefs.getString("voice_language", null))
-        assertTrue(vm.uiState.value.regionApplied)
-
-        vm.setLanguage("en")
-        assertFalse(vm.uiState.value.regionApplied)
-        vm.applyRegionalPreset()
-        advanceUntilIdle()
-        assertEquals("the English language keeps what the Ukrainian preset wrote", "uk", voicePrefs.getString("voice_language", null))
-        assertFalse(vm.uiState.value.regionApplied)
     }
 
     @Test
-    fun `the preset overrides a currency the user picked before`() = runTest(testDispatcher) {
-        val vm = viewModel(realRepo())
+    fun `a currency and a price the user set stay when the region changes`() = runTest(testDispatcher) {
+        val dao = FakeSettingsDao()
+        val vm = viewModel(realRepo(dao))
         vm.setCurrency("USD")
-        vm.setLanguage("pl")
-        assertEquals("USD", vm.uiState.value.currency)
+        vm.setHomeTariff("0.15")
 
-        vm.applyRegionalPreset()
+        vm.setLanguage("pl")
+        vm.setLanguage("uk")
+        vm.startBydMate()
         advanceUntilIdle()
 
-        assertEquals("PLN", vm.uiState.value.currency)
+        assertEquals("USD", dao.map[SettingsRepository.KEY_CURRENCY])
+        assertEquals("0.15", dao.map[SettingsRepository.KEY_HOME_TARIFF])
     }
 
     @Test

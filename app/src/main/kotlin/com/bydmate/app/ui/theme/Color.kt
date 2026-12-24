@@ -21,7 +21,8 @@ val AccentTeal = Color(0xFF2DD4BF)
 // Text
 val TextPrimary = Color(0xFFE2E8F0)
 val TextSecondary = Color(0xFF94A3B8)
-val TextMuted = Color(0xFF64748B)
+// The darkest grey that still reads on every card: contrast 4.6 on CardSurfaceElevated.
+val TextMuted = Color(0xFF8492A7)
 
 // SOC traffic light
 val SocGreen = Color(0xFF4ADE80)

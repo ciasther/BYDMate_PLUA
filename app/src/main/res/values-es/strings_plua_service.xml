@@ -7,4 +7,6 @@
     <string name="plua_service_compat_unverified">El funcionamiento en este modelo no está confirmado por pruebas</string>
     <string name="plua_service_update_backup_hint">Haga una copia antes de actualizar</string>
     <string name="plua_service_update_backup_button">Hacer copia</string>
+    <string name="plua_service_update_no_internet">Sin internet. Compruebe la conexión e inténtelo de nuevo.</string>
+    <string name="plua_service_update_check_failed">No se pudieron buscar actualizaciones</string>
 </resources>

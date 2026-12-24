@@ -1,0 +1,108 @@
+# A reason changes no command (Polish); read by voice/free/WhyAndFactsTest.kt.
+#   do / more  commands: a "why" is said with every "do", a "once" with one command of both kinds in turn
+#   why / once a reason; one that starts with bo/бо is also said as a bare fact in front of the command
+#   wish       a reason that, said in front, is a request or a complaint of its own (a call: refused): it may be met as well
+#   route      a wish that is a way to go: the way alone or any question will do too
+#   ask        a reason after which a question is allowed
+do zamknij okna
+do otwórz okna
+do włącz klimę
+do włącz ogrzewanie
+do pogłośnij radio
+do zamknij auto
+more ścisz
+more podgrzej fotel
+more zgaś światło
+more włącz muzykę
+more włącz nawiew
+why bo jest trzydzieści stopni
+why bo jest 16 stopni
+why bo na dworze jest 5 stopni
+why bo jadę 90
+why bo jadę sto dwadzieścia
+why bo mam dwoje dzieci z tyłu
+why bo za 10 minut jestem na miejscu
+why bo mam 20 procent baterii
+why bo bez niej nie dam rady
+why bo oprócz mnie wszyscy marzną
+why bo tylko ja tu marznę
+why bo chcę zadzwonić
+why bo pasażerowi zimno
+why bo z tyłu jest gorąco
+why bo z przodu nic nie widać
+why bo światło mnie razi
+why bo okna są zaparowane
+why bo radio gra za cicho
+why bo klima nie działa
+why bo otwarte jest okno
+why bo jedziemy do domu
+why bo jutro wyjeżdżam
+why bo zaraz zacznie padać
+why bo nie chcę zmarznąć
+why bo inaczej zasnę
+why bo za mocno wieje
+why bo pół auta śpi
+why żeby było cieplej
+why żeby nikt nie wsiadł
+why żeby szyby nie parowały
+why żebym nie zmarzł
+once bo jadę 120
+once bo mam 2 dzieci na pokładzie
+once bo zostało mi 5 kilometrów
+once bo jest już ósma
+once bo bez tego nie wytrzymam
+once bo zamiast muzyki słyszę szum
+once bo tylko tak wytrzymam
+once bo tylko hałas słyszę
+once bo chcę zapalić
+once bo muszę zadzwonić do żony
+once bo mam telefon
+once bo dzwoni szef
+once bo chcę zamknąć oczy
+once bo chcę posłuchać muzyki
+once bo chcę spać
+once bo pasażer prosi
+once bo pasażerowi gorąco
+once bo z tyłu śpi dziecko
+once bo dziecko z tyłu płacze
+once bo fotel jest mokry
+once bo szyba jest brudna
+once bo słońce świeci mi w oczy
+once bo muzyka jest za głośna
+once bo jest włączona klima
+once bo zaraz wysiadam
+once bo zaraz wjeżdżamy do tunelu
+once bo jadę do pracy
+once bo wieczorem będzie zimno
+once bo jak zwykle duszno
+once bo nie słyszę nawigacji
+once bo nie ma czym oddychać
+once bo nie lubię hałasu
+once bo nie da się wytrzymać
+once bo to nie ma sensu
+once bo może padać
+once bo raczej będzie padać
+once bo mamy mało prądu
+once bo mamy dużo czasu
+once bo mnie głowa boli
+once bo trochę wieje
+once bo trochę mi duszno
+once bo strasznie wieje
+once żeby nie zasnąć
+once żeby było ciszej
+once żeby się przewietrzyło
+once żeby szyby nie zaparowały
+once żeby dziecko się nie obudziło
+once żeby nie wiało z tyłu
+once żebym mógł zadzwonić
+once żebyśmy nie zmarzli
+wish bo chcę zadzwonić
+wish bo muszę zadzwonić do żony
+wish bo chcę posłuchać muzyki
+wish bo jedziemy do domu
+wish bo jadę do pracy
+wish bo za mocno wieje
+wish bo strasznie wieje
+ask bo mi się nie chce
+route bo jedziemy do domu
+route bo jadę do pracy

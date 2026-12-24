@@ -2,6 +2,7 @@ package com.bydmate.app.ui.setup
 
 import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.PriorityHigh
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -64,9 +66,11 @@ import com.bydmate.app.ui.theme.CardBorder
 import com.bydmate.app.ui.theme.CardSurface
 import com.bydmate.app.ui.theme.NavyDark
 import com.bydmate.app.ui.theme.NavyMid
+import com.bydmate.app.ui.theme.SocYellow
 import com.bydmate.app.ui.theme.TextMuted
 import com.bydmate.app.ui.theme.TextPrimary
 import com.bydmate.app.ui.theme.TextSecondary
+import com.bydmate.app.voice.AsrModelSpec
 import com.bydmate.app.voice.VoiceLanguage
 import com.bydmate.app.voice.online.TtsRouter
 
@@ -88,6 +92,9 @@ fun AssistantSetupScreen(
     val state by setupVm.state.collectAsStateWithLifecycle()
     val settings by settingsVm.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val (access, refreshAccess) = rememberAssistantAccess()
+    val downloadState by setupVm.localDownload.state.collectAsStateWithLifecycle()
+    val localPlan = localDownloadPlan(downloadState, settings.ttsVoice)
 
     LaunchedEffect(setupVm, settingsVm) {
         setupVm.attach(settingsVm)
@@ -101,6 +108,11 @@ fun AssistantSetupScreen(
     val currentIdx = state.steps.indexOf(state.step).coerceAtLeast(0)
     val isFirst = currentIdx == 0
     val isLast = currentIdx == state.steps.lastIndex
+    val markOf: (SetupStep) -> StepMark = { passedStepMark(it, state, settings, access, localPlan) }
+    val skipsStep = (state.step == SetupStep.ACCESS || state.step == SetupStep.DOWNLOAD) &&
+        markOf(state.step) == StepMark.SKIPPED
+    val speechStep = if (state.isLocalOnlyLanguage) SetupStep.DOWNLOAD else SetupStep.RECOGNITION
+    val doneWithoutSpeech = isLast && markOf(speechStep) != StepMark.DONE
 
     fun closeWizard(how: String) {
         Log.i(LOG_TAG, "wizard close how=$how step=${state.step}")
@@ -132,12 +144,16 @@ fun AssistantSetupScreen(
         Row(
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            WizardStepRail(
-                steps = state.steps,
-                currentIndex = currentIdx,
-                modifier = Modifier.width(260.dp).fillMaxHeight(),
-            )
-            VerticalDivider(color = CardBorder, thickness = 1.dp)
+            // A narrow window keeps only the step number in the header.
+            if (!isNarrowWindow()) {
+                WizardStepRail(
+                    steps = state.steps,
+                    currentIndex = currentIdx,
+                    passedMark = markOf,
+                    modifier = Modifier.width(260.dp).fillMaxHeight(),
+                )
+                VerticalDivider(color = CardBorder, thickness = 1.dp)
+            }
 
             Column(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -160,15 +176,15 @@ fun AssistantSetupScreen(
                     Text(
                         text = question,
                         color = TextPrimary,
-                        fontSize = 22.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        lineHeight = 28.sp,
+                        lineHeight = 30.sp,
                     )
                     Text(
                         text = hint,
                         color = TextSecondary,
-                        fontSize = 15.sp,
-                        lineHeight = 21.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
                         modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
                     )
                     Box(
@@ -184,6 +200,16 @@ fun AssistantSetupScreen(
                                     Trace.event(TraceArea.USER, "setup_language", "lang" to code)
                                     setupVm.chooseLanguage(code)
                                 },
+                            )
+                            SetupStep.ACCESS -> AccessPanel(
+                                access = access,
+                                onChanged = refreshAccess,
+                                onMicPermission = setupVm::onMicPermission,
+                            )
+                            SetupStep.DOWNLOAD -> LocalDownloadPanel(
+                                download = setupVm.localDownload,
+                                voiceId = settings.ttsVoice,
+                                spaceShortfall = settings.asrSpaceShortfall[AsrModelSpec.PARAKEET_V3_FP_PL_UK.id],
                             )
                             SetupStep.MODE -> ModeStepContent(
                                 selected = state.mode,
@@ -241,13 +267,23 @@ fun AssistantSetupScreen(
                                 micNeeded = state.micNeeded,
                                 onMicPermission = setupVm::onMicPermission,
                             )
-                            SetupStep.TEST -> TestPanel(
-                                samplePhrase = selectedLanguage.testPhrase,
-                                heard = state.testHeard,
-                                answer = state.testAnswer,
-                                ok = state.testOk,
-                                reason = state.testReason,
-                            )
+                            SetupStep.TEST -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                if (state.isLocalOnlyLanguage) LocalTrialNotice(localPlan)
+                                // The button here is only about the microphone; the overlay has its own step.
+                                val request = rememberAccessRequest(access.copy(overlay = true), refreshAccess) {
+                                    if (state.micNeeded) setupVm.onMicPermission(it)
+                                }
+                                TestPanel(
+                                    samplePhrase = trialPhrase(selectedLanguage),
+                                    heard = state.testHeard,
+                                    answer = state.testAnswer,
+                                    ok = state.testOk,
+                                    reason = state.testReason,
+                                    talkEnabled = settings.voiceEnabled &&
+                                        (!state.isLocalOnlyLanguage || localPlan.ready),
+                                    onAskMic = request.ask.takeUnless { access.mic },
+                                )
+                            }
                         }
                     }
                 }
@@ -256,7 +292,12 @@ fun AssistantSetupScreen(
                 WizardFooter(
                     showBack = !isFirst,
                     showSkip = state.step == SetupStep.KEY && !state.isOnlineOnlyLanguage,
-                    isLast = isLast,
+                    nextLabel = when {
+                        isLast -> R.string.setup_done
+                        skipsStep -> R.string.setup_skip
+                        else -> R.string.setup_next
+                    },
+                    nextGreen = !skipsStep && !doneWithoutSpeech,
                     canAdvance = state.canAdvance,
                     onBack = {
                         Trace.event(TraceArea.USER, "setup_back", "step" to state.step.name)
@@ -290,14 +331,14 @@ private fun WizardHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 64.dp)
             .padding(start = 6.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         IconButton(
             onClick = onClose,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(64.dp),
         ) {
             Icon(
                 imageVector = Icons.Outlined.Close,
@@ -309,7 +350,7 @@ private fun WizardHeader(
         Text(
             text = stringResource(R.string.setup_title),
             color = TextPrimary,
-            fontSize = 18.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -317,8 +358,8 @@ private fun WizardHeader(
         )
         Text(
             text = stringResource(R.string.setup_step_counter, stepNumber, stepCount),
-            color = TextMuted,
-            fontSize = 14.sp,
+            color = TextSecondary,
+            fontSize = 16.sp,
             maxLines = 1,
         )
     }
@@ -328,6 +369,7 @@ private fun WizardHeader(
 private fun WizardStepRail(
     steps: List<SetupStep>,
     currentIndex: Int,
+    passedMark: (SetupStep) -> StepMark,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -337,12 +379,12 @@ private fun WizardStepRail(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         steps.forEachIndexed { idx, step ->
-            val done = idx < currentIndex
+            val passed = idx < currentIndex
             val active = idx == currentIndex
             val rowBg = if (active) AccentGreen.copy(alpha = 0.13f) else Color.Transparent
             val labelColor = when {
                 active -> AccentGreen
-                done -> TextSecondary
+                passed -> TextSecondary
                 else -> TextMuted
             }
             Row(
@@ -355,38 +397,15 @@ private fun WizardStepRail(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(if (done) AccentGreen else Color.Transparent)
-                        .border(
-                            width = 1.5.dp,
-                            color = if (done || active) AccentGreen else TextMuted,
-                            shape = CircleShape,
-                        ),
-                ) {
-                    if (done) {
-                        Icon(
-                            imageVector = Icons.Outlined.Check,
-                            contentDescription = null,
-                            tint = NavyDark,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    } else {
-                        Text(
-                            text = "${idx + 1}",
-                            color = if (active) AccentGreen else TextMuted,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
+                StepBadge(
+                    number = idx + 1,
+                    mark = if (passed) passedMark(step) else StepMark.NUMBER,
+                    color = if (active) AccentGreen else TextMuted,
+                )
                 Text(
                     text = stringResource(stepRailLabelRes(step)),
                     color = labelColor,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -397,10 +416,39 @@ private fun WizardStepRail(
 }
 
 @Composable
+private fun StepBadge(number: Int, mark: StepMark, color: Color) {
+    val fill = when (mark) {
+        StepMark.DONE -> AccentGreen
+        StepMark.SKIPPED -> SocYellow
+        StepMark.NUMBER -> Color.Transparent
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(fill)
+            .border(1.5.dp, if (mark == StepMark.NUMBER) color else fill, CircleShape),
+    ) {
+        if (mark == StepMark.NUMBER) {
+            Text(text = "$number", color = color, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        } else {
+            Icon(
+                imageVector = if (mark == StepMark.DONE) Icons.Outlined.Check else Icons.Outlined.PriorityHigh,
+                contentDescription = null,
+                tint = NavyDark,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun WizardFooter(
     showBack: Boolean,
     showSkip: Boolean,
-    isLast: Boolean,
+    @StringRes nextLabel: Int,
+    nextGreen: Boolean,
     canAdvance: Boolean,
     onBack: () -> Unit,
     onSkip: () -> Unit,
@@ -427,11 +475,12 @@ private fun WizardFooter(
                 onClick = onSkip,
             )
         }
-        SetupPrimaryButton(
-            text = stringResource(if (isLast) R.string.setup_done else R.string.setup_next),
-            enabled = canAdvance,
-            onClick = onNext,
-        )
+        // Green belongs to the action still missing on this step, not to leaving without it.
+        if (nextGreen) {
+            SetupPrimaryButton(text = stringResource(nextLabel), enabled = canAdvance, onClick = onNext)
+        } else {
+            SetupGhostButton(text = stringResource(nextLabel), enabled = canAdvance, onClick = onNext)
+        }
     }
 }
 
@@ -524,7 +573,7 @@ private fun ConnectionStepContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 64.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .clickable {
                         showGetKeyQr = !showGetKeyQr
@@ -543,8 +592,8 @@ private fun ConnectionStepContent(
                 Text(
                     text = stringResource(R.string.setup_conn_no_key_prompt),
                     color = TextSecondary,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
                 )
             }
 
@@ -577,7 +626,7 @@ private fun ConnectionStepContent(
                             Text(
                                 text = getKeyUrl,
                                 color = TextMuted,
-                                fontSize = 13.sp,
+                                fontSize = 16.sp,
                             )
                         }
                     }
@@ -627,6 +676,8 @@ private fun KeyStepContent(
 
 private fun stepRailLabelRes(step: SetupStep): Int = when (step) {
     SetupStep.LANGUAGE -> R.string.setup_step_language
+    SetupStep.ACCESS -> R.string.plua_start_step_access
+    SetupStep.DOWNLOAD -> R.string.plua_start_step_download
     SetupStep.MODE -> R.string.setup_step_mode
     SetupStep.CONNECTION -> R.string.setup_step_connection
     SetupStep.KEY -> R.string.setup_step_key
@@ -643,6 +694,9 @@ private fun stepQuestionAndHint(
     onlineOnly: Boolean,
 ): Pair<String, String> = when (step) {
     SetupStep.LANGUAGE -> stringResource(R.string.setup_lang_q) to stringResource(R.string.setup_lang_hint)
+    SetupStep.ACCESS -> stringResource(R.string.plua_start_access_q) to stringResource(R.string.plua_start_access_hint)
+    SetupStep.DOWNLOAD ->
+        stringResource(R.string.plua_start_download_q) to stringResource(R.string.plua_start_download_hint)
     SetupStep.MODE -> stringResource(R.string.setup_mode_q) to stringResource(R.string.setup_mode_hint)
     SetupStep.CONNECTION -> stringResource(R.string.setup_conn_q) to stringResource(R.string.setup_conn_hint)
     SetupStep.KEY -> {
@@ -658,5 +712,5 @@ private fun stepQuestionAndHint(
         if (onlineOnly) R.string.setup_asr_hint_online else R.string.setup_asr_hint,
     )
     SetupStep.BUTTON -> stringResource(R.string.setup_btn_q) to stringResource(R.string.setup_btn_hint)
-    SetupStep.TEST -> stringResource(R.string.setup_test_q) to stringResource(R.string.setup_test_hint)
+    SetupStep.TEST -> stringResource(R.string.setup_test_q) to stringResource(R.string.plua_start_test_hint)
 }

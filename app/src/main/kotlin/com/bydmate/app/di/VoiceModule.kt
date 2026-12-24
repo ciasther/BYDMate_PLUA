@@ -16,6 +16,10 @@ import com.bydmate.app.platform.LegacyHeadUnit
 import com.bydmate.app.service.TrackingService
 import com.bydmate.app.voice.*
 import com.bydmate.app.util.appLocalizedContext
+import com.bydmate.app.voice.answers.AndroidCarReads
+import com.bydmate.app.voice.answers.AndroidDriveReads
+import com.bydmate.app.voice.answers.CarReads
+import com.bydmate.app.voice.answers.DriveReads
 import com.bydmate.app.voice.online.MiniMaxTtsBackend
 import com.bydmate.app.voice.online.OnlineTtsFailureKind
 import com.bydmate.app.voice.online.OnlineTtsFailureNotifier
@@ -52,9 +56,6 @@ internal fun migrateLegacyTtsSource(stored: String, persist: (String) -> Unit): 
 @Module
 @InstallIn(SingletonComponent::class)
 object VoiceModule {
-    /** Speech kept before the VAD trigger: the first phoneme is lost without it. */
-    private const val SPEECH_PRE_ROLL_MS = 400
-
     @Provides @Singleton
     fun provideTtsModelManager(@ApplicationContext ctx: Context, http: OkHttpClient) =
         TtsModelManager(ctx, http)
@@ -79,13 +80,21 @@ object VoiceModule {
         AsrLoadGuard(ctx.getSharedPreferences("tts_load_guard", Context.MODE_PRIVATE))
 
     /** Direct offline-engine builder, kept as a non-Hilt entry point for the Android 10 head-unit tests. */
-    fun provideContinuousAsr(mm: GigaAmModelManager, guard: AsrLoadGuard): ContinuousAsr =
-        GigaAmAsrEngine(
+    fun provideContinuousAsr(
+        mm: GigaAmModelManager,
+        guard: AsrLoadGuard,
+        hotwords: () -> String = { "" },
+    ): ContinuousAsr {
+        val tuning = VadTuning.forKind(mm.kind)
+        return GigaAmAsrEngine(
             mm,
             loadGuard = guard,
             warmVad = LegacyHeadUnit.isAndroid10,
-            preRollMs = SPEECH_PRE_ROLL_MS,
+            preRollMs = tuning.preRollMs,
+            quietAfterNoiseEnd = tuning.quietAfterNoiseEnd,
+            hotwords = hotwords,
         )
+    }
 
     @Provides @Singleton
     fun provideContinuousAsr(
@@ -93,6 +102,7 @@ object VoiceModule {
         models: AsrModels,
         guard: AsrLoadGuard,
         stt: OpenRouterSttClient,
+        hotwords: AsrHotwords,
     ): ContinuousAsr {
         val prefs = { ctx.getSharedPreferences("voice", Context.MODE_PRIVATE) }
         val language = { VoiceLanguage.fromCode(prefs().getString(VoiceLanguage.PREF_KEY, null)) }
@@ -101,13 +111,13 @@ object VoiceModule {
             runnable = models::runnableSpec,
             engineFor = { spec ->
                 if (spec != null) {
-                    provideContinuousAsr(models.manager(spec), guard)
+                    provideContinuousAsr(models.manager(spec), guard) { hotwords.words(language()) }
                 } else {
                     GigaAmAsrEngine(
                         modelManager = models.vadManager(),
                         loadGuard = guard,
                         warmVad = LegacyHeadUnit.isAndroid10,
-                        preRollMs = SPEECH_PRE_ROLL_MS,
+                        preRollMs = VadTuning().preRollMs,
                         cloudDecode = { samples -> stt.transcribe(samples, GigaAmAsrEngine.SAMPLE_RATE, language()) },
                         cloudReady = { stt.lastKnownConfigured },
                     )
@@ -288,6 +298,12 @@ object VoiceModule {
             ctx.getSharedPreferences("voice", Context.MODE_PRIVATE)
                 .getBoolean("close_after_command", false)
     }
+
+    @Provides @Singleton
+    fun provideCarReads(impl: AndroidCarReads): CarReads = impl
+
+    @Provides @Singleton
+    fun provideDriveReads(impl: AndroidDriveReads): DriveReads = impl
 
     @Provides @Singleton
     fun provideSelfEchoFilter() = SelfEchoFilter()

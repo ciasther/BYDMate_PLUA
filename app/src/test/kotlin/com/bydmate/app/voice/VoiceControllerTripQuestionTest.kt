@@ -64,13 +64,14 @@ class VoiceControllerTripQuestionTest {
 
     @Test fun `no trip says there is no data and invents nothing`() {
         for ((lang, phrase, noData) in listOf(
-            Triple(VoiceLanguage.PL, "jakie było zużycie w ostatniej podróży", "Nie mam aktualnych danych z samochodu."),
-            Triple(VoiceLanguage.UK, "яка була витрата в останній поїздці", "Немає актуальних даних автомобіля."),
+            Triple(VoiceLanguage.PL, "jakie było zużycie w ostatniej podróży", "Nie mam aktualnych danych z samochodu"),
+            Triple(VoiceLanguage.UK, "яка була витрата в останній поїздці", "Немає актуальних даних автомобіля"),
         )) {
             val r = started(lang, null)
             r.say(phrase)
 
             assertEquals(phrase, noData to lang, r.spoken.last())
+            assertEquals(VoiceUiState.NoData(phrase, noData), r.controller.state.value)
             r.assertLocalOnly()
             r.stop()
         }
@@ -80,7 +81,7 @@ class VoiceControllerTripQuestionTest {
         val r = started(VoiceLanguage.PL, TripEntity(startTs = 1L, endTs = 2L, distanceKm = 5.0))
         r.say("ile zużyłem w ostatniej trasie")
 
-        assertEquals("Nie mam aktualnych danych z samochodu.", r.spoken.last().first)
+        assertEquals("Nie mam aktualnych danych z samochodu", r.spoken.last().first)
         r.assertLocalOnly()
     }
 
@@ -88,7 +89,7 @@ class VoiceControllerTripQuestionTest {
         val r = started(VoiceLanguage.PL, null, IllegalStateException("db closed"))
         r.say("ile przejechałem w ostatniej podróży")
 
-        assertEquals("Nie mam aktualnych danych z samochodu.", r.spoken.last().first)
+        assertEquals("Nie mam aktualnych danych z samochodu", r.spoken.last().first)
         assertTrue("no data, not not-understood", r.refusals().contains(VoiceRefusal.VALUE_UNKNOWN))
         assertTrue(r.refusals().none { it == VoiceRefusal.UNRECOGNIZED })
         assertTrue(r.controller.sessionActive())

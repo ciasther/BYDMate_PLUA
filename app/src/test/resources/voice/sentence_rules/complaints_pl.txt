@@ -1,0 +1,44 @@
+# Read by voice/free/SentenceRulesTest.kt; made up, not taken from the held-out set. <join> template; <say> group complaint; <do> group command: the command must win.
+join {say} {do}
+join {say}, {do}
+join {do} bo {say}
+join {do}, bo {say}
+say G zmarzliśmy
+say G przemarzłam do kości
+say G ziąb jak w lodówce
+say G zimno nam
+say G jakoś chłodno tutaj
+say G marzniemy tu
+say G okropnie zimno w aucie
+say C ale skwar
+say C potwornie gorąco
+say C gorąco nam
+say C duszno jak w saunie
+say C pocimy się i gorąco
+say C okropnie duszno w aucie
+say D głośno tu
+say D strasznie głośno gra
+say U prawie nic nie słychać
+say U ledwo słyszę
+say L strasznie ciemno
+say L nic tu nie widać
+say S szyby całe zaparowane
+say R razi mnie słońce
+do G włącz ogrzewanie
+do G podgrzej fotel kierowcy
+do G włącz podgrzewanie fotela pasażera
+do G zamknij szyberdach
+do G ustaw 25 stopni
+do G podnieś temperaturę o dwa stopnie
+do C włącz klimę
+do C uchyl okna
+do C otwórz okno pasażera
+do C ustaw 19 stopni
+do C włącz wentylację fotela
+do C wyłącz podgrzewanie kierownicy
+do D wyłącz muzykę
+do D ścisz radio
+do U podgłośnij radio
+do L włącz światło w kabinie
+do S włącz odmrażanie
+do R zamknij roletę

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bydmate.app.agent.LlmConnectionResolver
 import com.bydmate.app.ui.settings.SettingsUiState
+import com.bydmate.app.util.NetworkCheck
 import com.bydmate.app.voice.AsrModelSpec
 import com.bydmate.app.voice.VoiceJournal
 import com.bydmate.app.voice.VoiceJournalEntry
@@ -30,6 +31,7 @@ class AssistantSetupViewModel internal constructor(
     private val journal: VoiceJournal,
     private val mic: MicPermission,
     private val nowMs: () -> Long,
+    onWifi: () -> Boolean = { true },
 ) : ViewModel() {
 
     @Inject
@@ -37,10 +39,14 @@ class AssistantSetupViewModel internal constructor(
         downloads: VoiceModelDownloads,
         journal: VoiceJournal,
         mic: MicPermission,
-    ) : this(downloads, journal, mic, System::currentTimeMillis)
+        network: NetworkCheck,
+    ) : this(downloads, journal, mic, System::currentTimeMillis, network::onWifi)
 
     private val _state = MutableStateFlow(SetupUiState())
     val state: StateFlow<SetupUiState> = _state.asStateFlow()
+
+    /** The one download of the local-only flow. */
+    val localDownload = LocalSetupDownload(downloads, onWifi)
 
     private var port: AssistantSettingsPort? = null
     private var portJob: Job? = null
@@ -103,9 +109,9 @@ class AssistantSetupViewModel internal constructor(
                     steps = stepsFor(SetupMode.SMART),
                 )
             } else if (lang.localOnly) {
-                cur.copy(language = lang.code, mode = SetupMode.OFFLINE, steps = stepsFor(SetupMode.OFFLINE))
+                cur.copy(language = lang.code, mode = SetupMode.OFFLINE, steps = stepsFor(SetupMode.OFFLINE, localOnly = true))
             } else {
-                cur.copy(language = lang.code)
+                cur.copy(language = lang.code, steps = stepsFor(cur.mode))
             }
         }
     }
@@ -179,8 +185,13 @@ class AssistantSetupViewModel internal constructor(
     }
 
     fun onMicPermission(granted: Boolean) {
-        if (_state.value.step != SetupStep.BUTTON) return
-        if (granted) {
+        val cur = _state.value
+        val localStep = cur.isLocalOnlyLanguage && (cur.step == SetupStep.ACCESS || cur.step == SetupStep.TEST)
+        if (cur.step != SetupStep.BUTTON && cur.step != SetupStep.TEST && !localStep) return
+        if (granted && localStep) {
+            _state.update { it.copy(micNeeded = false) }
+            if (cur.step == SetupStep.TEST) enableLocalAssistant(port)
+        } else if (granted) {
             Log.i(TAG, "mic permission granted -> write setVoiceEnabled=true")
             _state.update { it.copy(micNeeded = false) }
             port?.setVoiceEnabled(true)
@@ -191,6 +202,7 @@ class AssistantSetupViewModel internal constructor(
     }
 
     fun finish() {
+        if (_state.value.isLocalOnlyLanguage && mic.granted()) enableLocalAssistant(port)
         Log.i(TAG, "finish mode=${_state.value.mode}")
         _state.update { it.copy(finished = true) }
     }
@@ -201,6 +213,7 @@ class AssistantSetupViewModel internal constructor(
         var clearTest = false
 
         when (target) {
+            SetupStep.DOWNLOAD -> port?.let { localDownload.start(it.settings.value.ttsVoice) }
             SetupStep.RECOGNITION -> startRecognitionDownload(downloads, prev.language)
             SetupStep.BUTTON -> {
                 if (mic.granted()) {
@@ -217,6 +230,10 @@ class AssistantSetupViewModel internal constructor(
                 val enableAgent = prev.mode == SetupMode.SMART
                 Log.i(TAG, "write setAgentEnabled=$enableAgent mode=${prev.mode}")
                 port?.setAgentEnabled(enableAgent)
+                if (prev.isLocalOnlyLanguage) {
+                    micNeeded = !mic.granted()
+                    if (!micNeeded) enableLocalAssistant(port)
+                }
             }
             else -> Unit
         }
@@ -243,6 +260,14 @@ class AssistantSetupViewModel internal constructor(
             LlmConnectionResolver.ID_CUSTOM,
         )
     }
+}
+
+/** Turns the assistant and its voice on, once. */
+private fun enableLocalAssistant(port: AssistantSettingsPort?) {
+    val settings = port?.settings?.value ?: return
+    Log.i("AssistantSetupVM", "enable local assistant")
+    if (!settings.voiceEnabled) port.setVoiceEnabled(true)
+    if (!settings.ttsEnabled) port.setTtsEnabled(true)
 }
 
 private fun startRecognitionDownload(downloads: VoiceModelDownloads, languageCode: String) {

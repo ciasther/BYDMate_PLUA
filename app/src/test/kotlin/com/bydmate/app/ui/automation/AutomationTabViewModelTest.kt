@@ -148,6 +148,53 @@ class AutomationTabViewModelTest {
         assertTrue(automationPrefs().getBoolean("templates_alerts_inserted", false))
     }
 
+    @Test fun `Polish and Ukrainian get the spoken alerts once, switched off`() {
+        for (lang in listOf("pl", "uk")) {
+            automationPrefs().edit().remove("templates_spoken_inserted").commit()
+            LocalePreferences(ctx).setLanguage(lang)
+            val inserted = mutableListOf<RuleEntity>()
+            coEvery { ruleDao.insert(capture(inserted)) } returns 1L
+
+            vm()
+            vm()
+
+            assertEquals(lang, spokenAlertTemplates(lang).map { it.name }, inserted.map { it.name })
+            assertTrue(lang, inserted.none { it.enabled })
+        }
+    }
+
+    @Test fun `spoken alerts wait for a switch to Polish and are not repeated after a further switch`() {
+        automationPrefs().edit().clear().commit()
+        LocalePreferences(ctx).setLanguage("en")
+        val inserted = mutableListOf<RuleEntity>()
+        coEvery { ruleDao.insert(capture(inserted)) } returns 1L
+        vm()
+        assertEquals(starterTemplates("en").map { it.name }, inserted.map { it.name })
+        assertFalse(automationPrefs().getBoolean("templates_spoken_inserted", false))
+
+        inserted.clear()
+        LocalePreferences(ctx).setLanguage("pl")
+        vm()
+        assertEquals(spokenAlertTemplates("pl").map { it.name }, inserted.map { it.name })
+
+        LocalePreferences(ctx).setLanguage("uk")
+        vm()
+        assertEquals("no second set in the other language", spokenAlertTemplates("pl").size, inserted.size)
+    }
+
+    @Test fun `a fresh Polish install gets the spoken alerts with the starters, never a second copy`() {
+        automationPrefs().edit().clear().commit()
+        LocalePreferences(ctx).setLanguage("pl")
+        val inserted = mutableListOf<RuleEntity>()
+        coEvery { ruleDao.insert(capture(inserted)) } returns 1L
+
+        vm()
+        vm()
+
+        assertEquals(starterTemplates("pl").map { it.name }, inserted.map { it.name })
+        assertTrue(inserted.map { it.name }.containsAll(spokenAlertTemplates("pl").map { it.name }))
+    }
+
     @Test fun `alerts are all or none under the rule limit, and offered only once`() {
         for ((existing, expected) in listOf(45 to 4, 46 to 4, 47 to 0, 48 to 0, 50 to 0)) {
             automationPrefs().edit().remove("templates_alerts_inserted").commit()

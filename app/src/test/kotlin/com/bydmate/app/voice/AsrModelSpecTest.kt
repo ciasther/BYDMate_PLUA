@@ -54,7 +54,13 @@ class AsrModelSpecTest {
         assertEquals(380L * 1024 * 1024, canary.requiredFreeBytes)
         assertEquals(AsrModelKind.CANARY, canary.kind)
         assertEquals(
-            listOf(AsrModelSpec.GIGAAM_V3_RU, AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.CANARY_ES, AsrModelSpec.PARAKEET_V3_PL_UK),
+            listOf(
+                AsrModelSpec.GIGAAM_V3_RU,
+                AsrModelSpec.GIGAAM_V4_RU_EN,
+                AsrModelSpec.CANARY_ES,
+                AsrModelSpec.PARAKEET_V3_PL_UK,
+                AsrModelSpec.PARAKEET_V3_FP_PL_UK,
+            ),
             AsrModelSpec.ALL,
         )
     }
@@ -64,8 +70,8 @@ class AsrModelSpecTest {
         assertEquals(AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.forLanguage(VoiceLanguage.RU))
         assertEquals(AsrModelSpec.GIGAAM_V4_RU_EN, AsrModelSpec.forLanguage(VoiceLanguage.EN))
         assertEquals(AsrModelSpec.CANARY_ES, AsrModelSpec.forLanguage(VoiceLanguage.ES))
-        assertEquals(AsrModelSpec.PARAKEET_V3_PL_UK, AsrModelSpec.forLanguage(VoiceLanguage.PL))
-        assertEquals(AsrModelSpec.PARAKEET_V3_PL_UK, AsrModelSpec.forLanguage(VoiceLanguage.UK))
+        assertEquals(AsrModelSpec.PARAKEET_V3_FP_PL_UK, AsrModelSpec.forLanguage(VoiceLanguage.PL))
+        assertEquals(AsrModelSpec.PARAKEET_V3_FP_PL_UK, AsrModelSpec.forLanguage(VoiceLanguage.UK))
         listOf(
             VoiceLanguage.RO,
             VoiceLanguage.KK,
@@ -79,14 +85,39 @@ class AsrModelSpecTest {
     }
 
     @Test
-    fun `PARAKEET_V3_PL_UK is one pinned transducer shared by PL and UK`() {
-        val p = AsrModelSpec.PARAKEET_V3_PL_UK
+    fun `the PL and UK model is four files pinned by revision, size and hash`() {
+        val p = AsrModelSpec.PARAKEET_V3_FP_PL_UK
         assertEquals(AsrModelKind.TRANSDUCER, p.kind)
-        assertEquals(487_211_443L, p.archiveBytes)
-        assertEquals("1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9", p.archiveSha256)
+        assertEquals("parakeet-tdt-v3-fp", p.id)
         assertEquals(p, AsrModelSpec.byId(p.id))
-        assertEquals(1, AsrModelSpec.ALL.count { it.kind == AsrModelKind.TRANSDUCER })
-        assertTrue(AsrModelSpec.ALL.none { it.id.startsWith("whisper") })
+        // A branch name here would let the files change under the hashes and break every new install.
+        assertTrue(p.url, Regex("https://huggingface\\.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/").matches(p.url))
+        assertEquals(
+            mapOf(
+                "encoder.int8.onnx" to 653_312_901L,
+                "decoder.int8.onnx" to 11_845_274L,
+                "joiner.int8.onnx" to 6_355_277L,
+                "tokens.txt" to 93_939L,
+            ),
+            p.files.associate { it.name to it.bytes },
+        )
+        assertTrue(p.files.all { Regex("[0-9a-f]{64}").matches(it.sha256) })
+        assertEquals(p.files.size, p.files.map { it.sha256 }.toSet().size)
+        assertEquals(671_607_391L, p.archiveBytes)
+        assertNull(p.archiveSha256)
+        assertEquals(640, p.sizeMb)
         assertTrue(p.requiredFreeBytes > p.archiveBytes)
+        assertTrue(AsrModelSpec.ALL.none { it.id.startsWith("whisper") })
+    }
+
+    @Test
+    fun `the earlier PL and UK model keeps its own directory and has no address to download from`() {
+        val old = AsrModelSpec.PARAKEET_V3_PL_UK
+        assertEquals("parakeet-tdt-v3", old.id)
+        assertEquals("parakeet-tdt-v3", old.dirName)
+        assertEquals(AsrModelKind.TRANSDUCER, old.kind)
+        assertEquals("", old.url)
+        assertTrue(old.files.isEmpty())
+        assertEquals(AsrModelSpec.ALL.size, AsrModelSpec.ALL.map { it.dirName }.toSet().size)
     }
 }

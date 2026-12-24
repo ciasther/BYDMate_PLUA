@@ -1,0 +1,101 @@
+# A reason changes no command (Ukrainian); read by voice/free/WhyAndFactsTest.kt.
+#   do / more  commands: a "why" is said with every "do", a "once" with one command of both kinds in turn
+#   why / once a reason; one that starts with bo/бо is also said as a bare fact in front of the command
+#   wish       a reason that, said in front, is a request or a complaint of its own (a call: refused): it may be met as well
+#   route      a wish that is a way to go: the way alone or any question will do too
+#   ask        a reason after which a question is allowed
+do закрий вікна
+do відкрий вікна
+do увімкни клімат
+do увімкни обігрів
+do зроби тихіше
+do закрий машину
+more зроби гучніше
+more підігрій сидіння
+more вимкни світло
+more увімкни музику
+more увімкни обдув
+why бо зараз тридцять градусів
+why бо зараз 16 градусів
+why бо надворі 5 градусів
+why бо їду 90
+why бо їду сто двадцять
+why бо маю двох дітей ззаду
+why бо за 10 хвилин буду на місці
+why бо маю 20 відсотків батареї
+why бо без нього ніяк
+why бо крім мене всі мерзнуть
+why бо тільки я тут мерзну
+why бо хочу подзвонити
+why бо пасажиру холодно
+why бо ззаду жарко
+why бо спереду нічого не видно
+why бо світло сліпить
+why бо вікна запітніли
+why бо радіо грає затихо
+why бо клімат не працює
+why бо відкрите вікно
+why бо їдемо додому
+why бо завтра їду
+why бо зараз почнеться дощ
+why бо не хочу замерзнути
+why бо інакше засну
+why бо сильно дме
+why бо пів машини спить
+why щоб було тепліше
+why щоб ніхто не сів
+why щоб вікна не пітніли
+why щоб я не змерз
+once бо їду 120
+once бо лишилось 5 кілометрів
+once бо вже восьма
+once бо без цього не витримаю
+once бо замість музики чую шум
+once бо тільки так витримаю
+once бо тільки шум чую
+once бо хочу закурити
+once бо треба подзвонити дружині
+once бо дзвонить шеф
+once бо хочу закрити очі
+once бо хочу послухати музику
+once бо хочу спати
+once бо пасажир просить
+once бо пасажиру жарко
+once бо ззаду спить дитина
+once бо дитина ззаду плаче
+once бо сидіння мокре
+once бо скло брудне
+once бо сонце світить в очі
+once бо музика заголосна
+once бо увімкнений клімат
+once бо зараз виходжу
+once бо зараз заїдемо в тунель
+once бо їду на роботу
+once бо ввечері буде холодно
+once бо як завжди душно
+once бо не чую навігацію
+once бо немає чим дихати
+once бо не люблю шум
+once бо не витримаю
+once бо це не має сенсу
+once бо може бути дощ
+once бо маємо мало заряду
+once бо маємо багато часу
+once бо голова болить
+once бо трохи дме
+once бо трохи душно
+once щоб не заснути
+once щоб було тихіше
+once щоб провітрилось
+once щоб дитина не прокинулась
+once щоб не дуло ззаду
+once щоб я міг подзвонити
+once щоб ми не змерзли
+wish бо хочу подзвонити
+wish бо треба подзвонити дружині
+wish бо хочу послухати музику
+wish бо їдемо додому
+wish бо їду на роботу
+wish бо сильно дме
+route бо їдемо додому
+route бо їду на роботу

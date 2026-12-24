@@ -1,0 +1,342 @@
+# What the assistant says about each command (Polish); read by voice/speech/SpeechTable.kt.
+# command <TAB> question (infinitive, no "?") <TAB> what it is doing (present tense) <TAB> button label
+#   A command is a dispatch string or a result key (see ResultKeys.kt). "a + b" is a set of commands said as one thing.
+#   {16..33} in a command is one row for every number of the range; in the texts {n} is the number, {deg} the
+#   degrees, {pct} the percent and {lvl} the levels in the right form. {name} is what the driver named.
+#   |object| may share its verb with the next command when the words around it are equal: "Zamykam |okna|" and
+#   "Zamykam |szyberdach|" are said as one sentence. Text without bars always stays a sentence of its own.
+# ---- Windows
+主驾打开100	Otworzyć |okno kierowcy|	Otwieram |okno kierowcy|	okno kierowcy
+主驾打开0	Zamknąć |okno kierowcy|	Zamykam |okno kierowcy|	okno kierowcy
+主驾通风	Uchylić |okno kierowcy|	Uchylam |okno kierowcy|	okno kierowcy
+主驾半开	Otworzyć |okno kierowcy| do połowy	Otwieram |okno kierowcy| do połowy	okno kierowcy
+主驾打开{1..99}	Ustawić |okno kierowcy| na {n} procent	Ustawiam |okno kierowcy| na {n} procent	okno kierowcy
+副驾打开100	Otworzyć |okno pasażera|	Otwieram |okno pasażera|	okno pasażera
+副驾打开0	Zamknąć |okno pasażera|	Zamykam |okno pasażera|	okno pasażera
+副驾通风	Uchylić |okno pasażera|	Uchylam |okno pasażera|	okno pasażera
+副驾半开	Otworzyć |okno pasażera| do połowy	Otwieram |okno pasażera| do połowy	okno pasażera
+副驾打开{1..99}	Ustawić |okno pasażera| na {n} procent	Ustawiam |okno pasażera| na {n} procent	okno pasażera
+后左打开100	Otworzyć |lewe tylne okno|	Otwieram |lewe tylne okno|	lewe tylne okno
+后左打开0	Zamknąć |lewe tylne okno|	Zamykam |lewe tylne okno|	lewe tylne okno
+后左通风	Uchylić |lewe tylne okno|	Uchylam |lewe tylne okno|	lewe tylne okno
+后左半开	Otworzyć |lewe tylne okno| do połowy	Otwieram |lewe tylne okno| do połowy	lewe tylne okno
+后左打开{1..99}	Ustawić |lewe tylne okno| na {n} procent	Ustawiam |lewe tylne okno| na {n} procent	lewe tylne okno
+后右打开100	Otworzyć |prawe tylne okno|	Otwieram |prawe tylne okno|	prawe tylne okno
+后右打开0	Zamknąć |prawe tylne okno|	Zamykam |prawe tylne okno|	prawe tylne okno
+后右通风	Uchylić |prawe tylne okno|	Uchylam |prawe tylne okno|	prawe tylne okno
+后右半开	Otworzyć |prawe tylne okno| do połowy	Otwieram |prawe tylne okno| do połowy	prawe tylne okno
+后右打开{1..99}	Ustawić |prawe tylne okno| na {n} procent	Ustawiam |prawe tylne okno| na {n} procent	prawe tylne okno
+主驾打开100 + 副驾打开100	Otworzyć |przednie okna|	Otwieram |przednie okna|	przednie okna
+主驾打开0 + 副驾打开0	Zamknąć |przednie okna|	Zamykam |przednie okna|	przednie okna
+主驾通风 + 副驾通风	Uchylić |przednie okna|	Uchylam |przednie okna|	przednie okna
+主驾半开 + 副驾半开	Otworzyć |przednie okna| do połowy	Otwieram |przednie okna| do połowy	przednie okna
+主驾打开{1..99} + 副驾打开{1..99}	Ustawić |przednie okna| na {n} procent	Ustawiam |przednie okna| na {n} procent	przednie okna
+后左打开100 + 后右打开100	Otworzyć |tylne okna|	Otwieram |tylne okna|	tylne okna
+后左打开0 + 后右打开0	Zamknąć |tylne okna|	Zamykam |tylne okna|	tylne okna
+后左通风 + 后右通风	Uchylić |tylne okna|	Uchylam |tylne okna|	tylne okna
+后左半开 + 后右半开	Otworzyć |tylne okna| do połowy	Otwieram |tylne okna| do połowy	tylne okna
+后左打开{1..99} + 后右打开{1..99}	Ustawić |tylne okna| na {n} procent	Ustawiam |tylne okna| na {n} procent	tylne okna
+主驾打开100 + 后左打开100	Otworzyć |okna po lewej stronie|	Otwieram |okna po lewej stronie|	okna po lewej stronie
+主驾打开0 + 后左打开0	Zamknąć |okna po lewej stronie|	Zamykam |okna po lewej stronie|	okna po lewej stronie
+主驾通风 + 后左通风	Uchylić |okna po lewej stronie|	Uchylam |okna po lewej stronie|	okna po lewej stronie
+主驾半开 + 后左半开	Otworzyć |okna po lewej stronie| do połowy	Otwieram |okna po lewej stronie| do połowy	okna po lewej stronie
+主驾打开{1..99} + 后左打开{1..99}	Ustawić |okna po lewej stronie| na {n} procent	Ustawiam |okna po lewej stronie| na {n} procent	okna po lewej stronie
+副驾打开100 + 后右打开100	Otworzyć |okna po prawej stronie|	Otwieram |okna po prawej stronie|	okna po prawej stronie
+副驾打开0 + 后右打开0	Zamknąć |okna po prawej stronie|	Zamykam |okna po prawej stronie|	okna po prawej stronie
+副驾通风 + 后右通风	Uchylić |okna po prawej stronie|	Uchylam |okna po prawej stronie|	okna po prawej stronie
+副驾半开 + 后右半开	Otworzyć |okna po prawej stronie| do połowy	Otwieram |okna po prawej stronie| do połowy	okna po prawej stronie
+副驾打开{1..99} + 后右打开{1..99}	Ustawić |okna po prawej stronie| na {n} procent	Ustawiam |okna po prawej stronie| na {n} procent	okna po prawej stronie
+副驾打开100 + 后左打开100 + 后右打开100	Otworzyć okna oprócz okna kierowcy	Otwieram okna oprócz okna kierowcy	okna oprócz okna kierowcy
+副驾打开0 + 后左打开0 + 后右打开0	Zamknąć okna oprócz okna kierowcy	Zamykam okna oprócz okna kierowcy	okna oprócz okna kierowcy
+副驾通风 + 后左通风 + 后右通风	Uchylić okna oprócz okna kierowcy	Uchylam okna oprócz okna kierowcy	okna oprócz okna kierowcy
+副驾半开 + 后左半开 + 后右半开	Otworzyć okna oprócz okna kierowcy do połowy	Otwieram okna oprócz okna kierowcy do połowy	okna oprócz okna kierowcy
+副驾打开{1..99} + 后左打开{1..99} + 后右打开{1..99}	Ustawić okna oprócz okna kierowcy na {n} procent	Ustawiam okna oprócz okna kierowcy na {n} procent	okna oprócz okna kierowcy
+主驾打开100 + 后左打开100 + 后右打开100	Otworzyć okna oprócz okna pasażera	Otwieram okna oprócz okna pasażera	okna oprócz okna pasażera
+主驾打开0 + 后左打开0 + 后右打开0	Zamknąć okna oprócz okna pasażera	Zamykam okna oprócz okna pasażera	okna oprócz okna pasażera
+主驾通风 + 后左通风 + 后右通风	Uchylić okna oprócz okna pasażera	Uchylam okna oprócz okna pasażera	okna oprócz okna pasażera
+主驾半开 + 后左半开 + 后右半开	Otworzyć okna oprócz okna pasażera do połowy	Otwieram okna oprócz okna pasażera do połowy	okna oprócz okna pasażera
+主驾打开{1..99} + 后左打开{1..99} + 后右打开{1..99}	Ustawić okna oprócz okna pasażera na {n} procent	Ustawiam okna oprócz okna pasażera na {n} procent	okna oprócz okna pasażera
+主驾打开100 + 副驾打开100 + 后右打开100	Otworzyć okna oprócz lewego tylnego	Otwieram okna oprócz lewego tylnego	okna oprócz lewego tylnego
+主驾打开0 + 副驾打开0 + 后右打开0	Zamknąć okna oprócz lewego tylnego	Zamykam okna oprócz lewego tylnego	okna oprócz lewego tylnego
+主驾通风 + 副驾通风 + 后右通风	Uchylić okna oprócz lewego tylnego	Uchylam okna oprócz lewego tylnego	okna oprócz lewego tylnego
+主驾半开 + 副驾半开 + 后右半开	Otworzyć okna oprócz lewego tylnego do połowy	Otwieram okna oprócz lewego tylnego do połowy	okna oprócz lewego tylnego
+主驾打开{1..99} + 副驾打开{1..99} + 后右打开{1..99}	Ustawić okna oprócz lewego tylnego na {n} procent	Ustawiam okna oprócz lewego tylnego na {n} procent	okna oprócz lewego tylnego
+主驾打开100 + 副驾打开100 + 后左打开100	Otworzyć okna oprócz prawego tylnego	Otwieram okna oprócz prawego tylnego	okna oprócz prawego tylnego
+主驾打开0 + 副驾打开0 + 后左打开0	Zamknąć okna oprócz prawego tylnego	Zamykam okna oprócz prawego tylnego	okna oprócz prawego tylnego
+主驾通风 + 副驾通风 + 后左通风	Uchylić okna oprócz prawego tylnego	Uchylam okna oprócz prawego tylnego	okna oprócz prawego tylnego
+主驾半开 + 副驾半开 + 后左半开	Otworzyć okna oprócz prawego tylnego do połowy	Otwieram okna oprócz prawego tylnego do połowy	okna oprócz prawego tylnego
+主驾打开{1..99} + 副驾打开{1..99} + 后左打开{1..99}	Ustawić okna oprócz prawego tylnego na {n} procent	Ustawiam okna oprócz prawego tylnego na {n} procent	okna oprócz prawego tylnego
+主驾打开100 + 副驾打开100 + 后左打开100 + 后右打开100	Otworzyć |wszystkie okna|	Otwieram |wszystkie okna|	wszystkie okna
+主驾打开0 + 副驾打开0 + 后左打开0 + 后右打开0	Zamknąć |wszystkie okna|	Zamykam |wszystkie okna|	wszystkie okna
+主驾通风 + 副驾通风 + 后左通风 + 后右通风	Uchylić |wszystkie okna|	Uchylam |wszystkie okna|	wszystkie okna
+主驾半开 + 副驾半开 + 后左半开 + 后右半开	Otworzyć |wszystkie okna| do połowy	Otwieram |wszystkie okna| do połowy	wszystkie okna
+主驾打开{1..99} + 副驾打开{1..99} + 后左打开{1..99} + 后右打开{1..99}	Ustawić |wszystkie okna| na {n} procent	Ustawiam |wszystkie okna| na {n} procent	wszystkie okna
+车窗全开	Otworzyć |wszystkie okna|	Otwieram |wszystkie okna|	wszystkie okna
+车窗关闭	Zamknąć |wszystkie okna|	Zamykam |wszystkie okna|	wszystkie okna
+车窗通风	Uchylić |wszystkie okna|	Uchylam |wszystkie okna|	wszystkie okna
+车窗半开	Otworzyć |wszystkie okna| do połowy	Otwieram |wszystkie okna| do połowy	wszystkie okna
+前排车窗全开	Otworzyć |przednie okna|	Otwieram |przednie okna|	przednie okna
+前排车窗关闭	Zamknąć |przednie okna|	Zamykam |przednie okna|	przednie okna
+前排车窗通风	Uchylić |przednie okna|	Uchylam |przednie okna|	przednie okna
+前排车窗半开	Otworzyć |przednie okna| do połowy	Otwieram |przednie okna| do połowy	przednie okna
+后排车窗全开	Otworzyć |tylne okna|	Otwieram |tylne okna|	tylne okna
+后排车窗关闭	Zamknąć |tylne okna|	Zamykam |tylne okna|	tylne okna
+后排车窗通风	Uchylić |tylne okna|	Uchylam |tylne okna|	tylne okna
+后排车窗半开	Otworzyć |tylne okna| do połowy	Otwieram |tylne okna| do połowy	tylne okna
+# ---- Seats
+主驾座椅加热{1..5}档	Podgrzać |fotel kierowcy|, poziom {n}	Grzeję |fotel kierowcy|, poziom {n}	grzanie fotela kierowcy
+主驾座椅加热关闭	Wyłączyć |grzanie fotela kierowcy|	Wyłączam |grzanie fotela kierowcy|	grzanie fotela kierowcy
+主驾座椅通风{1..5}档	Włączyć |wentylację fotela kierowcy|, poziom {n}	Włączam |wentylację fotela kierowcy|, poziom {n}	wentylacja fotela kierowcy
+主驾座椅通风关闭	Wyłączyć |wentylację fotela kierowcy|	Wyłączam |wentylację fotela kierowcy|	wentylacja fotela kierowcy
+副驾座椅加热{1..5}档	Podgrzać |fotel pasażera|, poziom {n}	Grzeję |fotel pasażera|, poziom {n}	grzanie fotela pasażera
+副驾座椅加热关闭	Wyłączyć |grzanie fotela pasażera|	Wyłączam |grzanie fotela pasażera|	grzanie fotela pasażera
+副驾座椅通风{1..5}档	Włączyć |wentylację fotela pasażera|, poziom {n}	Włączam |wentylację fotela pasażera|, poziom {n}	wentylacja fotela pasażera
+副驾座椅通风关闭	Wyłączyć |wentylację fotela pasażera|	Wyłączam |wentylację fotela pasażera|	wentylacja fotela pasażera
+主驾座椅加热{1..5}档 + 副驾座椅加热{1..5}档	Podgrzać |oba fotele|, poziom {n}	Grzeję |oba fotele|, poziom {n}	grzanie obu foteli
+主驾座椅加热关闭 + 副驾座椅加热关闭	Wyłączyć |grzanie obu foteli|	Wyłączam |grzanie obu foteli|	grzanie obu foteli
+主驾座椅通风{1..5}档 + 副驾座椅通风{1..5}档	Włączyć |wentylację obu foteli|, poziom {n}	Włączam |wentylację obu foteli|, poziom {n}	wentylacja obu foteli
+主驾座椅通风关闭 + 副驾座椅通风关闭	Wyłączyć |wentylację obu foteli|	Wyłączam |wentylację obu foteli|	wentylacja obu foteli
+后左座椅加热{1..2}档	Podgrzać |lewy tylny fotel|, poziom {n}	Grzeję |lewy tylny fotel|, poziom {n}	grzanie lewego tylnego fotela
+后左座椅加热关闭	Wyłączyć |grzanie lewego tylnego fotela|	Wyłączam |grzanie lewego tylnego fotela|	grzanie lewego tylnego fotela
+后右座椅加热{1..2}档	Podgrzać |prawy tylny fotel|, poziom {n}	Grzeję |prawy tylny fotel|, poziom {n}	grzanie prawego tylnego fotela
+后右座椅加热关闭	Wyłączyć |grzanie prawego tylnego fotela|	Wyłączam |grzanie prawego tylnego fotela|	grzanie prawego tylnego fotela
+后左座椅加热{1..2}档 + 后右座椅加热{1..2}档	Podgrzać |tylne fotele|, poziom {n}	Grzeję |tylne fotele|, poziom {n}	grzanie tylnych foteli
+后左座椅加热关闭 + 后右座椅加热关闭	Wyłączyć |grzanie tylnych foteli|	Wyłączam |grzanie tylnych foteli|	grzanie tylnych foteli
+主驾按摩{1..3}档	Włączyć |masaż kierowcy|, poziom {n}	Włączam |masaż kierowcy|, poziom {n}	masaż kierowcy
+主驾按摩关闭	Wyłączyć |masaż kierowcy|	Wyłączam |masaż kierowcy|	masaż kierowcy
+主驾按摩脉冲	Włączyć |masaż kierowcy|, tryb pulsacja	Włączam |masaż kierowcy|, tryb pulsacja	tryb pulsacja
+主驾按摩肩部	Włączyć |masaż kierowcy|, tryb barki	Włączam |masaż kierowcy|, tryb barki	tryb barki
+主驾按摩拉伸	Włączyć |masaż kierowcy|, tryb rozciąganie	Włączam |masaż kierowcy|, tryb rozciąganie	tryb rozciąganie
+主驾按摩腰部	Włączyć |masaż kierowcy|, tryb talia	Włączam |masaż kierowcy|, tryb talia	tryb talia
+主驾按摩波浪	Włączyć |masaż kierowcy|, tryb fala	Włączam |masaż kierowcy|, tryb fala	tryb fala
+副驾按摩{1..3}档	Włączyć |masaż pasażera|, poziom {n}	Włączam |masaż pasażera|, poziom {n}	masaż pasażera
+副驾按摩关闭	Wyłączyć |masaż pasażera|	Wyłączam |masaż pasażera|	masaż pasażera
+副驾按摩脉冲	Włączyć |masaż pasażera|, tryb pulsacja	Włączam |masaż pasażera|, tryb pulsacja	tryb pulsacja
+副驾按摩肩部	Włączyć |masaż pasażera|, tryb barki	Włączam |masaż pasażera|, tryb barki	tryb barki
+副驾按摩拉伸	Włączyć |masaż pasażera|, tryb rozciąganie	Włączam |masaż pasażera|, tryb rozciąganie	tryb rozciąganie
+副驾按摩腰部	Włączyć |masaż pasażera|, tryb talia	Włączam |masaż pasażera|, tryb talia	tryb talia
+副驾按摩波浪	Włączyć |masaż pasażera|, tryb fala	Włączam |masaż pasażera|, tryb fala	tryb fala
+# ---- Sunroof and its shade
+天窗打开100	Otworzyć |szyberdach|	Otwieram |szyberdach|	szyberdach
+天窗打开50	Otworzyć |szyberdach| do połowy	Otwieram |szyberdach| do połowy	szyberdach
+天窗打开0	Zamknąć |szyberdach|	Zamykam |szyberdach|	szyberdach
+天窗通风	Uchylić |szyberdach|	Uchylam |szyberdach|	szyberdach
+天窗舒适打开	Otworzyć |szyberdach| do pozycji komfortowej	Otwieram |szyberdach| do pozycji komfortowej	szyberdach
+天窗停止	Zatrzymać |szyberdach|	Zatrzymuję |szyberdach|	szyberdach
+遮阳帘打开	Otworzyć |roletę dachu|	Otwieram |roletę dachu|	roleta dachu
+遮阳帘打开50	Otworzyć |roletę dachu| do połowy	Otwieram |roletę dachu| do połowy	roleta dachu
+遮阳帘关闭	Zamknąć |roletę dachu|	Zamykam |roletę dachu|	roleta dachu
+遮阳帘停止	Zatrzymać |roletę dachu|	Zatrzymuję |roletę dachu|	roleta dachu
+车窗全开 + 天窗打开100	Otworzyć |okna i szyberdach|	Otwieram |okna i szyberdach|	okna i szyberdach
+车窗关闭 + 天窗打开0	Zamknąć |okna i szyberdach|	Zamykam |okna i szyberdach|	okna i szyberdach
+车窗通风 + 天窗通风	Uchylić |okna i szyberdach|	Uchylam |okna i szyberdach|	okna i szyberdach
+# ---- Steering wheel and mirrors
+方向盘加热	Podgrzać |kierownicę|	Grzeję |kierownicę|	grzanie kierownicy
+方向盘加热{1..5}档	Podgrzać |kierownicę|, poziom {n}	Grzeję |kierownicę|, poziom {n}	grzanie kierownicy
+关闭方向盘加热	Wyłączyć |grzanie kierownicy|	Wyłączam |grzanie kierownicy|	grzanie kierownicy
+方向盘加热 + 主驾座椅加热{1..5}档 + 副驾座椅加热{1..5}档	Podgrzać kierownicę i oba fotele, poziom {n}	Grzeję kierownicę i oba fotele, poziom {n}	kierownica i oba fotele
+后视镜加热	Włączyć |ogrzewanie lusterek i tylnej szyby|	Włączam |ogrzewanie lusterek i tylnej szyby|	ogrzewanie lusterek
+关闭后视镜加热	Wyłączyć |ogrzewanie lusterek i tylnej szyby|	Wyłączam |ogrzewanie lusterek i tylnej szyby|	ogrzewanie lusterek
+# ---- Climate
+自动空调	Włączyć |klimatyzację|	Włączam |klimatyzację|	klimatyzacja
+关闭空调	Wyłączyć |klimatyzację|	Wyłączam |klimatyzację|	klimatyzacja
+空调自动	Włączyć |automatyczny tryb klimatyzacji|	Włączam |automatyczny tryb klimatyzacji|	tryb automatyczny
+空调手动	Włączyć |ręczny tryb klimatyzacji|	Włączam |ręczny tryb klimatyzacji|	tryb ręczny
+自动空调 + 空调自动	Włączyć |klimatyzację w trybie automatycznym|	Włączam |klimatyzację w trybie automatycznym|	klimatyzacja w trybie automatycznym
+自动空调 + 设置温度{16..33}	Włączyć |klimatyzację na {deg}|	Włączam |klimatyzację na {deg}|	klimatyzacja na {deg}
+打开空调通风	Włączyć |nawiew bez chłodzenia|	Włączam |nawiew bez chłodzenia|	nawiew
+设置温度{16..33}	Ustawić |{deg}|	Ustawiam |{deg}|	{deg}
+设置副驾温度{16..33}	Ustawić |{deg} dla pasażera|	Ustawiam |{deg} dla pasażera|	{deg} dla pasażera
+风量{1..7}	Ustawić |nawiew na {n}|	Ustawiam |nawiew na {n}|	nawiew na {n}
+内循环	Włączyć |obieg wewnętrzny|	Włączam |obieg wewnętrzny|	obieg wewnętrzny
+外循环	Włączyć |dopływ świeżego powietrza|	Włączam |dopływ świeżego powietrza|	świeże powietrze
+吹前挡	Włączyć |odmrażanie przedniej szyby|	Włączam |odmrażanie przedniej szyby|	odmrażanie szyby
+关闭吹前挡	Wyłączyć |odmrażanie przedniej szyby|	Wyłączam |odmrażanie przedniej szyby|	odmrażanie szyby
+吹面	Skierować nawiew na twarz	Kieruję nawiew na twarz	na twarz
+吹面吹脚	Skierować nawiew na twarz i nogi	Kieruję nawiew na twarz i nogi	na twarz i nogi
+吹脚	Skierować nawiew na nogi	Kieruję nawiew na nogi	na nogi
+吹脚除霜	Skierować nawiew na nogi i szybę	Kieruję nawiew na nogi i szybę	na nogi i szybę
+除霜	Skierować nawiew na szybę	Kieruję nawiew na szybę	na szybę
+# ---- Locks and trunks
+车门上锁	Zablokować |drzwi|	Blokuję |drzwi|	zablokowanie drzwi
+车门解锁	Odblokować |drzwi|	Odblokowuję |drzwi|	odblokowanie drzwi
+开后备箱	Otworzyć |bagażnik|	Otwieram |bagażnik|	bagażnik
+关后备箱	Zamknąć |bagażnik|	Zamykam |bagażnik|	bagażnik
+前备箱打开	Otworzyć |przedni bagażnik|	Otwieram |przedni bagażnik|	przedni bagażnik
+前备箱关闭	Zamknąć |przedni bagażnik|	Zamykam |przedni bagażnik|	przedni bagażnik
+# ---- Spoiler and wipers
+打开尾翼	Podnieść |spoiler|	Podnoszę |spoiler|	spoiler
+关闭尾翼	Opuścić |spoiler|	Opuszczam |spoiler|	spoiler
+尾翼自动模式	Włączyć |automatyczny tryb spoilera|	Włączam |automatyczny tryb spoilera|	tryb automatyczny spoilera
+雨刮维修模式	Podnieść |wycieraczki| do wymiany piór	Podnoszę |wycieraczki| do wymiany piór	wycieraczki
+退出雨刮维修模式	Odłożyć |wycieraczki| na miejsce	Odkładam |wycieraczki| na miejsce	wycieraczki
+# ---- Lights and HUD
+打开车内灯	Włączyć |światło w kabinie|	Włączam |światło w kabinie|	światło w kabinie
+关闭车内灯	Wyłączyć |światło w kabinie|	Wyłączam |światło w kabinie|	światło w kabinie
+氛围灯打开	Włączyć |oświetlenie nastrojowe|	Włączam |oświetlenie nastrojowe|	oświetlenie nastrojowe
+氛围灯关闭	Wyłączyć |oświetlenie nastrojowe|	Wyłączam |oświetlenie nastrojowe|	oświetlenie nastrojowe
+氛围灯亮度{1..3}档	Ustawić |jasność oświetlenia nastrojowego na {n}|	Ustawiam |jasność oświetlenia nastrojowego na {n}|	jasność {n}
+打开日行灯	Włączyć |światła dzienne|	Włączam |światła dzienne|	światła dzienne
+关闭日行灯	Wyłączyć |światła dzienne|	Wyłączam |światła dzienne|	światła dzienne
+双闪打开	Włączyć |światła awaryjne|	Włączam |światła awaryjne|	światła awaryjne
+双闪关闭	Wyłączyć |światła awaryjne|	Wyłączam |światła awaryjne|	światła awaryjne
+后车标灯打开	Włączyć |podświetlenie tylnego logo|	Włączam |podświetlenie tylnego logo|	tylne logo
+后车标灯关闭	Wyłączyć |podświetlenie tylnego logo|	Wyłączam |podświetlenie tylnego logo|	tylne logo
+打开抬头显示	Włączyć |wyświetlacz na szybie|	Włączam |wyświetlacz na szybie|	wyświetlacz na szybie
+关闭抬头显示	Wyłączyć |wyświetlacz na szybie|	Wyłączam |wyświetlacz na szybie|	wyświetlacz na szybie
+# ---- Fridge and battery warm-up
+冰箱制冷	Włączyć |chłodzenie w lodówce|	Włączam |chłodzenie w lodówce|	chłodzenie w lodówce
+冰箱制热	Włączyć |podgrzewanie w lodówce|	Włączam |podgrzewanie w lodówce|	podgrzewanie w lodówce
+冰箱制冷{-6..6}度	Ustawić w lodówce {deg}	Ustawiam w lodówce {deg}	{deg} w lodówce
+冰箱制热{35..50}度	Ustawić w lodówce {deg}	Ustawiam w lodówce {deg}	{deg} w lodówce
+冰箱关闭	Wyłączyć |lodówkę|	Wyłączam |lodówkę|	lodówka
+打开电池预热	Włączyć |podgrzewanie baterii|	Włączam |podgrzewanie baterii|	podgrzewanie baterii
+关闭电池预热	Wyłączyć |podgrzewanie baterii|	Wyłączam |podgrzewanie baterii|	podgrzewanie baterii
+# ---- Drive mode
+ECO模式	Włączyć |tryb ekonomiczny|	Włączam |tryb ekonomiczny|	tryb ekonomiczny
+普通模式	Włączyć |tryb normalny|	Włączam |tryb normalny|	tryb normalny
+运动模式	Włączyć |tryb sportowy|	Włączam |tryb sportowy|	tryb sportowy
+雪地模式	Włączyć |tryb na śnieg|	Włączam |tryb na śnieg|	tryb na śnieg
+沙地模式	Włączyć |tryb na piasek|	Włączam |tryb na piasek|	tryb na piasek
+泥地模式	Włączyć |tryb na błoto|	Włączam |tryb na błoto|	tryb na błoto
+山地模式	Włączyć |tryb górski|	Włączam |tryb górski|	tryb górski
+岩石模式	Włączyć |tryb na skały|	Włączam |tryb na skały|	tryb na skały
+智能模式	Włączyć |tryb inteligentny|	Włączam |tryb inteligentny|	tryb inteligentny
+# ---- Temperature and volume
+TEMP:+{1..17}	Podnieść temperaturę o {deg}	Cieplej o {deg}	cieplej
+TEMP:-{1..17}	Obniżyć temperaturę o {deg}	Chłodniej o {deg}	chłodniej
+VOL:+1	Zrobić głośniej	Głośniej	głośniej
+VOL:-1	Zrobić ciszej	Ciszej	ciszej
+VOL:+{2..100}	Zrobić głośniej o {n}	Głośniej o {n}	głośniej
+VOL:-{2..100}	Zrobić ciszej o {n}	Ciszej o {n}	ciszej
+VOL:{0..100}	Ustawić |głośność na {n}|	Ustawiam |głośność na {n}|	głośność {n}
+VOL:{0..100}%	Ustawić |głośność na {n} procent|	Ustawiam |głośność na {n} procent|	głośność {n} procent
+VOL:mute	Wyciszyć |dźwięk|	Wyciszam |dźwięk|	wyciszenie
+VOL:unmute	Przywrócić |dźwięk|	Przywracam |dźwięk|	dźwięk
+# ---- Player
+MUSIC	Włączyć |muzykę|	Włączam |muzykę|	muzyka
+MEDIA:next	Włączyć |następny utwór|	Następny utwór	następny utwór
+MEDIA:prev	Włączyć |poprzedni utwór|	Poprzedni utwór	poprzedni utwór
+MEDIA:pause	Zatrzymać |odtwarzanie|	Zatrzymuję |odtwarzanie|	pauza
+MEDIA:play	Wznowić |odtwarzanie|	Wznawiam |odtwarzanie|	odtwarzanie
+MEDIA:toggle	Przełączyć |odtwarzanie|	Przełączam |odtwarzanie|	odtwarzanie
+PLAY	Włączyć muzykę: {name}	Włączam muzykę: {name}	{name}
+YOUTUBE	Poszukać na YouTube: {name}	Szukam na YouTube: {name}	{name}
+# ---- Navigation and places
+NAVIGATE:home	Poprowadzić do domu	Prowadzę do domu	do domu
+NAVIGATE:work	Poprowadzić do pracy	Prowadzę do pracy	do pracy
+ROUTE:home	Pokazać trasę do domu	Pokazuję trasę do domu	do domu
+ROUTE:work	Pokazać trasę do pracy	Pokazuję trasę do pracy	do pracy
+OPEN_NAVIGATOR	Otworzyć |nawigację|	Otwieram |nawigację|	nawigacja
+CLOSE_NAVIGATOR	Zamknąć |nawigację|	Zamykam |nawigację|	nawigacja
+SEARCH_GO	Poprowadzić do: {name}	Prowadzę do: {name}	{name}
+SEARCH	Poszukać na mapie: {name}	Szukam na mapie: {name}	{name}
+PLACE_GO	Poprowadzić do miejsca {name}	Prowadzę do miejsca {name}	{name}
+PLACE	Pokazać trasę do miejsca {name}	Pokazuję trasę do miejsca {name}	{name}
+SAVE_PLACE	Zapisać miejsce {name}	Zapisuję miejsce {name}	{name}
+# ---- Apps, automations and the assistant itself
+APP_LAUNCH	Otworzyć aplikację {name}	Otwieram aplikację {name}	{name}
+APP_CLOSE	Zamknąć aplikację {name}	Zamykam aplikację {name}	{name}
+APP_INSTALL	Poszukać w sklepie: {name}	Szukam w sklepie: {name}	{name}
+RULE	Uruchomić automatyzację {name}	Uruchamiam automatyzację {name}	{name}
+UNDO	Cofnąć ostatnią zmianę	Cofam ostatnią zmianę	cofnięcie
+HELP	Pokazać, co możesz powiedzieć	Pokazuję, co możesz powiedzieć	podpowiedzi
+ACTION:sentry:1	Włączyć |tryb wartownika|	Włączam |tryb wartownika|	tryb wartownika
+ACTION:sentry:0	Wyłączyć |tryb wartownika|	Wyłączam |tryb wartownika|	tryb wartownika
+ACTION:hotspot:1	Włączyć |hotspot|	Włączam |hotspot|	hotspot
+ACTION:hotspot:0	Wyłączyć |hotspot|	Wyłączam |hotspot|	hotspot
+ACTION:screen:1	Włączyć |ekran|	Włączam |ekran|	ekran
+ACTION:screen:0	Wyłączyć |ekran|	Wyłączam |ekran|	ekran
+ACTION:cluster_projection:1	Pokazać mapę na zegarach	Pokazuję mapę na zegarach	mapa na zegarach
+ACTION:cluster_projection:0	Usunąć mapę z zegarów	Usuwam mapę z zegarów	mapa na zegarach
+ACTION:split_screen_close	Zamknąć |podzielony ekran|	Zamykam |podzielony ekran|	podzielony ekran
+ACTION:split_screen_toggle	Przełączyć |podział ekranu|	Przełączam |podział ekranu|	podział ekranu
+ACTION:go_home	Przejść do pulpitu	Przechodzę do pulpitu	pulpit
+ACTION:go_back	Wrócić do poprzedniego ekranu	Wracam do poprzedniego ekranu	wstecz
+# ---- A step stronger or weaker
+STEP:fan:+1	Ustawić nawiew mocniej	Nawiew mocniej	mocniej
+STEP:fan:+{2..7}	Ustawić nawiew mocniej o {lvl}	Nawiew mocniej o {lvl}	mocniej
+STEP:fan:-1	Ustawić nawiew słabiej	Nawiew słabiej	słabiej
+STEP:fan:-{2..7}	Ustawić nawiew słabiej o {lvl}	Nawiew słabiej o {lvl}	słabiej
+STEP:seat_heat:主驾:+1	Grzać mocniej fotel kierowcy	Grzeję mocniej fotel kierowcy	mocniej
+STEP:seat_heat:主驾:+{2..7}	Grzać mocniej fotel kierowcy o {lvl}	Grzeję mocniej fotel kierowcy o {lvl}	mocniej
+STEP:seat_heat:主驾:-1	Grzać słabiej fotel kierowcy	Grzeję słabiej fotel kierowcy	słabiej
+STEP:seat_heat:主驾:-{2..7}	Grzać słabiej fotel kierowcy o {lvl}	Grzeję słabiej fotel kierowcy o {lvl}	słabiej
+STEP:seat_heat:副驾:+1	Grzać mocniej fotel pasażera	Grzeję mocniej fotel pasażera	mocniej
+STEP:seat_heat:副驾:+{2..7}	Grzać mocniej fotel pasażera o {lvl}	Grzeję mocniej fotel pasażera o {lvl}	mocniej
+STEP:seat_heat:副驾:-1	Grzać słabiej fotel pasażera	Grzeję słabiej fotel pasażera	słabiej
+STEP:seat_heat:副驾:-{2..7}	Grzać słabiej fotel pasażera o {lvl}	Grzeję słabiej fotel pasażera o {lvl}	słabiej
+STEP:seat_vent:主驾:+1	Wentylować mocniej fotel kierowcy	Wentyluję mocniej fotel kierowcy	mocniej
+STEP:seat_vent:主驾:+{2..7}	Wentylować mocniej fotel kierowcy o {lvl}	Wentyluję mocniej fotel kierowcy o {lvl}	mocniej
+STEP:seat_vent:主驾:-1	Wentylować słabiej fotel kierowcy	Wentyluję słabiej fotel kierowcy	słabiej
+STEP:seat_vent:主驾:-{2..7}	Wentylować słabiej fotel kierowcy o {lvl}	Wentyluję słabiej fotel kierowcy o {lvl}	słabiej
+STEP:seat_vent:副驾:+1	Wentylować mocniej fotel pasażera	Wentyluję mocniej fotel pasażera	mocniej
+STEP:seat_vent:副驾:+{2..7}	Wentylować mocniej fotel pasażera o {lvl}	Wentyluję mocniej fotel pasażera o {lvl}	mocniej
+STEP:seat_vent:副驾:-1	Wentylować słabiej fotel pasażera	Wentyluję słabiej fotel pasażera	słabiej
+STEP:seat_vent:副驾:-{2..7}	Wentylować słabiej fotel pasażera o {lvl}	Wentyluję słabiej fotel pasażera o {lvl}	słabiej
+STEP:wheel_heat:+1	Grzać mocniej kierownicę	Grzeję mocniej kierownicę	mocniej
+STEP:wheel_heat:+{2..7}	Grzać mocniej kierownicę o {lvl}	Grzeję mocniej kierownicę o {lvl}	mocniej
+STEP:wheel_heat:-1	Grzać słabiej kierownicę	Grzeję słabiej kierownicę	słabiej
+STEP:wheel_heat:-{2..7}	Grzać słabiej kierownicę o {lvl}	Grzeję słabiej kierownicę o {lvl}	słabiej
+# ---- A question about the car offered as something to do; one without a row (faults) is never offered
+ASK:outside_temp	Podać temperaturę na zewnątrz	Podaję temperaturę na zewnątrz	temperaturę na zewnątrz
+ASK:cabin_temp	Podać temperaturę w aucie	Podaję temperaturę w aucie	temperaturę w aucie
+ASK:soc	Podać poziom baterii	Podaję poziom baterii	poziom baterii
+ASK:range	Podać zasięg	Podaję zasięg	zasięg
+ASK:ac_temp	Podać ustawioną temperaturę	Podaję ustawioną temperaturę	ustawioną temperaturę
+ASK:fuel_percent	Podać poziom paliwa	Podaję poziom paliwa	poziom paliwa
+ASK:fuel_range	Podać zasięg na paliwie	Podaję zasięg na paliwie	zasięg na paliwie
+ASK:ev_range	Podać zasięg na prądzie	Podaję zasięg na prądzie	zasięg na prądzie
+ASK:tire_pressure	Podać ciśnienie w oponach	Podaję ciśnienie w oponach	ciśnienie w oponach
+ASK:mileage	Podać przebieg	Podaję przebieg	przebieg
+ASK:battery_temp	Podać temperaturę baterii	Podaję temperaturę baterii	temperaturę baterii
+ASK:charging	Podać stan ładowania	Podaję stan ładowania	stan ładowania
+ASK:energy_kwh	Podać ilość energii w baterii	Podaję ilość energii w baterii	ilość energii w baterii
+ASK:all_closed	Sprawdzić, czy wszystko jest zamknięte	Sprawdzam, czy wszystko jest zamknięte	czy wszystko jest zamknięte
+ASK:work_mode	Podać tryb napędu	Podaję tryb napędu	tryb napędu
+ASK:last_trip_distance	Podać długość ostatniej trasy	Podaję długość ostatniej trasy	długość ostatniej trasy
+ASK:last_trip_consumption	Podać zużycie na ostatniej trasie	Podaję zużycie na ostatniej trasie	zużycie na ostatniej trasie
+ASK:last_trip_summary	Podsumować ostatnią trasę	Podsumowuję ostatnią trasę	ostatnią trasę
+ASK:distance_today	Podać dzisiejszy dystans	Podaję dzisiejszy dystans	dzisiejszy dystans
+ASK:distance_week	Podać dystans w tym tygodniu	Podaję dystans w tym tygodniu	dystans w tym tygodniu
+ASK:distance_month	Podać dystans w tym miesiącu	Podaję dystans w tym miesiącu	dystans w tym miesiącu
+ASK:trip_cost_month	Podać koszt jazdy w tym miesiącu	Podaję koszt jazdy w tym miesiącu	koszt jazdy w tym miesiącu
+ASK:last_charge_cost	Podać koszt ostatniego ładowania	Podaję koszt ostatniego ładowania	koszt ostatniego ładowania
+ASK:last_charge_kwh	Podać ilość energii z ostatniego ładowania	Podaję ilość energii z ostatniego ładowania	ilość energii z ostatniego ładowania
+ASK:last_charge_when	Podać datę ostatniego ładowania	Podaję datę ostatniego ładowania	datę ostatniego ładowania
+ASK:charge_cost_month	Podać koszt ładowania w tym miesiącu	Podaję koszt ładowania w tym miesiącu	koszt ładowania w tym miesiącu
+ASK:climate_state	Podać stan klimatyzacji	Podaję stan klimatyzacji	stan klimatyzacji
+ASK:fan_level	Podać siłę nawiewu	Podaję siłę nawiewu	siłę nawiewu
+ASK:seats_state	Podać stan ogrzewania foteli	Podaję stan ogrzewania foteli	stan ogrzewania foteli
+ASK:wheel_heat_state	Podać stan ogrzewania kierownicy	Podaję stan ogrzewania kierownicy	stan ogrzewania kierownicy
+ASK:lights_state	Podać stan świateł	Podaję stan świateł	stan świateł
+ASK:locked	Sprawdzić, czy auto jest zamknięte	Sprawdzam, czy auto jest zamknięte	czy auto jest zamknięte
+ASK:windows_state	Podać stan okien	Podaję stan okien	stan okien
+ASK:speed	Podać prędkość	Podaję prędkość	prędkość
+ASK:gear	Podać bieg	Podaję bieg	bieg
+ASK:drive_mode	Podać tryb jazdy	Podaję tryb jazdy	tryb jazdy
+ASK:cruise	Podać stan tempomatu	Podaję stan tempomatu	stan tempomatu
+ASK:seatbelts	Podać stan pasów	Podaję stan pasów	stan pasów
+ASK:tire_temp	Podać temperaturę opon	Podaję temperaturę opon	temperaturę opon
+ASK:tire_fl	Podać ciśnienie w lewej przedniej oponie	Podaję ciśnienie w lewej przedniej oponie	ciśnienie w lewej przedniej oponie
+ASK:tire_fr	Podać ciśnienie w prawej przedniej oponie	Podaję ciśnienie w prawej przedniej oponie	ciśnienie w prawej przedniej oponie
+ASK:tire_rl	Podać ciśnienie w lewej tylnej oponie	Podaję ciśnienie w lewej tylnej oponie	ciśnienie w lewej tylnej oponie
+ASK:tire_rr	Podać ciśnienie w prawej tylnej oponie	Podaję ciśnienie w prawej tylnej oponie	ciśnienie w prawej tylnej oponie
+ASK:voltage_12v	Podać napięcie małego akumulatora	Podaję napięcie małego akumulatora	napięcie małego akumulatora
+ASK:battery_health	Podać kondycję baterii	Podaję kondycję baterii	kondycję baterii
+ASK:key_battery	Podać stan baterii w kluczyku	Podaję stan baterii w kluczyku	stan baterii w kluczyku
+ASK:charge_power	Podać moc ładowania	Podaję moc ładowania	moc ładowania
+ASK:charge_time	Podać czas do końca ładowania	Podaję czas do końca ładowania	czas do końca ładowania
+ASK:consumption_now	Podać chwilowe zużycie	Podaję chwilowe zużycie	chwilowe zużycie
+ASK:consumption_avg	Podać średnie zużycie	Podaję średnie zużycie	średnie zużycie
+ASK:trip_now	Podać dane tej trasy	Podaję dane tej trasy	dane tej trasy
+ASK:service_due	Podać termin przeglądu	Podaję termin przeglądu	termin przeglądu
+ASK:air_quality	Podać jakość powietrza	Podaję jakość powietrza	jakość powietrza
+ASK:now_playing	Podać tytuł utworu	Podaję tytuł utworu	tytuł utworu
+ASK:nav_eta	Podać czas dojazdu	Podaję czas dojazdu	czas dojazdu
+ASK:nav_next	Podać następny manewr	Podaję następny manewr	następny manewr
+ASK:nav_limit	Podać ograniczenie prędkości	Podaję ograniczenie prędkości	ograniczenie prędkości
+ASK:can_reach	Sprawdzić, czy starczy zasięgu do celu	Sprawdzam, czy starczy zasięgu do celu	czy starczy zasięgu do celu
+ASK:car_report	Podać raport o aucie	Podaję raport o aucie	raport o aucie
+ASK:time_now	Podać godzinę	Podaję godzinę	godzinę
+ASK:date_today	Podać datę	Podaję datę	datę

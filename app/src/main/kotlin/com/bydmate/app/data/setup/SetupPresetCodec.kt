@@ -605,7 +605,7 @@ private object SetupFieldValidators {
         SetupField.WIDGET_HOME_ONLY to boolParser,
         SetupField.WIDGET_HIDE_IN_APPS to ::parseHideInApps,
         SetupField.WIDGET_LEFT_TAP_ZONING to boolParser,
-        SetupField.WIDGET_LEFT_TAP_MODE to strIn(setOf("APP", "SPLIT")),
+        SetupField.WIDGET_LEFT_TAP_MODE to strIn(setOf("APP", "SPLIT", "TALK")),
         SetupField.WIDGET_LEFT_TAP_APP_PKG to pkgParser,
         SetupField.WIDGET_BUTTONS_ENABLED to boolParser,
         SetupField.CLUSTER_MIRROR_ENABLED to boolParser,

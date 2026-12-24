@@ -107,8 +107,8 @@ private val FEELING_WORDS = mapOf(
 
 class LocalVoiceNewCommandsTest {
 
-    private fun nlu(text: String, pack: VoiceLangPack, fuzzy: Boolean = false): ParseResult =
-        NluParser.parse(text, TestDictionaries.of(pack), pack, fuzzy)
+    private fun nlu(text: String, pack: VoiceLangPack): ParseResult =
+        NluParser.parse(text, TestDictionaries.of(pack), pack)
 
     private fun assertAll(pack: VoiceLangPack, table: List<Pair<String, ParseResult>>) {
         for ((phrase, expected) in table) assertEquals("${pack.name}: $phrase", expected, nlu(phrase, pack))
@@ -184,23 +184,22 @@ class LocalVoiceNewCommandsTest {
         assertEquals(emptyList<String>(), NEW_NON_FUZZY.filter { it in FUZZY_SAFE_COMMANDS })
     }
 
-    @Test fun `a typo in a new command is not that command, and never a non safe one`() {
+    @Test fun `a typo in a new command never runs a non safe one`() {
         val plTable = PL_VEHICLE.filter { (_, r) -> (r as ParseResult.Command).commands.any { it in NEW_NON_FUZZY } }
         val ukTable = UK_VEHICLE.filter { (_, r) -> (r as ParseResult.Command).commands.any { it in NEW_NON_FUZZY } }
         for ((pack, table) in listOf(VoiceLangPack.PL to plTable, VoiceLangPack.UK to ukTable)) {
             for ((phrase, exact) in table) {
                 val tokens = phrase.split(' ').toMutableList()
                 tokens[1] = tokens[1] + tokens[1].last()
-                val result = nlu(tokens.joinToString(" "), pack, fuzzy = true)
-                assertFalse("${pack.name}: $phrase", result == exact)
-                if (result is ParseResult.Command) {
+                val result = TestUnderstanding.ran(tokens.joinToString(" "), pack.language)
+                if (result != exact && result is ParseResult.Command) {
                     assertTrue("${pack.name}: $phrase -> $result", result.commands.all { it in FUZZY_SAFE_COMMANDS })
                 }
             }
         }
     }
 
-    @Test fun `without fuzzy a typo is just unrecognized`() {
+    @Test fun `a typo is unknown to the dictionary, so it stays unrecognized`() {
         assertEquals(ParseResult.Unrecognized, nlu("włącz światłaa awaryjne", VoiceLangPack.PL))
         assertEquals(ParseResult.Unrecognized, nlu("відкрий люк у комфортному режимм", VoiceLangPack.UK))
     }

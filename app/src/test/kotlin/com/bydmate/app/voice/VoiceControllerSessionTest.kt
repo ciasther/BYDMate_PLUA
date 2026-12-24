@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -114,15 +115,9 @@ class VoiceControllerSessionTest {
      *  busy. sessionActive() covers both, so a test presses again only once it reads false. */
     private fun awaitReleased(controller: VoiceController) = awaitTrue { !controller.sessionActive() }
 
-    /** End-of-routing barrier that covers the busy flag: the routing job's finally nulls
-     *  routingJob, then clears processingUtterance, then sets the overlay back to "listening"
-     *  (VoiceController.kt:479-481). routingJobForTest() == null alone fires one line before the
-     *  flag clears, and a phrase sent in that window is dropped as busy. The [n]-th "thinking" ->
-     *  "listening" pair in [updates] (a controller built over [stubbedContext]) means the [n]-th
-     *  routing has cleared the flag. */
-    private fun awaitRoutingDone(updates: List<String>, n: Int) = awaitTrue {
-        synchronized(updates) { updates.zipWithNext().count { (a, b) -> a == "Думаю" && b == "Слушаю" } } >= n
-    }
+    /** End-of-routing barrier that covers the busy flag: routingJobForTest() == null alone fires
+     *  before the flag clears, and a phrase sent in that window is dropped as busy. */
+    private fun awaitRoutingDone(controller: VoiceController, n: Int) = awaitTrue { controller.routedForTest.value >= n }
 
     /** A clock that returns [times] one call at a time, then keeps the last: the mic gate reads
      *  it once per captured frame, so the frames get these capture times in order. */
@@ -221,7 +216,7 @@ class VoiceControllerSessionTest {
         controller.onPttPressed()
         awaitTrue { controller.listening.value }
 
-        awaitVerify { verify(exactly = 1) { downloads.migrateRussianAsr() } }
+        awaitVerify { verify(exactly = 1) { downloads.updateLocalAsr() } }
     }
 
     @Test fun `ptt session start stops any pending voice sample`() {
@@ -244,8 +239,6 @@ class VoiceControllerSessionTest {
         coEvery { dispatcher.dispatch(any<ActionDef>(), any()) } returns DispatchResult(true)
         val journal = VoiceJournal()
         val controller = makeController(fakeAsr, dispatcher, journal = journal, context = stubbedContext())
-        val overlayUpdates = Collections.synchronizedList(mutableListOf<String>())
-        controller.updateListeningOverlay = { text -> overlayUpdates.add(text) }
 
         controller.onPttPressed()
         awaitTrue { controller.listening.value }
@@ -254,7 +247,7 @@ class VoiceControllerSessionTest {
         fakeAsr.events.tryEmit(ContinuousAsrEvent.Utterance("закрой окна"))
         awaitVerify { coVerify(exactly = 1) { dispatcher.dispatch(match { it.command == "车窗关闭" }, any()) } }
         awaitTrue { journal.entries.value.size == 1 && controller.routingJobForTest() == null }
-        awaitRoutingDone(overlayUpdates, 1)
+        awaitRoutingDone(controller, 1)
         fakeAsr.events.tryEmit(ContinuousAsrEvent.Utterance("закрой окна"))
         awaitVerify { coVerify(exactly = 2) { dispatcher.dispatch(match { it.command == "车窗关闭" }, any()) } }
 
@@ -317,8 +310,6 @@ class VoiceControllerSessionTest {
         }
         val journal = VoiceJournal()
         val controller = makeController(fakeAsr, dispatcher, journal = journal, context = stubbedContext())
-        val overlayUpdates = Collections.synchronizedList(mutableListOf<String>())
-        controller.updateListeningOverlay = { text -> overlayUpdates.add(text) }
 
         controller.onPttPressed()
         awaitTrue { controller.listening.value }
@@ -331,7 +322,7 @@ class VoiceControllerSessionTest {
         releaseFirst.set(true)
         awaitTrue { journal.entries.value.size == 1 }
         awaitTrue { controller.routingJobForTest() == null }
-        awaitRoutingDone(overlayUpdates, 1)
+        awaitRoutingDone(controller, 1)
 
         fakeAsr.events.tryEmit(ContinuousAsrEvent.Utterance("закрой окна"))
         awaitTrue { journal.entries.value.size == 2 }
@@ -989,41 +980,57 @@ class VoiceControllerSessionTest {
     private val cloudSttMissingMsg = "Для этого языка нужен ключ OpenRouter в Настройках, раздел Агент."
 
     private fun stubbedContext(): Context = mockk<Context>(relaxed = true).also {
-        every { it.getString(R.string.voice_listening) } returns "Слушаю"
-        every { it.getString(R.string.voice_thinking) } returns "Думаю"
         every { it.getString(R.string.voice_error_model_missing) } returns modelMissingMsg
         every { it.getString(R.string.voice_error_cloud_stt_missing) } returns cloudSttMissingMsg
     }
 
-    @Test fun `starting a continuous session shows the listening overlay`() {
+    /** A capture that hands over [frames], and nothing until the test emits one. */
+    private fun captureOf(frames: Flow<ShortArray>): AudioCapture = mockk<AudioCapture>(relaxed = true).also { it.stubFrames(frames) }
+
+    @Test fun `the card says listening, and the start cue sounds, only once the microphone gives sound`() {
         val fakeAsr = FakeContinuousAsr(ready = true)
-        val dispatcher = mockk<ActionDispatcher>(relaxed = true)
-        val controller = makeController(fakeAsr, dispatcher, context = stubbedContext())
-        val shown = Collections.synchronizedList(mutableListOf<String>())
-        controller.showListeningOverlay = { text -> shown.add(text) }
+        val frames = MutableSharedFlow<ShortArray>(extraBufferCapacity = 4)
+        val earcon = mockk<VoiceEarcon>(relaxed = true)
+        val controller = makeController(fakeAsr, mockk(relaxed = true), audioCapture = captureOf(frames), earcon = earcon)
+        val shown = AtomicInteger(0)
+        controller.showListeningOverlay = { shown.incrementAndGet() }
 
         controller.onPttPressed()
-        awaitTrue { controller.listening.value }
+        awaitSubscribed(frames)
+        awaitTrue { shown.get() == 1 }
+        assertEquals(VoiceUiState.Preparing, controller.state.value)
+        assertEquals(MicPhase.OPENING, controller.mic.value.phase)
+        verify(exactly = 0) { earcon.start() }
 
-        awaitTrue { shown.isNotEmpty() }
-        assertEquals(listOf("Слушаю"), shown)
+        frames.tryEmit(ShortArray(1))
+        awaitTrue { controller.state.value == VoiceUiState.Listening && controller.mic.value.phase == MicPhase.OPEN }
+        frames.tryEmit(ShortArray(1))
+        awaitTrue { fakeAsr.recordedFrames.size == 2 }
+        awaitVerify { verify(exactly = 1) { earcon.start() } }
+        assertEquals(1, shown.get())
     }
 
-    @Test fun `an utterance flips the overlay to thinking then back to listening`() {
+    @Test fun `the microphone is shown busy while an utterance is carried out and open again after it`() {
         val fakeAsr = FakeContinuousAsr(ready = true)
         val dispatcher = mockk<ActionDispatcher>(relaxed = true)
-        coEvery { dispatcher.dispatch(any<ActionDef>(), any()) } returns DispatchResult(true)
-        val controller = makeController(fakeAsr, dispatcher, context = stubbedContext())
-        val updates = Collections.synchronizedList(mutableListOf<String>())
-        controller.updateListeningOverlay = { text -> updates.add(text) }
+        val release = CompletableDeferred<Unit>()
+        coEvery { dispatcher.dispatch(any<ActionDef>(), any()) } coAnswers { release.await(); DispatchResult(true) }
+        val frames = MutableSharedFlow<ShortArray>(extraBufferCapacity = 4)
+        val controller = makeController(fakeAsr, dispatcher, audioCapture = captureOf(frames))
 
-        controller.onPttPressed()
-        awaitTrue { controller.listening.value }
-        awaitSubscribed(fakeAsr.events)
+        startSession(controller, fakeAsr)
+        awaitSubscribed(frames)
+        frames.tryEmit(ShortArray(1))
+        awaitTrue { controller.mic.value.phase == MicPhase.OPEN }
 
         fakeAsr.events.tryEmit(ContinuousAsrEvent.Utterance("закрой окна"))
-        awaitTrue { updates.size >= 2 }
-        assertEquals(listOf("Думаю", "Слушаю"), updates)
+        awaitTrue { controller.state.value is VoiceUiState.Working }
+        assertEquals(MicPhase.BUSY, controller.mic.value.phase)
+
+        release.complete(Unit)
+        awaitRoutingDone(controller, 1)
+        assertEquals(MicPhase.OPEN, controller.mic.value.phase)
+        assertTrue(controller.state.value is VoiceUiState.Done)
     }
 
     @Test fun `stopping the session hides the listening overlay`() {
@@ -1090,7 +1097,7 @@ class VoiceControllerSessionTest {
 
         controller.onPttPressed()
 
-        assertEquals(VoiceUiState.Blocked(modelMissingMsg), controller.state.value)
+        assertEquals(VoiceUiState.Blocked(modelMissingMsg, needsSetup = true), controller.state.value)
         assertEquals(1, journal.entries.value.size)
         assertEquals(VoiceJournalEntry.Outcome.ERROR, journal.entries.value.first().outcome)
         assertFalse(controller.listening.value)
@@ -1106,42 +1113,38 @@ class VoiceControllerSessionTest {
         val dispatcher = mockk<ActionDispatcher>(relaxed = true)
         val journal = VoiceJournal()
         val enContext = mockk<Context>(relaxed = true).also {
-            every { it.getString(R.string.voice_listening) } returns "Listening"
-            every { it.getString(R.string.voice_thinking) } returns "Thinking"
             every { it.getString(R.string.voice_error_model_missing) } returns "Voice model is not downloaded."
         }
         val controller = makeController(fakeAsr, dispatcher, journal = journal, context = enContext)
-        val shown = Collections.synchronizedList(mutableListOf<String>())
-        controller.showListeningOverlay = { text -> shown.add(text) }
+        val shown = AtomicInteger(0)
+        controller.showListeningOverlay = { shown.incrementAndGet() }
 
         controller.onPttPressed()
 
         awaitTrue { controller.listening.value }
-        awaitTrue { shown.isNotEmpty() }
-        assertEquals(listOf("Listening"), shown)
+        awaitTrue { shown.get() == 1 }
         assertTrue(journal.entries.value.none { it.refusal == VoiceRefusal.MODEL_MISSING })
     }
 
     // (в) TTS voice not downloaded (gate.ttsEnabled() == false, the makeController default) --
     // the continuous session runs entirely silently (ttsEngine.speak() never called) while the
-    // listening/thinking overlay still updates normally.
+    // card still shows the outcome.
     @Test fun `continuous session runs silently with overlay when tts is not downloaded`() {
         val fakeAsr = FakeContinuousAsr(ready = true)
         val dispatcher = mockk<ActionDispatcher>(relaxed = true)
         coEvery { dispatcher.dispatch(any<ActionDef>(), any()) } returns DispatchResult(true)
         val ttsEngine = quietTtsEngine()
         val controller = makeController(fakeAsr, dispatcher, ttsEngine = ttsEngine, context = stubbedContext())
-        val updates = Collections.synchronizedList(mutableListOf<String>())
-        controller.updateListeningOverlay = { text -> updates.add(text) }
+        val answers = Collections.synchronizedList(mutableListOf<String>())
+        controller.showAnswerHook = { text -> answers.add(text) }
 
-        controller.onPttPressed()
-        awaitTrue { controller.listening.value }
-        awaitSubscribed(fakeAsr.events)
+        startSession(controller, fakeAsr)
 
         fakeAsr.events.tryEmit(ContinuousAsrEvent.Utterance("закрой окна"))
-        awaitTrue { updates.size >= 2 }
+        awaitRoutingDone(controller, 1)
 
-        assertEquals(listOf("Думаю", "Слушаю"), updates)
+        assertEquals(1, answers.size)
+        assertTrue(controller.state.value is VoiceUiState.Done)
         verify(exactly = 0) { ttsEngine.speak(any()) }
         assertTrue(controller.listening.value)
     }
@@ -2027,7 +2030,7 @@ class VoiceControllerSessionTest {
         fakeAsr.ready = false // model becomes not ready (or user switched to a non-RU language)
         controller.onPttPressed() // else-branch: model-not-ready path
 
-        assertEquals(VoiceUiState.Blocked(modelMissingMsg), controller.state.value)
+        assertEquals(VoiceUiState.Blocked(modelMissingMsg, needsSetup = true), controller.state.value)
         assertEquals(1, journal.entries.value.size)
         assertEquals(VoiceJournalEntry.Outcome.ERROR, journal.entries.value.first().outcome)
         awaitTrue { answers.contains(modelMissingMsg) }
@@ -2091,7 +2094,7 @@ class VoiceControllerSessionTest {
 
     // --- Android 10 head units (PR #261): listening opens only once the recognizer and the VAD
     // are built, so the first words after the start cue are recorded. Until then the press is
-    // answered with the pill in its "Думаю" look. Other cars start at once, as before. ---
+    // answered with the card that says "not yet". Other cars start at once, as before. ---
 
     /** warmUp() blocks until the test opens [warmGate]; [warmFails] leaves the engine cold. */
     private class WarmingAsr(private val requiresWarm: Boolean) : ContinuousAsr {
@@ -2108,7 +2111,10 @@ class VoiceControllerSessionTest {
             warmGate.await(5, TimeUnit.SECONDS)
             if (!warmFails) warm = true
         }
-        override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = events
+        override fun transcribe(pcm: Flow<ShortArray>): Flow<ContinuousAsrEvent> = channelFlow {
+            launch { pcm.collect { } }
+            events.collect { send(it) }
+        }
     }
 
     /** The warm-up job has started the session and is done: presses count again from here. */
@@ -2120,25 +2126,28 @@ class VoiceControllerSessionTest {
     @Test fun `android 10 - listening waits for the warm-up and starts right after it`() {
         val asr = WarmingAsr(requiresWarm = true)
         val earcon = mockk<VoiceEarcon>(relaxed = true)
-        val controller = makeController(asr, mockk(relaxed = true), earcon = earcon, context = stubbedContext())
-        val shown = Collections.synchronizedList(mutableListOf<String>())
-        val updates = Collections.synchronizedList(mutableListOf<String>())
-        controller.showListeningOverlay = { text -> shown.add(text) }
-        controller.updateListeningOverlay = { text -> updates.add(text) }
+        val frames = MutableSharedFlow<ShortArray>(extraBufferCapacity = 4)
+        val controller = makeController(asr, mockk(relaxed = true), earcon = earcon, audioCapture = captureOf(frames))
+        val shown = AtomicInteger(0)
+        controller.showListeningOverlay = { shown.incrementAndGet() }
 
         controller.onPttPressed()
         awaitTrue { asr.warmUps.get() == 1 }
 
-        assertEquals(listOf("Думаю"), shown)
+        assertEquals(1, shown.get())
+        assertEquals(VoiceUiState.Preparing, controller.state.value)
         assertFalse(controller.listening.value)
-        verify(exactly = 0) { earcon.ok() }
+        verify(exactly = 0) { earcon.start() }
 
         asr.warmGate.countDown()
         awaitStartedAfterWarmUp(controller)
         awaitSubscribed(asr.events)
 
-        assertEquals("Слушаю", updates.first())
-        verify(exactly = 1) { earcon.ok() }
+        awaitSubscribed(frames)
+        frames.tryEmit(ShortArray(1))
+
+        awaitTrue { controller.state.value == VoiceUiState.Listening }
+        awaitVerify { verify(exactly = 1) { earcon.start() } }
         controller.onPttPressed()
         awaitTrue { !controller.listening.value }
     }
@@ -2168,6 +2177,58 @@ class VoiceControllerSessionTest {
         awaitTrue { !controller.listening.value }
     }
 
+    /** The session has the microphone: its start cue sounds with the first frame, once. */
+    private fun assertListens(controller: VoiceController, asr: WarmingAsr, frames: MutableSharedFlow<ShortArray>, earcon: VoiceEarcon) {
+        awaitTrue { controller.listening.value }
+        awaitSubscribed(asr.events)
+        awaitSubscribed(frames)
+        frames.tryEmit(ShortArray(1))
+        awaitTrue { controller.state.value == VoiceUiState.Listening }
+        awaitVerify { verify(exactly = 1) { earcon.start() } }
+        controller.onPttPressed()
+        awaitTrue { !controller.listening.value }
+    }
+
+    @Test fun `android 10 - ended during the warm-up the microphone never opens, the card goes and the next start works`() {
+        // The next press comes after the old warm-up is over, or while it still runs.
+        for (pressedMeanwhile in listOf(false, true)) {
+            val asr = WarmingAsr(requiresWarm = true)
+            val earcon = mockk<VoiceEarcon>(relaxed = true)
+            val frames = MutableSharedFlow<ShortArray>(extraBufferCapacity = 4)
+            val capture = captureOf(frames)
+            val controller = makeController(asr, mockk(relaxed = true), earcon = earcon, audioCapture = capture)
+            val hidden = AtomicInteger(0)
+            controller.hideListeningOverlay = { hidden.incrementAndGet() }
+            controller.closingDelayMs = 50L
+
+            controller.onPttPressed()
+            awaitTrue { asr.warmUps.get() == 1 }
+            assertEquals(VoiceUiState.Preparing, controller.state.value)
+            val warming = requireNotNull(controller.warmupJobForTest())
+            controller.endByTouch()
+            assertEquals("the card is put away at once", 1, hidden.get())
+            assertEquals(MicPhase.CLOSED, controller.mic.value.phase)
+            awaitTrue { controller.state.value == VoiceUiState.Idle }
+
+            if (pressedMeanwhile) {
+                controller.onPttPressed()
+                awaitTrue { asr.warmUps.get() == 2 }
+            }
+            asr.warmGate.countDown()
+            awaitTrue { warming.isCompleted }
+            if (!pressedMeanwhile) {
+                assertFalse(controller.listening.value || controller.sessionActive())
+                assertEquals(VoiceUiState.Idle, controller.state.value)
+                verify(exactly = 0) { capture.captureSession(any(), any<(ShortArray) -> Any?>()); earcon.start() }
+                controller.onPttPressed()
+            } else {
+                awaitStartedAfterWarmUp(controller)
+            }
+            assertListens(controller, asr, frames, earcon)
+            verify(exactly = 1) { capture.captureSession(any(), any<(ShortArray) -> Any?>()) }
+        }
+    }
+
     @Test fun `android 10 - a warm-up that could not finish still starts the session`() {
         val asr = WarmingAsr(requiresWarm = true).apply { warmFails = true }
         val controller = makeController(asr, mockk(relaxed = true))
@@ -2183,20 +2244,21 @@ class VoiceControllerSessionTest {
     @Test fun `other cars start listening at once without waiting for a warm-up`() {
         val asr = WarmingAsr(requiresWarm = false)
         val earcon = mockk<VoiceEarcon>(relaxed = true)
-        val controller = makeController(asr, mockk(relaxed = true), earcon = earcon, context = stubbedContext())
-        val shown = Collections.synchronizedList(mutableListOf<String>())
-        controller.showListeningOverlay = { text -> shown.add(text) }
+        val frames = MutableSharedFlow<ShortArray>(extraBufferCapacity = 4)
+        val controller = makeController(asr, mockk(relaxed = true), earcon = earcon, audioCapture = captureOf(frames))
+        val shown = AtomicInteger(0)
+        controller.showListeningOverlay = { shown.incrementAndGet() }
 
         controller.onPttPressed()
 
-        // Same as before the Android 10 change: the cue and the listening state on the press
-        // itself, no warm-up job, the pill opens as «Слушаю» and never shows «Думаю».
+        // The session is on by the press itself, without a warm-up job; the cue waits for the first sound.
         assertTrue(controller.listening.value)
-        verify(exactly = 1) { earcon.ok() }
         assertNull(controller.warmupJobForTest())
         awaitSubscribed(asr.events)
-        awaitTrue { shown.isNotEmpty() }
-        assertEquals(listOf("Слушаю"), shown)
+        awaitSubscribed(frames)
+        frames.tryEmit(ShortArray(1))
+        awaitVerify { verify(exactly = 1) { earcon.start() } }
+        awaitTrue { shown.get() == 1 }
         assertEquals(0, asr.warmUps.get())
         controller.onPttPressed()
         awaitTrue { !controller.listening.value }
@@ -2283,47 +2345,26 @@ class VoiceControllerSessionTest {
         awaitTrue { !controller.listening.value }
     }
 
-    @Test fun `speech start resets silence countdown for local PL and session stays open`() {
-        assertSpeechStartResetsCountdown(VoiceLanguage.PL)
-    }
+    @Test fun `local PL and UK sessions end after 12 s without words, and a noise in between buys no time`() {
+        for (language in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
+            val fakeAsr = FakeContinuousAsr(ready = true)
+            val earcon = mockk<VoiceEarcon>(relaxed = true)
+            val controller = makeController(fakeAsr, mockk(relaxed = true), earcon = earcon,
+                agentIdentity = { AgentIdentity("", AgentPersona.NAVIGATOR, language = language) })
+            startSession(controller, fakeAsr)
 
-    @Test fun `speech start resets silence countdown for local UK and session stays open`() {
-        assertSpeechStartResetsCountdown(VoiceLanguage.UK)
-    }
+            fakeAsr.events.tryEmit(ContinuousAsrEvent.SilenceTick(8_000L))
+            fakeAsr.events.tryEmit(ContinuousAsrEvent.SpeechStart)
+            fakeAsr.events.tryEmit(ContinuousAsrEvent.NothingRecognized)
+            fakeAsr.events.tryEmit(ContinuousAsrEvent.SilenceTick(3_900L))
+            // The failed decode leaves the count alone; its sound tells that everything before it was taken in.
+            fakeAsr.events.tryEmit(ContinuousAsrEvent.DecodeFailed("barrier"))
+            awaitVerify { verify(exactly = 1) { earcon.fail() } }
+            assertTrue("$language: 11.9 s", controller.listening.value)
 
-    @Test fun `silence of 30s without speech auto-stops local PL session`() {
-        val fakeAsr = FakeContinuousAsr(ready = true)
-        val controller = makeController(
-            fakeAsr,
-            mockk(relaxed = true),
-            agentIdentity = { AgentIdentity("", AgentPersona.NAVIGATOR, language = VoiceLanguage.PL) },
-        )
-
-        startSession(controller, fakeAsr)
-
-        fakeAsr.events.tryEmit(ContinuousAsrEvent.SilenceTick(20_000L))
-        fakeAsr.events.tryEmit(ContinuousAsrEvent.SilenceTick(30_000L))
-
-        awaitTrue { !controller.listening.value }
-    }
-
-    private fun assertSpeechStartResetsCountdown(language: VoiceLanguage) {
-        val fakeAsr = FakeContinuousAsr(ready = true)
-        val controller = makeController(
-            fakeAsr,
-            mockk(relaxed = true),
-            agentIdentity = { AgentIdentity("", AgentPersona.NAVIGATOR, language = language) },
-        )
-
-        startSession(controller, fakeAsr)
-
-        fakeAsr.events.tryEmit(ContinuousAsrEvent.SilenceTick(20_000L))
-        fakeAsr.events.tryEmit(ContinuousAsrEvent.SpeechStart)
-        fakeAsr.events.tryEmit(ContinuousAsrEvent.SilenceTick(6_000L))
-        fakeAsr.events.tryEmit(ContinuousAsrEvent.SilenceTick(11_000L))
-        awaitTrue { controller.state.value == VoiceUiState.Listening }
-
-        assertTrue(controller.listening.value)
+            fakeAsr.events.tryEmit(ContinuousAsrEvent.SilenceTick(4_000L))
+            awaitTrue { !controller.listening.value }
+        }
     }
 
     @Test fun `speech start still resets silence countdown for RU when no utterance follows`() {

@@ -262,8 +262,6 @@
     <string name="settings_reset_seat_channel_hint">Калі падагрэў ці вентыляцыя сядзенняў не спрацоўваюць пасля змены машыны</string>
     <string name="settings_reset_trip_source">Скінуць вызначэнне крыніцы паездак</string>
     <string name="settings_reset_trip_source_hint">Калі паездкі не запісваюцца: праграма нанова праверыць, ці вядзе машына сваю базу паездак, і пры неабходнасці ўключыць уласны запіс</string>
-    <string name="orb_you">Ты:</string>
-    <string name="orb_agent">Агент:</string>
     <string name="settings_voice_native_assistant_header">Штатны галасавы памочнік BYD</string>
     <string name="settings_voice_disable_native_label">Адключыць штатны галасавы памочнік</string>
     <string name="settings_voice_disable_native_description">Хавае ўбудаваны галасавы асістэнт BYD, каб ён не перабіваў. Разам з ім знікае і праграма Shortcuts (хуткія каманды), гэта яго частка. Зваротна: выключыце тумблер і перазагрузіце мультымедыя, абодва вернуцца. Перад выдаленнем BYDMate выключыце гэты тумблер, інакш штатны памочнік застанецца адключаным.</string>
@@ -657,7 +655,6 @@
 
     <!-- Welcome Wizard -->
     <string name="welcome_step_indicator">Крок %1$d з %2$d</string>
-    <string name="welcome_language_title">Мова праграмы</string>
     <string name="welcome_next_button">Далей</string>
     <string name="welcome_battery_section_title">Батарэя</string>
     <string name="welcome_battery_capacity_hint">Звярыце з пашпартам машыны. Leopard 3: 72,9 кВт·гадз (BEV) або 31,8 кВт·гадз (PHEV)</string>
@@ -666,7 +663,7 @@
     <string name="welcome_tariff_dc_label">Хуткая зарадка DC (%1$s/кВт·гадз)</string>
     <string name="welcome_autostart_step_title">Аўтазапуск на DiLink</string>
     <string name="welcome_autostart_step_description">Каб BYDMate запускаўся аўтаматычна пры ўключэнні магнітолы:</string>
-    <string name="welcome_autostart_instruction_1">1. Націсніце кнопку справа</string>
+    <string name="welcome_autostart_instruction_1">1. Націсніце кнопку ніжэй</string>
     <string name="welcome_autostart_instruction_2">2. Знайдзіце BYDMate у спісе</string>
     <string name="welcome_autostart_instruction_3">3. Пераключальнік павінен быць ВЫКЛЮЧАНЫ (OFF)</string>
     <string name="welcome_autostart_off_note">OFF = аўтазапуск ДАЗВОЛЕНЫ. Гэта чорны спіс: адключаныя ў ім праграмы МОГУЦЬ запускацца самі.</string>
@@ -676,7 +673,6 @@
     <string name="welcome_autostart_dilink_instruction">Di+ → Predefined → Startup tasks</string>
     <string name="welcome_autostart_command_copied_toast">Скапіравана!</string>
     <string name="welcome_autostart_command_explanation">打开应用 = «адкрыць праграму» + імя пакета.\nДля дзвюх праграм праз кропку з коскай:\n打开应用ru.yandex.yandexnavi;打开应用com.bydmate.app</string>
-    <string name="welcome_system_settings_section_title">Сістэмныя налады</string>
     <string name="welcome_autostart_open_settings_button">Адкрыць налады аўтазапуску</string>
     <string name="welcome_autostart_open_settings_error">Не ўдалося адкрыць налады аўтазапуску DiLink. Адкрыты налады праграмы.</string>
     <string name="welcome_loading_default">Загрузка...</string>
@@ -1225,8 +1221,8 @@
     <string name="auto_act_ac_off">Выключыць клімат</string>
     <string name="auto_act_ac_auto_on">Клімат: аўтарэжым</string>
     <string name="auto_act_ac_auto_off">Клімат: ручны рэжым</string>
-    <string name="auto_act_mirror_heat_on">Падагрэў люстэркаў укл</string>
-    <string name="auto_act_mirror_heat_off">Падагрэў люстэркаў выкл</string>
+    <string name="auto_act_mirror_heat_on">Абагрэў задняга шкла і люстэркаў укл</string>
+    <string name="auto_act_mirror_heat_off">Абагрэў задняга шкла і люстэркаў выкл</string>
     <string name="auto_act_steering_heat_on">Падагрэў руля ўкл</string>
     <string name="auto_act_steering_heat_off">Падагрэў руля выкл</string>
     <string name="steering_heat_not_equipped">На гэтай машыне няма падагрэву руля</string>
@@ -1380,11 +1376,8 @@
     <!-- Voice control (Phase 0) -->
     <string name="settings_section_voice_agent">Памочнік</string>
     <string name="settings_voice_close_after_command_label">Закрываць агента пасля выкананай каманды</string>
-    <string name="settings_voice_close_after_command_description">Пасля выкананай каманды або адказу агент закрыецца сам. Калі агент задаў пытанне, ён дачакаецца адказу.</string>
     <string name="settings_voice_model_downloading">Загрузка… %1$d%%</string>
     <string name="settings_voice_model_unpacking">Распакоўка… %1$d%%</string>
-    <string name="voice_listening">Слухаю</string>
-    <string name="voice_thinking">Думаю</string>
     <string name="voice_error_model_missing">Галасавая мадэль не загружана. Спампуйце яе ў Наладах, раздзел Памочнік.</string>
     <string name="voice_error_cloud_stt_missing">Для распазнавання маўлення на гэтай мове патрэбны ключ OpenRouter і дэтэктар маўлення. Адкрыйце старонку «Мова» ў Наладах, раздзел Памочнік.</string>
     <string name="voice_block_park_required">Патрэбны паркінг</string>
@@ -1403,11 +1396,6 @@
     <!-- Voice journal: debug screen with the last voice sessions -->
     <string name="settings_voice_journal_entry_title">Журнал голасу</string>
     <string name="settings_voice_journal_entry_description">Апошнія 50 галасавых сесій</string>
-    <string name="voice_journal_route_nlu">Каманда</string>
-    <string name="voice_journal_route_automation">Аўтаматызацыя</string>
-    <string name="voice_journal_route_agent">Агент</string>
-    <string name="voice_journal_route_refused">Адмова</string>
-    <string name="voice_journal_timing">Распазнана за %1$d мс, выканана за %2$d мс</string>
 
     <!-- TTS: offline synthesis of agent replies (Phase 2) -->
     <string name="settings_tts_toggle">Агучваць адказы агента</string>
@@ -2511,7 +2499,6 @@
     <string name="setup_btn_q">Кнопка на рулі</string>
     <string name="setup_btn_hint">Гэтай кнопкай вы будзеце клікаць памочніка.</string>
     <string name="setup_test_q">Праверым</string>
-    <string name="setup_test_hint">Націсніце кнопку на рулі і скажыце фразу.</string>
     <string name="setup_mode_offline_title">Толькі каманды машыне</string>
     <string name="setup_mode_offline_badge">без інтэрнэту</string>
     <string name="setup_mode_offline_desc">Вокны, клімат, падагрэў, музыка. Бясплатна, працуе без інтэрнэту.</string>
@@ -2685,5 +2672,4 @@
     <string name="settings_preset_warn_voice_lang_agent">Мова памочніка «%1$s» зменіць рэжым працы галасавога агента</string>
     <string name="settings_preset_warn_voice_lang_voice">Мова памочніка «%1$s» падбярэ прыдатны голас агучкі</string>
     <string name="settings_preset_warn_unknown_keys">Прапушчана незнаёмых параметраў: %1$d (магчыма, з іншай версіі праграмы)</string>
-    <string name="setup_asr_desc_parakeet">Лакальнае распазнаванне польскага і ўкраінскага маўлення. Адна мадэль NVIDIA Parakeet для абедзвюх моў, спампоўванне каля 490 МБ. Пасля спампоўвання працуе без інтэрнэту.</string>
 </resources>

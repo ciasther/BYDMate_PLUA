@@ -47,11 +47,14 @@ internal class NoiseEndpointer(
 
     val noisy: Boolean get() = floorHistory.size >= MIN_FLOOR_FRAMES && floor >= noisyFloorRms
 
+    /** Louder than the noise alone: the driver's voice. */
+    fun isLoud(rms: Double): Boolean = rms >= floor * loudRatio
+
     fun onFrame(rms: Double, frameMs: Long, vadInSpeech: Boolean): Decision {
         // A read of a few samples rounds to 0 ms: it carries no time, and the tail math divides by it.
         if (frameMs <= 0) return Decision.NONE
         // Words do not move the floor: only frames not clearly louder than it are kept.
-        if (floorHistory.size < MIN_FLOOR_FRAMES || rms < floor * loudRatio) {
+        if (floorHistory.size < MIN_FLOOR_FRAMES || !isLoud(rms)) {
             floorHistory.addLast(rms)
             if (floorHistory.size > FLOOR_FRAMES) floorHistory.removeFirst()
             floor = lowPercentile(floorHistory)
@@ -68,7 +71,7 @@ internal class NoiseEndpointer(
 
         val tailFrames = (quietTailMs / frameMs).toInt()
         val loudMs = run.take((run.size - tailFrames).coerceAtLeast(0))
-            .count { it >= floor * loudRatio } * frameMs
+            .count(::isLoud) * frameMs
         if (loudMs < minLoudMs) return Decision.NONE
         lastLoudMs = loudMs
         run.clear()

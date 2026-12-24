@@ -2,6 +2,7 @@ package com.bydmate.app.ui.automation
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.testDispatcher
 import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.remote.diParsData
@@ -91,5 +92,33 @@ class AutomationExecuteCommandSafetyTest {
             vm.executeNow(ActionDef("车窗全开", "Открыть все окна"))
             advanceUntilIdle()
             coVerify(exactly = 1) { vehicleApi.dispatch("车窗全开") }
+        }
+
+    @Test
+    fun `executeNow opens the rear trunk only on a fresh zero speed, by command and by toggle`() =
+        runTest(testDispatcher) {
+            val vehicleApi = mockk<VehicleApi>()
+            coEvery { vehicleApi.dispatch(any()) } returns Result.success(Unit)
+            var currentSpeed: Int? = null
+            val vm = newVm(vehicleApi, freshSpeed = { currentSpeed })
+            vm.liveSnapshot = { diParsData(speed = 0, trunk = 2) }
+            val open = ActionDef("开后备箱", "Otwórz bagażnik")
+            val toggle = ActionDef("", "Bagażnik", "toggle", ActionDispatcher.TOGGLE_TRUNK)
+
+            for (speed in listOf(null, 1)) {
+                currentSpeed = speed
+                vm.executeNow(open)
+                vm.executeNow(toggle)
+                advanceUntilIdle()
+            }
+            coVerify(exactly = 0) { vehicleApi.dispatch(any()) }
+
+            currentSpeed = 0
+            for ((times, action) in listOf(open, toggle).withIndex()) {
+                vm.executeNow(action)
+                advanceUntilIdle()
+                coVerify(exactly = times + 1) { vehicleApi.dispatch("开后备箱") }
+            }
+            coVerify(exactly = 2) { vehicleApi.dispatch(any()) }
         }
 }

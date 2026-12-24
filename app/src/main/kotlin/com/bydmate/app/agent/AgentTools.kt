@@ -1178,6 +1178,11 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
             language,
         )
 
+    /** A route to the saved [place], started when [go]: why it failed, or null. */
+    internal suspend fun routeToPlace(place: PlaceEntity, go: Boolean): String? =
+        JSONObject(dispatchRoute(place.lat, place.lon, "place", place.name, NavOptions(go = go)))
+            .optString("error").takeIf(String::isNotEmpty)
+
     // "домой"/"на работу": the BYDMate Place wins (exact coordinates, range assessment works),
     // then the Navigator's own saved Home/Work via its exported shortcut actions.
     private suspend fun navigateHomeWork(
@@ -2440,7 +2445,7 @@ class AgentTools @Inject @Suppress("LongParameterList") constructor( // Hilt-inj
         private const val MAX_AUTOMATIONS = 50
         // The display names buildTrigger gives a service_start and a Gear == 4 trigger.
         private val AGENT_POWER_LABELS = PowerStateRuleMigration.Labels("Запуск приложения", "Gear == D")
-        private const val MAX_PLACES = 50
+        internal const val MAX_PLACES = 50
         private const val BAD_ARGS_ERROR = """{"error":"некорректные аргументы"}"""
         private const val INTERNAL_ERROR = """{"error":"внутренняя ошибка инструмента"}"""
         // Straight-line distance underestimates real road distance; this fudge factor

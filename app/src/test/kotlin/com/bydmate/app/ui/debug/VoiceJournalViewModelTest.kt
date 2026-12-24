@@ -94,6 +94,18 @@ class VoiceJournalViewModelTest {
         assertTrue(s.suggestions.isNotEmpty())
     }
 
+    @Test fun `the typed target narrows the offered phrases, whatever form its words have`() {
+        val env = Env()
+        env.vm.startLearn(entry("abrakadabra"))
+        env.vm.setTarget("okna")
+        val offered = env.vm.learn.value!!.suggestions
+        assertTrue("$offered", offered.isNotEmpty() && offered.all { "okn" in it })
+        env.vm.setTarget("okno")
+        assertEquals(offered, env.vm.learn.value!!.suggestions)
+        env.vm.setTarget("xyz")
+        assertTrue(env.vm.learn.value!!.suggestions.isEmpty())
+    }
+
     @Test fun `a refused save shows the error and keeps the dialog and the typed target`() {
         val env = Env(answer = AliasError.TARGET_UNKNOWN)
         env.vm.startLearn(entry("abrakadabra"))

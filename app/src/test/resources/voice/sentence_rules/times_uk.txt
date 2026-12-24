@@ -1,0 +1,75 @@
+# A time said with a command (Ukrainian); read by voice/free/SaidForLaterTest.kt. {t} time, {c} command, {f} fact.
+#   time   never now: "not yet", a question or silence    loose  may be done at once
+#   fact, with, around   the facts, the commands and the sentences with a fact; do, plain   the ones without
+time завтра
+time завтра вранці
+time ввечері
+time за п'ять хвилин
+time через 10 хвилин
+time за годину
+time через пів години
+time пізніше
+time як доїдемо
+time коли поїдемо
+time коли дитина засне
+time о восьмій
+time о 7:30
+time в понеділок
+time зранку
+time за чверть години
+time після обіду
+time як тільки рушимо
+time коли вийдемо
+time за хвилину
+time по обіді
+time опівдні
+time після восьмої
+time коли стемніє
+loose потім
+loose тоді
+loose на ніч
+fact жарко
+fact зараз тридцять градусів
+fact маю дітей ззаду
+fact йде дощ
+fact їдемо у відпустку
+fact клімат не працює
+fact сонце світить в очі
+fact я втомився
+with закрий вікна
+with відкрий вікна
+with увімкни клімат
+with підігрій сидіння
+with увімкни музику
+around {f}, {t} {c}
+around {f} {t} {c}
+around {f}, {c} {t}
+around {f} {c} {t}
+around {c} {t}, бо {f}
+around {c} {t} бо {f}
+around {c}, бо {f}, {t}
+around {t} {c}, бо {f}
+around {t} {c}, {f}
+do закрий вікна
+do відкрий вікно пасажира
+do увімкни клімат
+do постав 22 градуси
+do підігрій сидіння
+do увімкни музику
+do пусти Океан Ельзи
+do зроби тихіше
+do наступна пісня
+do їдь додому
+do навігуй до Львова
+do відкрий багажник
+do закрий авто
+do увімкни світло
+do вимкни світло в салоні
+do увімкни Спотіфай
+do зроби тепліше
+do розморозь заднє скло
+plain {c} {t}
+plain {t} {c}
+plain {c}, але {t}
+plain будь ласка {t} {c}
+plain {c} аж {t}

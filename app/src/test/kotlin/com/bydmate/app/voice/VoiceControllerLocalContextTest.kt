@@ -5,6 +5,7 @@ import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
@@ -51,14 +52,13 @@ class VoiceControllerLocalContextTest {
         assertEquals(listOf("设置温度23", "设置温度23"), r.dispatched)
     }
 
-    @Test fun `jeszcze after a command that is not a step repeats nothing`() {
+    @Test fun `jeszcze after a command that is not a step never goes back to an earlier step`() {
         val r = started()
         r.say("cieplej")
         r.say("włącz klimatyzację")
-        val before = r.dispatched.size
         r.say("jeszcze")
 
-        assertEquals(before, r.dispatched.size)
+        assertEquals(setOf("自动空调"), r.dispatched.drop(1).toSet())
         assertFalse(r.dispatched.drop(1).any { it.startsWith("设置温度") })
     }
 
@@ -69,26 +69,26 @@ class VoiceControllerLocalContextTest {
         assertTrue(r.dispatched.isEmpty())
     }
 
-    @Test fun `jeszcze after 30 seconds repeats nothing, within 30 it does`() {
+    @Test fun `jeszcze after 60 seconds repeats nothing, within 60 it does`() {
         val r = started()
         r.say("cieplej")
-        r.now.addAndGet(30_000L)
+        r.now.addAndGet(60_000L)
         r.say("jeszcze")
         assertEquals(2, r.dispatched.size)
 
-        r.now.addAndGet(30_001L)
+        r.now.addAndGet(60_001L)
         r.say("jeszcze")
         assertEquals(2, r.dispatched.size)
     }
 
-    @Test fun `jeszcze after a session ended repeats nothing`() {
+    @Test fun `jeszcze goes on in a new session`() {
         val r = started()
         r.say("cieplej")
         r.endSessionBySilence()
         r.start()
         r.say("jeszcze")
 
-        assertEquals(listOf("设置温度23"), r.dispatched)
+        assertEquals(listOf("设置温度23", "设置温度23"), r.dispatched)
     }
 
     @Test fun `ustaw temperaturę asks and a number answers once`() {
@@ -99,7 +99,8 @@ class VoiceControllerLocalContextTest {
 
         r.say("22")
         assertEquals(listOf("设置温度22"), r.dispatched)
-        r.say("22")
+        assertNull(r.controller.question.value)
+        r.say("tak")
         assertEquals(listOf("设置温度22"), r.dispatched)
     }
 
@@ -143,14 +144,12 @@ class VoiceControllerLocalContextTest {
         val r = started()
         r.say("ustaw temperaturę")
         r.say("włącz klimatyzację")
-        val before = r.dispatched.size
-        r.say("22")
 
-        assertEquals(before, r.dispatched.size)
-        assertFalse(r.dispatched.contains("设置温度22"))
+        assertEquals(listOf("自动空调"), r.dispatched)
+        assertNull(r.controller.question.value)
     }
 
-    @Test fun `the question is gone after 15 seconds`() {
+    @Test fun `the question is gone after 30 seconds`() {
         val r = started()
         r.say("ustaw temperaturę")
         r.now.addAndGet(60_000L)
@@ -181,15 +180,68 @@ class VoiceControllerLocalContextTest {
         assertEquals(listOf("风量3"), r.dispatched)
     }
 
-    @Test fun `a pending question survives a filler only utterance and no tak does not confirm it`() {
+    @Test fun `an answer that is no number is asked about once more, the second one ends the question`() {
         val r = started()
         r.say("ustaw temperaturę")
         r.say("no tak")
-        r.say("dobra")
-        assertTrue(r.dispatched.isEmpty())
-
+        assertEquals("Od 16 do 33 stopni", r.spoken.last().first)
+        r.say("kiełbasa")
+        assertNull(r.controller.question.value)
         r.say("22")
+
+        assertTrue(r.dispatched.toString(), r.dispatched.isEmpty())
+    }
+
+    @Test fun `a courtesy leaves the number question asked again open, a number then answers it`() {
+        val r = started()
+        r.say("ustaw temperaturę")
+        r.say("no tak")
+        val asked = requireNotNull(r.controller.question.value)
+        r.say("dobra")
+        assertEquals(asked.id, r.controller.question.value?.id)
+        r.say("22")
+
         assertEquals(listOf("设置温度22"), r.dispatched)
+    }
+
+    @Test fun `a number the car cannot be set to tells the range twice, the third in a row ends the question`() {
+        val right = started()
+        right.say("ustaw temperaturę")
+        for (n in listOf("15", "34")) {
+            right.say(n)
+            assertEquals("Od 16 do 33 stopni", right.spoken.last().first)
+        }
+        right.say("22")
+        assertEquals(listOf("设置温度22"), right.dispatched)
+
+        val r = started()
+        r.say("ustaw temperaturę")
+        listOf("15", "34", "50").forEach { r.say(it) }
+        assertEquals("Dobrze, zostawiam", r.spoken.last().first)
+        assertNull(r.controller.question.value)
+        assertTrue(r.dispatched.isEmpty())
+    }
+
+    @Test fun `another answer or a new question starts the count of wrong numbers over`() {
+        val answered = started()
+        answered.say("ustaw temperaturę")
+        for (said in listOf("15", "34", "no tak", "15", "34")) {
+            answered.say(said)
+            assertEquals(said, "Od 16 do 33 stopni", answered.spoken.last().first)
+        }
+        answered.say("50")
+        assertEquals("Dobrze, zostawiam", answered.spoken.last().first)
+
+        val asked = started()
+        asked.say("ustaw temperaturę")
+        listOf("15", "34").forEach { asked.say(it) }
+        asked.say("ustaw temperaturę")
+        for (n in listOf("15", "34")) {
+            asked.say(n)
+            assertEquals("Od 16 do 33 stopni", asked.spoken.last().first)
+        }
+        asked.say("22")
+        assertEquals(listOf("设置温度22"), asked.dispatched)
     }
 
     @Test fun `a filler only utterance does nothing`() {
@@ -208,7 +260,7 @@ class VoiceControllerLocalContextTest {
 
         assertFalse(r.controller.sessionActive())
         assertTrue(r.spoken.isEmpty())
-        verify(exactly = 0) { r.earcon.ok() }
+        verify(exactly = 0) { r.earcon.start() }
         verify(exactly = 0) { r.earcon.fail() }
         verify(exactly = 0) { r.earcon.off() }
     }

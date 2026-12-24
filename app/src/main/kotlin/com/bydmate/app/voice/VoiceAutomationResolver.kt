@@ -28,6 +28,10 @@ class VoiceAutomationResolver @Inject constructor(
     suspend fun isNear(transcript: String): Boolean =
         ruleDao.getEnabled().any { rule -> voicePhrases(rule.triggers).any { VoicePhrase.isNear(transcript, it) } }
 
+    /** Every enabled rule called [name], as the driver's list shows them. */
+    suspend fun named(name: String): List<VoiceAutomationMatch> =
+        ruleDao.getEnabled().filter { it.name.trim().equals(name.trim(), ignoreCase = true) }.map { VoiceAutomationMatch(it.id, it.name) }
+
     private fun voicePhrases(triggersJson: String): List<String> =
         TriggerDef.listFromJson(triggersJson).filter { it.kind == "voice" }.map { it.value }
 }

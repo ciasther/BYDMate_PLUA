@@ -1,5 +1,6 @@
 package com.bydmate.app.voice
 
+import com.bydmate.app.voice.run.LocalTexts
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -274,5 +275,65 @@ class SelfEchoFilterTest {
         filter.noteSpoken("Poziom naładowania baterii to 72 procent.")
         assertTrue(filter.isEcho("poziom baterii"))
         assertFalse(filter.isEcho("włącz klimatyzację"))
+    }
+
+    // --- isTail: the end of a question heard as the beginning of an answer ---
+
+    @Test
+    fun `only a phrase that starts within 700 ms after our voice and repeats it is its tail`() {
+        var time = 1_000L
+        val filter = SelfEchoFilter(now = { time })
+        filter.noteSpoken("Na ile stopni?")
+        time = 3_000L
+        filter.onPlaybackEnd()
+        time = 6_000L
+        fun tail(text: String, startedAt: Long) = filter.isTail(text, startAgeMs = time - startedAt)
+
+        assertTrue(tail("ile stopni", 3_000L))
+        assertTrue(tail("ile stopni", 3_700L))
+        assertFalse("later it is the driver", tail("ile stopni", 3_701L))
+        assertFalse("an answer is none of our words", tail("dwadzieścia dwa", 3_100L))
+        assertFalse("an answer with one of our words", tail("dwadzieścia dwa stopnie proszę", 3_100L))
+    }
+
+    @Test
+    fun `a tail is at most three words out of the last four`() {
+        var time = 1_000L
+        val filter = SelfEchoFilter(now = { time })
+        filter.noteSpoken("Zamykam wszystkie okna i włączam klimatyzację w kabinie")
+        time = 5_000L
+        filter.onPlaybackEnd()
+        fun tail(text: String) = filter.isTail(text, startAgeMs = 0L)
+
+        assertTrue(tail("klimatyzację w kabinie"))
+        assertTrue(tail("w kabinie"))
+        assertFalse("four words are too many for a tail", tail("włączam klimatyzację w kabinie"))
+        assertFalse("the beginning of the sentence is long over", tail("wszystkie okna"))
+    }
+
+    @Test
+    fun `what the assistant proposes is an answer, only the last words of the proposal are its tail`() {
+        fun tailOf(said: String, heard: String): Boolean {
+            val filter = SelfEchoFilter(now = { 1_000L })
+            filter.noteSpoken(said)
+            filter.onPlaybackEnd()
+            return filter.isTail(heard, startAgeMs = 0L)
+        }
+        val hintPl = VoiceRefusalText.hint(VoiceLanguage.PL)
+        val hintUk = VoiceRefusalText.hint(VoiceLanguage.UK)
+
+        assertFalse(tailOf(LocalTexts.stillNotUnderstood(VoiceLanguage.PL), "pomoc"))
+        assertFalse(tailOf(LocalTexts.stillNotUnderstood(VoiceLanguage.UK), "допомога"))
+        assertFalse(tailOf(hintPl, "trochę cieplej"))
+        assertFalse(tailOf(hintUk, "тепліше"))
+        assertTrue(tailOf(hintPl, "po swojemu"))
+        assertTrue(tailOf(hintUk, "своїми словами"))
+    }
+
+    @Test
+    fun `without anything said nothing is a tail`() {
+        val filter = SelfEchoFilter(now = { 5_000L })
+        filter.onPlaybackEnd()
+        assertFalse(filter.isTail("ile stopni", startAgeMs = 0L))
     }
 }

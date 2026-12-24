@@ -74,7 +74,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -108,7 +107,6 @@ import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.PlaceEntity
 import com.bydmate.app.data.local.entity.TriggerDef
 import com.bydmate.app.ui.settings.LearnButtonDialog
-import com.bydmate.app.ui.components.bydSwitchColors
 import com.bydmate.app.ui.theme.*
 import com.bydmate.app.ui.widget.WidgetButtonIcons
 import com.bydmate.app.ui.widget.WidgetPreferences
@@ -136,7 +134,7 @@ private fun Missing.anchor(): Pair<Boolean, String> = when (this) {
 
 /**
  * The rule editor, almost the whole screen: conditions on the left, actions and settings on
- * the right. What the draft still misses is outlined in orange and named beside «Сохранить»;
+ * the right, or one under the other in a narrow window. What the draft still misses is outlined in orange and named beside «Сохранить»;
  * a tap on the grey «Сохранить» scrolls to the first such place. «Назад», the cross and
  * «Отмена» ask before dropping changes.
  */
@@ -144,6 +142,8 @@ private fun Missing.anchor(): Pair<Boolean, String> = when (this) {
 @Composable
 internal fun EditorDialog(
     editing: EditingRule,
+    /** The draft as the editor opened: leaving with anything else asks first. */
+    original: EditingRule,
     places: List<PlaceEntity>,
     tgBotConnected: Boolean,
     editorError: String?,
@@ -157,8 +157,6 @@ internal fun EditorDialog(
     onTestAction: (ActionDef) -> Unit,
     onDismiss: () -> Unit
 ) {
-    // The draft as the editor opened: leaving with anything else asks first.
-    val original = remember { editing }
     var askUnsaved by remember { mutableStateOf(false) }
     val requestClose = {
         if (hasUnsavedChanges(original, editing)) askUnsaved = true else onDismiss()
@@ -182,9 +180,12 @@ internal fun EditorDialog(
             fun Modifier.anchor(left: Boolean, key: String) = onGloballyPositioned {
                 (if (left) leftY else rightY)[key] = it.positionInParent().y.toInt()
             }
-            val hasOneShot = editing.triggers.any { it.kind == OneShotTrigger.KIND }
+            // One column scrolls with leftScroll alone; the y of both sections is measured in it.
+            val oneColumn = isOneColumnEditor()
+            val compact = isCompactEditor()
+            val canTest = editing.actions.isNotEmpty() && !testRunning
 
-            Box(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 20.dp)) {
+            Box(Modifier.fillMaxSize().padding(horizontal = if (compact) 8.dp else EDITOR_MARGIN, vertical = if (compact) 8.dp else 20.dp)) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -209,291 +210,50 @@ internal fun EditorDialog(
                     }
                     HorizontalDivider(color = CardBorder)
 
-                    // Two columns
-                    Row(modifier = Modifier.weight(1f)) {
-                        // Left: Name + Triggers
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .verticalScroll(leftScroll)
-                                .padding(16.dp, 12.dp)
-                        ) {
-                            EditorField(
-                                value = editing.name,
-                                onValueChange = { v -> onUpdate { copy(name = v) } },
-                                placeholder = stringResource(R.string.automation_rule_name_placeholder),
-                                highlight = Missing.Name in missing,
-                                enabled = !editing.saving,
-                                textStyle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary),
-                                modifier = Modifier.fillMaxWidth().anchor(true, "name"),
-                            )
-                            Spacer(Modifier.height(14.dp))
-                            SectionHeader(stringResource(R.string.automation_section_when))
-
-                            // «Все условия / Любое условие» only once there is something to combine.
-                            if (editing.triggers.size >= 2) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    ChoiceChip(stringResource(R.string.auto_ui_logic_all), editing.triggerLogic == "AND") {
-                                        onUpdate { copy(triggerLogic = "AND") }
-                                    }
-                                    // A one-shot rule combines only with «Все условия».
-                                    ChoiceChip(
-                                        stringResource(R.string.auto_ui_logic_any), editing.triggerLogic == "OR",
-                                        enabled = !hasOneShot || editing.triggerLogic == "OR",
-                                    ) {
-                                        onUpdate { copy(triggerLogic = "OR") }
-                                    }
-                                }
-                                Spacer(Modifier.height(8.dp))
-                            }
-
-                            editing.triggers.forEachIndexed { idx, trigger ->
-                                TriggerRow(
-                                    index = idx,
-                                    trigger = trigger,
-                                    places = places,
-                                    missing = missing,
-                                    showArrows = editing.triggers.size > 1,
-                                    onUpdate = { newTrigger ->
-                                        onUpdate {
-                                            copy(triggers = triggers.toMutableList().apply { set(idx, newTrigger) })
-                                        }
-                                    },
-                                    onMoveUp = if (idx > 0) {
-                                        { onUpdate { copy(triggers = triggers.moveItem(idx, up = true)) } }
-                                    } else null,
-                                    onMoveDown = if (idx < editing.triggers.lastIndex) {
-                                        { onUpdate { copy(triggers = triggers.moveItem(idx, up = false)) } }
-                                    } else null,
-                                    onDelete = {
-                                        onUpdate {
-                                            copy(triggers = triggers.toMutableList().apply { removeAt(idx) })
-                                        }
-                                    },
-                                    modifier = Modifier.anchor(true, "t$idx"),
-                                )
-                                Spacer(Modifier.height(8.dp))
-                            }
-
-                            eventTriggerWithOthers(editing.triggers)?.let { kind ->
-                                EventTriggerWarning(kind)
-                                Spacer(Modifier.height(8.dp))
-                            }
-
-                            if (editing.triggers.size < 5) {
-                                AddTriggerButton(
-                                    places = places,
-                                    highlight = Missing.NoConditions in missing,
-                                    modifier = Modifier.anchor(true, "addTrigger"),
-                                    onAdd = { t ->
-                                        onUpdate {
-                                            copy(
-                                                triggers = triggers + t,
-                                                triggerLogic = if (t.kind == OneShotTrigger.KIND) "AND" else triggerLogic,
-                                            )
-                                        }
-                                    },
-                                )
-                            }
-                        }
-
-                        // Divider
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .width(1.dp)
-                                .background(CardBorder)
-                        )
-
-                        // Right: Actions + Settings
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .verticalScroll(rightScroll)
-                                .padding(16.dp, 12.dp)
-                        ) {
-                            SectionHeader(stringResource(R.string.automation_section_then))
-
-                            editing.actions.forEachIndexed { idx, action ->
-                                ActionRow(
-                                    index = idx,
-                                    action = action,
-                                    places = places,
-                                    tgBotConnected = tgBotConnected,
-                                    highlight = missing.any { it is Missing.Action && it.action == idx + 1 },
-                                    showArrows = editing.actions.size > 1,
-                                    onUpdate = { newAction ->
-                                        onUpdate {
-                                            copy(actions = actions.toMutableList().apply { set(idx, newAction) })
-                                        }
-                                    },
-                                    onTest = onTestAction,
-                                    onMoveUp = if (idx > 0) {
-                                        { onUpdate { copy(actions = actions.moveItem(idx, up = true)) } }
-                                    } else null,
-                                    onMoveDown = if (idx < editing.actions.lastIndex) {
-                                        { onUpdate { copy(actions = actions.moveItem(idx, up = false)) } }
-                                    } else null,
-                                    onDelete = {
-                                        onUpdate {
-                                            copy(actions = actions.toMutableList().apply { removeAt(idx) })
-                                        }
-                                    },
-                                    modifier = Modifier.anchor(false, "a$idx"),
-                                )
-                                Spacer(Modifier.height(8.dp))
-                            }
-
-                            if (editing.actions.size < MAX_RULE_ACTIONS) {
-                                AddActionButton(
-                                    highlight = Missing.NoActions in missing,
-                                    modifier = Modifier.anchor(false, "addAction"),
-                                    onAdd = { a -> onUpdate { copy(actions = actions + a) } },
-                                )
-                            }
-
+                    if (oneColumn) {
+                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(leftScroll).padding(if (compact) 8.dp else 16.dp, 12.dp)) {
+                            EditorWhenSection(editing, places, missing, onUpdate) { Modifier.anchor(true, it) }
                             Spacer(Modifier.height(20.dp))
-                            SectionHeader(stringResource(R.string.automation_section_settings))
-
-                            // Cooldown: «Не чаще, чем раз в 60 с»
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(stringResource(R.string.auto_ui_cooldown), fontSize = EDITOR_TEXT, color = TextPrimary)
-                                Spacer(Modifier.width(12.dp))
-                                // The field owns its text: binding it to cooldownSeconds.toString() made an
-                                // empty field unrepresentable, so Backspace on the last digit was reverted
-                                // and the caret jumped to the start (#163). Empty commits as 0.
-                                var cooldownText by remember(editing.id) {
-                                    mutableStateOf(editing.cooldownSeconds.toString())
-                                }
-                                EditorField(
-                                    value = cooldownText,
-                                    onValueChange = { v ->
-                                        val digits = v.filter { it.isDigit() }
-                                        cooldownText = digits
-                                        onUpdate { copy(cooldownSeconds = digits.toIntOrNull() ?: 0) }
-                                    },
-                                    // Frozen while the draft is [EditingRule.saving]: onUpdate is a
-                                    // no-op then, and without this the field's own remembered text
-                                    // would still change, diverging from the frozen snapshot.
-                                    enabled = !editing.saving,
-                                    keyboardType = KeyboardType.Number,
-                                    centered = true,
-                                    modifier = Modifier.width(96.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.auto_ui_unit_s), fontSize = EDITOR_TEXT, color = TextSecondary)
+                            EditorThenSection(editing, places, tgBotConnected, missing, onUpdate, onTestAction) { Modifier.anchor(false, it) }
+                            Spacer(Modifier.height(20.dp))
+                            TestRunButton(canTest, onTestRun)
+                        }
+                    } else {
+                        Row(modifier = Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(leftScroll).padding(16.dp, 12.dp)) {
+                                EditorWhenSection(editing, places, missing, onUpdate) { Modifier.anchor(true, it) }
                             }
-                            Spacer(Modifier.height(4.dp))
-
-                            SettingRow(stringResource(R.string.automation_setting_park_only)) {
-                                Switch(
-                                    checked = editing.requirePark,
-                                    onCheckedChange = { v -> onUpdate { copy(requirePark = v) } },
-                                    colors = bydSwitchColors(),
-                                )
-                            }
-                            SettingRow(stringResource(R.string.automation_setting_confirm_before)) {
-                                Switch(
-                                    checked = editing.confirmBeforeExecute,
-                                    onCheckedChange = { v -> onUpdate { copy(confirmBeforeExecute = v) } },
-                                    colors = bydSwitchColors(),
-                                )
-                            }
-                            SettingRow(stringResource(R.string.automation_setting_once_per_trip)) {
-                                Switch(
-                                    checked = editing.fireOncePerTrip,
-                                    onCheckedChange = { v -> onUpdate { copy(fireOncePerTrip = v) } },
-                                    colors = bydSwitchColors(),
-                                )
-                            }
-                            // Play chime once when the rule fires
-                            SettingRow(stringResource(R.string.automation_setting_play_sound)) {
-                                Switch(
-                                    checked = editing.playSound,
-                                    onCheckedChange = { v -> onUpdate { copy(playSound = v) } },
-                                    colors = bydSwitchColors(),
-                                )
+                            Box(Modifier.fillMaxHeight().width(1.dp).background(CardBorder))
+                            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rightScroll).padding(16.dp, 12.dp)) {
+                                EditorThenSection(editing, places, tgBotConnected, missing, onUpdate, onTestAction) { Modifier.anchor(false, it) }
                             }
                         }
                     }
 
-                    // Footer
                     HorizontalDivider(color = CardBorder)
-                    val reason = remember(missing, context) { saveReason(missing, context) }
-                    val complete = missing.isEmpty()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp, 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // «Тестовый запуск»: every action now, as if the conditions had matched.
-                        Column(modifier = Modifier.widthIn(max = 360.dp).padding(end = 16.dp)) {
-                            OutlinedEditorButton(
-                                stringResource(R.string.automation_test_run_button),
-                                enabled = editing.actions.isNotEmpty() && !testRunning,
-                                leadingIcon = Icons.Outlined.PlayArrow,
-                                onClick = onTestRun,
-                            )
-                            Text(
-                                stringResource(R.string.automation_test_run_hint),
-                                fontSize = 14.sp, color = TextSecondary, lineHeight = 18.sp,
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                        }
-                        // What is still missing, or why the last save was refused.
-                        Row(
-                            modifier = Modifier.weight(1f).padding(end = 12.dp),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val line = editorError ?: reason
-                            if (line != null) {
-                                Icon(
-                                    Icons.Outlined.WarningAmber, null,
-                                    tint = if (editorError != null) SocRed else AccentOrange,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    line, fontSize = EDITOR_TEXT, lineHeight = 22.sp,
-                                    color = if (editorError != null) SocRed else AccentOrange,
-                                )
+                    EditorFooter(
+                        editing = editing,
+                        error = editorError,
+                        reason = remember(missing, context) { saveReason(missing, context) },
+                        stacked = oneColumn,
+                        canTest = canTest,
+                        canShare = missing.isEmpty() && shareEnabled,
+                        onTestRun = onTestRun,
+                        onCancel = requestClose,
+                        onShare = onShare,
+                        complete = missing.isEmpty(),
+                        // Grey while something is missing; a tap then scrolls to the first such place.
+                        onSave = {
+                            val first = missing.firstOrNull()
+                            if (first == null) {
+                                onSave()
+                            } else {
+                                val (left, key) = first.anchor()
+                                val y = (if (left) leftY else rightY)[key] ?: 0
+                                scope.launch { (if (left || oneColumn) leftScroll else rightScroll).animateScrollTo(y) }
                             }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedEditorButton(stringResource(R.string.automation_cancel_button), onClick = requestClose)
-                            OutlinedEditorButton(
-                                stringResource(R.string.automation_share_button),
-                                enabled = complete && shareEnabled,
-                                onClick = onShare,
-                            )
-                            // Grey while something is missing; a tap then scrolls to the first such place.
-                            Button(
-                                onClick = {
-                                    val first = missing.firstOrNull()
-                                    if (first == null) {
-                                        onSave()
-                                    } else {
-                                        val (left, key) = first.anchor()
-                                        val y = (if (left) leftY else rightY)[key] ?: 0
-                                        scope.launch { (if (left) leftScroll else rightScroll).animateScrollTo(y) }
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (complete) AccentGreen else CardSurfaceElevated,
-                                    contentColor = if (complete) NavyDark else TextSecondary,
-                                ),
-                                shape = FIELD_SHAPE,
-                                enabled = !editing.saving,
-                            ) { Text(stringResource(R.string.automation_save_button), fontSize = EDITOR_TEXT, fontWeight = FontWeight.SemiBold) }
-                        }
-                    }
+                        },
+                    )
                 }
                 message?.let { MessagePill(it, Modifier.align(Alignment.BottomCenter)) }
             }
@@ -510,6 +270,7 @@ internal fun EditorDialog(
 }
 
 /** «Сохранить изменения?»: «Не сохранять» stands alone on the left, far from «Сохранить». */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun UnsavedChangesDialog(onDiscard: () -> Unit, onCancel: () -> Unit, onSave: () -> Unit) {
     Dialog(onDismissRequest = onCancel) {
@@ -524,16 +285,17 @@ private fun UnsavedChangesDialog(onDiscard: () -> Unit, onCancel: () -> Unit, on
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.auto_ui_unsaved_text), fontSize = EDITOR_TEXT, color = TextSecondary)
                 Spacer(Modifier.height(20.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(Modifier.fillMaxWidth()) {
                     TextButton(onClick = onDiscard) {
                         Text(stringResource(R.string.auto_ui_unsaved_discard), fontSize = EDITOR_TEXT, color = AccentOrange)
                     }
-                    Spacer(Modifier.weight(1f).widthIn(min = 24.dp))
-                    TextButton(onClick = onCancel) {
-                        Text(stringResource(R.string.automation_cancel_button), fontSize = EDITOR_TEXT, color = TextSecondary)
-                    }
-                    TextButton(onClick = onSave) {
-                        Text(stringResource(R.string.automation_save_button), fontSize = EDITOR_TEXT, color = AccentGreen)
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onCancel) {
+                            Text(stringResource(R.string.automation_cancel_button), fontSize = EDITOR_TEXT, color = TextSecondary)
+                        }
+                        TextButton(onClick = onSave) {
+                            Text(stringResource(R.string.automation_save_button), fontSize = EDITOR_TEXT, color = AccentGreen)
+                        }
                     }
                 }
             }
@@ -543,7 +305,7 @@ private fun UnsavedChangesDialog(onDiscard: () -> Unit, onCancel: () -> Unit, on
 
 /** A widget button, a steering key or a voice phrase fires the rule at once: the other conditions are not checked. */
 @Composable
-private fun EventTriggerWarning(kind: String) {
+internal fun EventTriggerWarning(kind: String) {
     val name = stringResource(
         when (kind) {
             "button_press" -> R.string.auto_ui_event_button
@@ -568,7 +330,7 @@ private fun EventTriggerWarning(kind: String) {
 }
 
 @Composable
-private fun OutlinedEditorButton(
+internal fun OutlinedEditorButton(
     label: String,
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
@@ -648,7 +410,7 @@ internal fun EditorField(
 
 /** A selectable chip: green filled when selected, 40dp to see, 48dp to touch. */
 @Composable
-private fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun ChoiceChip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .minimumInteractiveComponentSize()
@@ -784,7 +546,7 @@ private fun triggerTitle(kind: String): String = stringResource(
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun TriggerRow(
+internal fun TriggerRow(
     index: Int,
     trigger: TriggerDef,
     places: List<PlaceEntity>,
@@ -798,6 +560,7 @@ private fun TriggerRow(
 ) {
     val context = LocalContext.current
     val n = index + 1
+    val compact = isCompactEditor()
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -827,7 +590,7 @@ private fun TriggerRow(
                     }
                 }
             }
-            RowButtons(showArrows, onMoveUp, onMoveDown, onDelete)
+            if (!compact) RowButtons(showArrows, onMoveUp, onMoveDown, onDelete)
         }
         Column(Modifier.padding(start = 24.dp, end = 8.dp)) {
             when (trigger.kind) {
@@ -851,6 +614,11 @@ private fun TriggerRow(
                         onUpdate = onUpdate,
                     )
                 }
+            }
+        }
+        if (compact) {
+            Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                RowButtons(showArrows, onMoveUp, onMoveDown, onDelete)
             }
         }
     }

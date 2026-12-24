@@ -1,5 +1,6 @@
 package com.bydmate.app.voice
 
+import com.bydmate.app.voice.free.Understanding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,7 +9,7 @@ import org.junit.Test
  * How a driver really talks, Polish and Ukrainian (test resources voice/natural_speech_*.tsv): casual
  * phrasing, fillers, polite and imperative forms, number words, compounds, questions, free text, and
  * what must be refused. Expectations come from what the driver meant and what is safe, not from the
- * dictionary's output. MUST entries are required; REJECT entries must never execute; ASPIRATIONAL
+ * dictionary's output. MUST entries are required; REJECT entries are never done, at most asked about; ASPIRATIONAL
  * entries are doubtful against the templates and are only reported, but may never run a wrong action.
  */
 class NaturalSpeechCorpusPlUkTest {
@@ -31,8 +32,12 @@ class NaturalSpeechCorpusPlUkTest {
     private val pl by lazy { load("voice/natural_speech_pl.tsv") }
     private val uk by lazy { load("voice/natural_speech_uk.tsv") }
 
-    private fun parse(e: Entry, pack: VoiceLangPack, fuzzy: Boolean): ParseResult =
-        NluParser.parse(e.text, TestDictionaries.of(pack), pack, fuzzy)
+    /** What is done at once, or which options are asked about. */
+    private fun parse(e: Entry, pack: VoiceLangPack): ParseResult =
+        when (val u = TestUnderstanding.of(e.text, pack.language)) {
+            is Understanding.Which -> ParseResult.Choice(u.options)
+            else -> TestUnderstanding.ran(u)
+        }
 
     private fun shown(r: ParseResult) = RuGoldenCorpus.render(r)
 
@@ -58,7 +63,7 @@ class NaturalSpeechCorpusPlUkTest {
 
     private fun assertMust(pack: VoiceLangPack, entries: List<Entry>) {
         val wrong = entries.filter { it.kind == Kind.MUST }
-            .map { it to shown(parse(it, pack, fuzzy = false)) }
+            .map { it to shown(parse(it, pack)) }
             .filter { (e, got) -> got != e.expected }
             .map { (e, got) -> "'${e.text}' expected ${e.expected} got $got" }
         assertEquals("${pack.name}: ${wrong.size} natural phrases not understood", emptyList<String>(), wrong)
@@ -72,16 +77,10 @@ class NaturalSpeechCorpusPlUkTest {
 
     private fun assertReject(pack: VoiceLangPack, entries: List<Entry>) {
         val rejects = entries.filter { it.kind == Kind.REJECT }
-        val executed = rejects.map { it to shown(parse(it, pack, fuzzy = false)) }
-            .filter { (_, got) -> got != RuGoldenCorpus.UNRECOGNIZED }
-            .map { (e, got) -> "'${e.text}' -> $got" }
+        val executed = rejects.map { it to TestUnderstanding.ran(it.text, pack.language) }
+            .filter { (_, got) -> got != ParseResult.Unrecognized }
+            .map { (e, got) -> "'${e.text}' -> ${shown(got)}" }
         assertEquals("${pack.name}: refused phrases that ran", emptyList<String>(), executed)
-        val fuzzyRan = rejects.mapNotNull { e ->
-            val r = parse(e, pack, fuzzy = true)
-            val onlySafe = r is ParseResult.Command && r.commands.all { it in FUZZY_SAFE_COMMANDS }
-            "'${e.text}' -> ${shown(r)}".takeIf { r != ParseResult.Unrecognized && !onlySafe }
-        }
-        assertEquals("${pack.name}: refused phrases that ran with fuzzy matching", emptyList<String>(), fuzzyRan)
     }
 
     @Test fun `Polish negations, ambiguity, nonsense and out of scope are refused`() = assertReject(VoiceLangPack.PL, pl)
@@ -91,12 +90,9 @@ class NaturalSpeechCorpusPlUkTest {
     // --- (3) no phrase ever runs something other than what was meant ---
 
     private fun assertNoWrongExecution(pack: VoiceLangPack, entries: List<Entry>) {
-        val wrong = entries.filter { it.kind != Kind.REJECT }.flatMap { e ->
-            listOf(false, true).mapNotNull { fuzzy ->
-                val r = parse(e, pack, fuzzy)
-                "'${e.text}' fuzzy=$fuzzy expected ${e.expected} got ${shown(r)}"
-                    .takeIf { r != ParseResult.Unrecognized && shown(r) != e.expected }
-            }
+        val wrong = entries.filter { it.kind != Kind.REJECT }.mapNotNull { e ->
+            val r = parse(e, pack)
+            "'${e.text}' expected ${e.expected} got ${shown(r)}".takeIf { r != ParseResult.Unrecognized && shown(r) != e.expected }
         }
         assertEquals("${pack.name}: a wrong result is worse than a refusal", emptyList<String>(), wrong)
     }
@@ -109,9 +105,9 @@ class NaturalSpeechCorpusPlUkTest {
 
     private fun report(pack: VoiceLangPack, entries: List<Entry>) {
         val asp = entries.filter { it.kind == Kind.ASPIRATIONAL }
-        val missed = asp.filter { shown(parse(it, pack, fuzzy = false)) != it.expected }
+        val missed = asp.filter { shown(parse(it, pack)) != it.expected }
         println("NATURAL_CORPUS lang=${pack.name} total=${asp.size} understood=${asp.size - missed.size} missed=${missed.size}")
-        missed.forEach { println("NATURAL_CORPUS_MISSED lang=${pack.name} '${it.text}' expected ${it.expected} got ${shown(parse(it, pack, false))}") }
+        missed.forEach { println("NATURAL_CORPUS_MISSED lang=${pack.name} '${it.text}' expected ${it.expected} got ${shown(parse(it, pack))}") }
         assertTrue(asp.isNotEmpty())
     }
 

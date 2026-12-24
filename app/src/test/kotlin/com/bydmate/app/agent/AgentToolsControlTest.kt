@@ -1,10 +1,12 @@
 package com.bydmate.app.agent
 
+import android.app.NotificationManager
 import android.content.Context
 import com.bydmate.app.data.automation.ActionDispatcher
 import com.bydmate.app.data.automation.AutomationEngine
 import com.bydmate.app.data.automation.DispatchResult
 import com.bydmate.app.data.automation.VoiceFireResult
+import com.bydmate.app.data.automation.testDispatcher
 import com.bydmate.app.data.local.dao.ChargeDao
 import com.bydmate.app.data.local.dao.RuleDao
 import com.bydmate.app.data.local.dao.TripDao
@@ -13,6 +15,7 @@ import com.bydmate.app.data.local.entity.RuleEntity
 import com.bydmate.app.data.repository.PlaceRepository
 import com.bydmate.app.data.remote.OpenRouterClient
 import com.bydmate.app.data.repository.SettingsRepository
+import com.bydmate.app.data.vehicle.VehicleApi
 import com.bydmate.app.domain.battery.BatteryStateRepository
 import com.bydmate.app.domain.calculator.RangeCalculator
 import com.bydmate.app.voice.VoiceGate
@@ -234,6 +237,36 @@ class AgentToolsControlTest {
         t.execute(call("vehicle_control", """{"command":"车门解锁"}"""))
         // Live data (null) must reach the dispatcher, not the non-null staleSnapshot.
         coVerify { dispatcher.dispatch(any(), null) }
+    }
+
+    // The real dispatcher: neither the tool call nor the driver's "confirm" tap opens the rear
+    // trunk of a car that moves or does not report its speed.
+    @Test fun rear_trunk_opens_after_confirm_only_at_fresh_zero_speed() = runTest {
+        every { gate.vehicleSnapshot() } returns AgentToolsReadTest.snapshot(speed = 0)
+        val vehicleApi = mockk<VehicleApi> { coEvery { dispatch(any()) } returns Result.success(Unit) }
+        val strings = mockk<Context>(relaxed = true) {
+            every { createConfigurationContext(any()) } answers { self as Context }
+            every { getSystemService(Context.NOTIFICATION_SERVICE) } returns mockk<NotificationManager>(relaxed = true)
+        }
+        val real = testDispatcher(vehicleApi = vehicleApi, context = strings)
+        val t = agentTools(gate = gate, actionDispatcher = real, context = context)
+        t.confirmScope = CoroutineScope(Dispatchers.Unconfined)
+        var confirm: () -> Unit = {}
+        t.confirmGate = { _, _, _, onConfirm, _ -> confirm = onConfirm; true }
+
+        real.readSpeedNow = { 0 }
+        t.execute(call("vehicle_control", """{"command":"trunk_open"}"""))
+        coVerify(exactly = 0) { vehicleApi.dispatch(any()) }   // nothing before the tap
+
+        real.readSpeedNow = { 5 }
+        confirm()
+        real.readSpeedNow = { null }
+        confirm()
+        coVerify(exactly = 0) { vehicleApi.dispatch(any()) }
+
+        real.readSpeedNow = { 0 }
+        confirm()
+        coVerify(exactly = 1) { vehicleApi.dispatch("开后备箱") }
     }
 
     // --- set_sentry ---

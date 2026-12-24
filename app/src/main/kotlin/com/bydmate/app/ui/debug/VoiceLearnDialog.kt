@@ -4,19 +4,26 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bydmate.app.R
-import com.bydmate.app.ui.theme.TextSecondary
+import com.bydmate.app.ui.components.AppAlertDialog
+import com.bydmate.app.ui.theme.TextPrimary
 import com.bydmate.app.voice.AliasError
 
 @StringRes
@@ -40,34 +47,45 @@ internal fun VoiceLearnDialog(
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.voice_learn_title)) },
         text = {
-            Column {
-                Text(stringResource(R.string.voice_learn_heard, state.heard))
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.voice_learn_heard, state.heard), fontSize = 18.sp)
                 OutlinedTextField(
                     value = state.target,
                     onValueChange = onTargetChange,
-                    label = { Text(stringResource(R.string.voice_learn_target_label)) },
+                    label = { Text(stringResource(R.string.voice_learn_target_label), fontSize = 16.sp) },
+                    textStyle = LocalTextStyle.current.copy(fontSize = 18.sp),
                     singleLine = true,
                     isError = state.error != null,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
-                state.error?.let { Text(stringResource(it.messageRes()), fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
+                state.error?.let { Text(stringResource(it.messageRes()), fontSize = 16.sp, color = MaterialTheme.colorScheme.error) }
                 state.suggestions.forEach {
                     Text(
                         it,
-                        fontSize = 14.sp,
-                        color = TextSecondary,
-                        modifier = Modifier.fillMaxWidth().clickable { onTargetChange(it) }.padding(vertical = 6.dp),
+                        fontSize = 18.sp,
+                        color = TextPrimary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button) { onTargetChange(it) }
+                            .heightIn(min = TOUCH_MIN)
+                            .wrapContentHeight(Alignment.CenterVertically),
                     )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onSave, enabled = state.target.isNotBlank()) { Text(stringResource(R.string.voice_learn_save)) }
+            TextButton(onClick = onSave, enabled = state.target.isNotBlank(), modifier = Modifier.heightIn(min = TOUCH_MIN)) {
+                Text(stringResource(R.string.voice_learn_save), fontSize = 16.sp)
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.voice_learn_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = TOUCH_MIN)) {
+                Text(stringResource(R.string.voice_learn_cancel), fontSize = 16.sp)
+            }
+        },
     )
 }

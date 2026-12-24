@@ -8,6 +8,7 @@ import com.bydmate.app.data.local.entity.ActionDef
 import com.bydmate.app.data.local.entity.RuleEntity
 import com.bydmate.app.data.remote.diParsData
 import com.bydmate.app.data.repository.PlaceRepository
+import com.bydmate.app.data.vehicle.VehicleApi
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.coVerify
@@ -164,5 +165,25 @@ class AutomationEngineVoiceFireTest {
         val dispatcher = mockk<ActionDispatcher>(relaxed = true)
         assertEquals(VoiceFireResult.SpeedUnknown, engine(ruleDao, dispatcher).fireVoiceRule(7, null))
         coVerify(exactly = 0) { dispatcher.dispatch(any(), any()) }
+    }
+
+    // The real dispatcher: a rule must not be a way around the standstill gate of the rear trunk.
+    @Test fun `a rule opens the rear trunk only at a fresh zero speed and still runs its other steps`() = runBlocking {
+        val open = ActionDef(command = "开后备箱", displayName = "Bagażnik", kind = "param")
+        val close = ActionDef(command = "车窗关闭", displayName = "Okna", kind = "param")
+        for ((speed, opened) in listOf(null to 0, 5 to 0, 0 to 1)) {
+            val ruleDao = mockk<RuleDao> {
+                coEvery { getById(7) } returns rule(actions = listOf(open, close))
+                coJustRun { updateLastTriggered(any(), any()) }
+            }
+            val vehicleApi = mockk<VehicleApi> { coEvery { dispatch(any()) } returns Result.success(Unit) }
+            val dispatcher = testDispatcher(vehicleApi = vehicleApi, context = ApplicationProvider.getApplicationContext())
+            dispatcher.readSpeedNow = { speed }
+
+            engine(ruleDao, dispatcher).fireVoiceRule(7, diParsData(speed = 0))
+
+            coVerify(timeout = 5000, exactly = 1) { vehicleApi.dispatch("车窗关闭") }
+            coVerify(exactly = opened) { vehicleApi.dispatch("开后备箱") }
+        }
     }
 }

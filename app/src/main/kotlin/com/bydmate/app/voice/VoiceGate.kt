@@ -34,3 +34,10 @@ interface VoiceGate {
     /** True when the session closes itself after a done command or a final agent answer. */
     fun closeAfterCommand(): Boolean = false
 }
+
+private const val MAX_SNAPSHOT_AGE_MS = 30_000L
+
+/** The snapshot while it still tells how the car is now: it is never cleared when the car stops answering,
+ *  so one older than half a minute, or of unknown age, is no reading. */
+internal fun VoiceGate.freshSnapshot(): DiParsData? =
+    vehicleSnapshot()?.takeIf { snapshotAgeMs()?.let { age -> age <= MAX_SNAPSHOT_AGE_MS } == true }

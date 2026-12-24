@@ -15,7 +15,21 @@ class GigaAmVadConfigTest {
     fun vad_config_pinned() {
         assertEquals(0.4f, GigaAmAsrEngine.VAD_THRESHOLD)
         assertEquals(0.8f, GigaAmAsrEngine.VAD_MIN_SILENCE_SEC)
-        assertEquals(0.25f, GigaAmAsrEngine.VAD_MIN_SPEECH_SEC)
         assertEquals(15.0f, GigaAmAsrEngine.VAD_MAX_SPEECH_SEC)
+    }
+
+    @Test
+    fun `only the PL and UK model gets the settings for one-word answers`() {
+        assertEquals(
+            VadTuning(minSpeechSec = 0.10f, preRollMs = 600, quietAfterNoiseEnd = true),
+            VadTuning.forKind(AsrModelKind.TRANSDUCER),
+        )
+        for (kind in listOf(AsrModelKind.CTC, AsrModelKind.CANARY)) {
+            assertEquals(
+                "$kind",
+                VadTuning(minSpeechSec = 0.25f, preRollMs = 400, quietAfterNoiseEnd = false),
+                VadTuning.forKind(kind),
+            )
+        }
     }
 }

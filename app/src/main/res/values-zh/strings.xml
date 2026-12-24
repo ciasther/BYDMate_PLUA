@@ -160,8 +160,6 @@
     <string name="settings_reset_seat_channel_hint">更换车辆后座椅加热或通风失效时使用</string>
     <string name="settings_reset_trip_source">重置行程数据源检测</string>
     <string name="settings_reset_trip_source_hint">如果行程未被记录：应用将重新检测车辆是否维护自己的行程数据库，必要时启用内置记录</string>
-    <string name="orb_you">你：</string>
-    <string name="orb_agent">助手：</string>
     <string name="settings_voice_native_assistant_header">BYD 原车语音助手</string>
     <string name="settings_voice_disable_native_label">关闭原车语音助手</string>
     <string name="settings_voice_disable_native_description">隐藏 BYD 内置语音助手，避免其打断。快捷指令应用会随之消失，它是语音助手的一部分。可恢复：关闭此开关并重启车机，两者都会回来。卸载 BYDMate 前请先关闭此开关，否则原车语音助手会一直处于关闭状态。</string>
@@ -514,7 +512,6 @@
 
     <!-- Welcome Wizard -->
     <string name="welcome_step_indicator">第 %1$d 步，共 %2$d 步</string>
-    <string name="welcome_language_title">应用语言</string>
     <string name="welcome_next_button">下一步</string>
     <string name="welcome_battery_section_title">电池</string>
     <string name="welcome_battery_capacity_hint">请以车辆参数为准。钛3：72.9 kWh（纯电）或 31.8 kWh（插混）</string>
@@ -523,7 +520,7 @@
     <string name="welcome_tariff_dc_label">快充电价（%1$s/kWh）</string>
     <string name="welcome_autostart_step_title">DiLink 自启动</string>
     <string name="welcome_autostart_step_description">要让 BYDMate 在车机开机时自动启动：</string>
-    <string name="welcome_autostart_instruction_1">1. 点击右侧按钮</string>
+    <string name="welcome_autostart_instruction_1">1. 点击下方按钮</string>
     <string name="welcome_autostart_instruction_2">2. 在列表中找到 BYDMate</string>
     <string name="welcome_autostart_instruction_3">3. 开关必须处于关闭（OFF）状态</string>
     <string name="welcome_autostart_off_note">OFF = 允许自启动。这是一个黑名单：被禁用的应用可以自行启动。</string>
@@ -533,7 +530,6 @@
     <string name="welcome_autostart_dilink_instruction">Di+ → Predefined → Startup tasks</string>
     <string name="welcome_autostart_command_copied_toast">已复制！</string>
     <string name="welcome_autostart_command_explanation">打开应用 = "open app" + 包名。\n两个应用用分号分隔：\n打开应用ru.yandex.yandexnavi;打开应用com.bydmate.app</string>
-    <string name="welcome_system_settings_section_title">系统设置</string>
     <string name="welcome_autostart_open_settings_button">打开自启动设置</string>
     <string name="welcome_autostart_open_settings_error">无法打开 DiLink 自启动设置。已打开应用设置。</string>
     <string name="welcome_loading_default">加载中...</string>
@@ -1151,8 +1147,8 @@
     <string name="auto_act_ac_off">关闭空调</string>
     <string name="auto_act_ac_auto_on">空调自动</string>
     <string name="auto_act_ac_auto_off">空调手动</string>
-    <string name="auto_act_mirror_heat_on">后视镜加热开</string>
-    <string name="auto_act_mirror_heat_off">后视镜加热关</string>
+    <string name="auto_act_mirror_heat_on">后窗和后视镜加热开</string>
+    <string name="auto_act_mirror_heat_off">后窗和后视镜加热关</string>
     <string name="auto_act_steering_heat_on">方向盘加热开</string>
     <string name="auto_act_steering_heat_off">方向盘加热关</string>
     <string name="steering_heat_not_equipped">这辆车没有方向盘加热</string>
@@ -1345,11 +1341,8 @@
     <!-- Voice control (Phase 0) -->
     <string name="settings_section_voice_agent">助手</string>
     <string name="settings_voice_close_after_command_label">命令执行后关闭助手</string>
-    <string name="settings_voice_close_after_command_description">命令执行完或回答后，助手会自动关闭。如果助手提出了问题，会等待你的回答。</string>
     <string name="settings_voice_model_downloading">下载中… %1$d%%</string>
     <string name="settings_voice_model_unpacking">解压中… %1$d%%</string>
-    <string name="voice_listening">聆听中</string>
-    <string name="voice_thinking">思考中</string>
     <string name="voice_error_model_missing">语音模型尚未下载。请在设置的助手部分下载。</string>
     <string name="voice_error_cloud_stt_missing">该语言的语音识别需要 OpenRouter 密钥和语音检测器。请在设置的助手部分打开“语言”页面。</string>
     <string name="voice_block_park_required">需要挂入 P 挡</string>
@@ -1368,11 +1361,6 @@
     <!-- Voice journal: debug screen with the last voice sessions -->
     <string name="settings_voice_journal_entry_title">语音日志</string>
     <string name="settings_voice_journal_entry_description">最近50次语音会话</string>
-    <string name="voice_journal_route_nlu">命令</string>
-    <string name="voice_journal_route_automation">自动化</string>
-    <string name="voice_journal_route_agent">助手</string>
-    <string name="voice_journal_route_refused">拒绝</string>
-    <string name="voice_journal_timing">识别 %1$d 毫秒，执行 %2$d 毫秒</string>
 
     <!-- TTS: offline synthesis of agent replies (Phase 2) -->
     <string name="settings_tts_toggle">朗读智能体回复</string>
@@ -2460,7 +2448,6 @@
     <string name="setup_btn_q">方向盘按键</string>
     <string name="setup_btn_hint">用此按键唤醒助手。</string>
     <string name="setup_test_q">试一下</string>
-    <string name="setup_test_hint">按下方向盘按键并说出这句话。</string>
     <string name="setup_mode_offline_title">仅车辆控制命令</string>
     <string name="setup_mode_offline_badge">无需联网</string>
     <string name="setup_mode_offline_desc">车窗、空调、加热、音乐。免费，离线可用。</string>
@@ -2634,5 +2621,4 @@
     <string name="settings_preset_warn_voice_lang_agent">助手语言“%1$s”将更改语音代理的工作模式</string>
     <string name="settings_preset_warn_voice_lang_voice">助手语言“%1$s”将选择匹配的播报语音</string>
     <string name="settings_preset_warn_unknown_keys">已跳过 %1$d 个未知参数（可能来自其他版本的应用）</string>
-    <string name="setup_asr_desc_parakeet">本地波兰语和乌克兰语语音识别。两种语言共用一个 NVIDIA Parakeet 模型，下载约 490 MB。下载后无需联网即可使用。</string>
 </resources>

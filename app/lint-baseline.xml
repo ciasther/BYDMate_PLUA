@@ -334,17 +334,6 @@
     <issue
         id="ProduceStateDoesNotAssignValue"
         message="produceState calls should assign `value` inside the producer lambda"
-        errorLine1="                        val durationText by produceState("
-        errorLine2="                                            ~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/bydmate/app/ui/dashboard/DashboardScreen.kt"
-            line="138"
-            column="45"/>
-    </issue>
-
-    <issue
-        id="ProduceStateDoesNotAssignValue"
-        message="produceState calls should assign `value` inside the producer lambda"
         errorLine1="    val durationText by produceState(initialValue = formatDurationShort(context, sessionStartedAt), sessionStartedAt) {"
         errorLine2="                        ~~~~~~~~~~~~">
         <location

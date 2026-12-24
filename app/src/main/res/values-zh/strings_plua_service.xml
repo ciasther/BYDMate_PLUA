@@ -7,4 +7,6 @@
     <string name="plua_service_compat_unverified">该车型上的运行尚未经过测试确认</string>
     <string name="plua_service_update_backup_hint">更新前请先备份</string>
     <string name="plua_service_update_backup_button">备份</string>
+    <string name="plua_service_update_no_internet">无网络连接。请检查网络后重试。</string>
+    <string name="plua_service_update_check_failed">无法检查更新</string>
 </resources>

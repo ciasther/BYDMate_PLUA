@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import com.bydmate.app.data.automation.RouteNavigatorUris
+import com.bydmate.app.R
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.diagnostics.TraceRecorder
@@ -1275,8 +1276,11 @@ class SettingsViewModelTest {
     @Test fun `the diagnostic header text is pinned as a whole`() = runTest {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         // The header prints process-wide state that another test class in the same JVM may have left behind:
-        // the self-heal history and the live state of the cluster projection object. Both start as on a cold start.
+        // the self-heal history, the projection journal, the wheel key counters and the live state of the cluster
+        // projection object. All start as on a cold start.
         com.bydmate.app.service.GrantSelfHeal.clearHistory()
+        com.bydmate.app.cluster.ClusterProcessState.forgetJournal()
+        com.bydmate.app.cluster.ClusterProcessState.clearKeyCounters()
         io.mockk.mockkObject(com.bydmate.app.cluster.ClusterProjectionManager)
         io.mockk.every { com.bydmate.app.cluster.ClusterProjectionManager.diag() } returns
             com.bydmate.app.cluster.ClusterProjectionManager.Diag(
@@ -3472,5 +3476,41 @@ class SettingsViewModelTest {
 
         assertEquals(stored, settingsDao.map)
         assertEquals(state, vm.uiState.value)
+    }
+
+    // --- a failed update ---
+
+    /** The text of the error after [action], with [error] thrown by the check or, [onDownload], by the download. */
+    private fun updateError(error: Exception, onDownload: Boolean, action: (SettingsViewModel) -> Unit): String {
+        val info = UpdateChecker.UpdateInfo("9.9.9", "https://example.invalid/a.apk", "")
+        val checker = mockk<UpdateChecker>(relaxed = true)
+        if (onDownload) {
+            coEvery { checker.checkForUpdate(any(), any()) } returns info
+            coEvery { checker.downloadAndInstall(any(), any(), any()) } throws error
+        } else {
+            coEvery { checker.checkForUpdate(any(), any()) } throws error
+        }
+        val vm = buildViewModel(updateChecker = checker)
+        testDispatcher.scheduler.advanceUntilIdle()
+        action(vm)
+        testDispatcher.scheduler.advanceUntilIdle()
+        return (vm.uiState.value.updateDialogState as UpdateState.Error).message
+    }
+
+    @Test
+    fun `a failed update shows a plain text and never that of the exception`() = runTest {
+        val strings = com.bydmate.app.util.AppStrings(ApplicationProvider.getApplicationContext())
+        val offline = strings.get(R.string.plua_service_update_no_internet)
+        val checkFailed = strings.get(R.string.plua_service_update_check_failed)
+        val downloadFailed = strings.get(R.string.update_download_failed)
+        val noNetwork = java.io.IOException("raw outer", java.net.UnknownHostException("raw api.github.com"))
+        val broken = IllegalStateException("raw HTTP 500")
+
+        assertEquals(offline, updateError(noNetwork, onDownload = false) { it.checkForUpdate() })
+        assertEquals(checkFailed, updateError(broken, onDownload = false) { it.checkForUpdate() })
+        for (onDownload in listOf(false, true)) {
+            assertEquals(offline, updateError(noNetwork, onDownload) { it.downloadUpdate() })
+            assertEquals(downloadFailed, updateError(broken, onDownload) { it.downloadUpdate() })
+        }
     }
 }

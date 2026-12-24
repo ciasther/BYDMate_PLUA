@@ -32,14 +32,26 @@ class VehicleQuestionStatusTest {
         )
     }
 
-    @Test fun `tire pressure with one wheel missing, zero or negative has no answer`() {
+    @Test fun `tire pressure with one wheel missing, zero or negative says the others and names it`() {
         val full = listOf(210, 220, 230, 240)
+        val said = mapOf(
+            pl to Triple("Ciśnienie w oponach: ", listOf("lewa przednia", "prawa przednia", "lewa tylna", "prawa tylna"), " bara. Brak odczytu: "),
+            uk to Triple("Тиск у шинах: ", listOf("ліва передня", "права передня", "ліва задня", "права задня"), " бара. Немає даних: "),
+        )
         for (bad in listOf(null, 0, -5)) for (wheel in 0..3) {
             val v = full.mapIndexed { i, kpa -> if (i == wheel) bad else kpa }
             val d = diParsData(tirePressFL = v[0], tirePressFR = v[1], tirePressRL = v[2], tirePressRR = v[3])
-            for (language in listOf(pl, uk)) {
-                assertNull("wheel $wheel = $bad $language", say(VehicleQuestion.TIRE_PRESSURE, d, language))
+            for ((language, text) in said) {
+                val known = (0..3).filter { it != wheel }.joinToString(", ") { "${text.second[it]} 2,${it + 1}" }
+                assertEquals(text.first + known + text.third + text.second[wheel] + ".", say(VehicleQuestion.TIRE_PRESSURE, d, language))
             }
+        }
+    }
+
+    @Test fun `tire pressure with no wheel read has no answer`() {
+        for (language in listOf(pl, uk)) {
+            assertNull(say(VehicleQuestion.TIRE_PRESSURE, diParsData(), language))
+            assertNull(say(VehicleQuestion.TIRE_PRESSURE, diParsData(tirePressFL = 0, tirePressFR = -1), language))
         }
     }
 
@@ -180,22 +192,42 @@ class VehicleQuestionStatusTest {
         )
     }
 
-    @Test fun `a missing or out of range reading is never reported as closed`() {
-        val missing: List<(DiParsData) -> DiParsData> = listOf(
-            { it.copy(doorFL = null) }, { it.copy(doorFR = null) }, { it.copy(doorRL = null) }, { it.copy(doorRR = null) },
-            { it.copy(windowFL = null) }, { it.copy(windowFR = null) }, { it.copy(windowRL = null) },
-            { it.copy(windowRR = null) }, { it.copy(sunroof = null) }, { it.copy(trunk = null) }, { it.copy(hood = null) },
-            { it.copy(trunk = 0) }, { it.copy(trunk = 4) }, { it.copy(doorFL = 2) }, { it.copy(windowFL = 101) },
-            { it.copy(windowRL = -1) }, { it.copy(hood = 2) },
+    @Test fun `a missing or out of range reading is named, never reported as closed`() {
+        val missing: List<Triple<String, String, (DiParsData) -> DiParsData>> = listOf(
+            Triple("lewe przednie drzwi", "ліві передні двері") { it.copy(doorFL = null) },
+            Triple("prawe przednie drzwi", "праві передні двері") { it.copy(doorFR = null) },
+            Triple("lewe tylne drzwi", "ліві задні двері") { it.copy(doorRL = null) },
+            Triple("prawe tylne drzwi", "праві задні двері") { it.copy(doorRR = null) },
+            Triple("okno kierowcy", "вікно водія") { it.copy(windowFL = null) },
+            Triple("okno pasażera", "вікно пасажира") { it.copy(windowFR = null) },
+            Triple("lewa tylna szyba", "ліве заднє вікно") { it.copy(windowRL = null) },
+            Triple("prawa tylna szyba", "праве заднє вікно") { it.copy(windowRR = null) },
+            Triple("bagażnik", "багажник") { it.copy(trunk = null) },
+            Triple("maska", "капот") { it.copy(hood = null) },
+            Triple("bagażnik", "багажник") { it.copy(trunk = 0) },
+            Triple("bagażnik", "багажник") { it.copy(trunk = 4) },
+            Triple("lewe przednie drzwi", "ліві передні двері") { it.copy(doorFL = 2) },
+            Triple("okno kierowcy", "вікно водія") { it.copy(windowFL = 101) },
+            Triple("lewa tylna szyba", "ліве заднє вікно") { it.copy(windowRL = -1) },
+            Triple("maska", "капот") { it.copy(hood = 2) },
         )
-        for ((i, change) in missing.withIndex()) for (language in listOf(pl, uk)) {
-            assertNull("case $i $language", say(VehicleQuestion.ALL_CLOSED, change(closedCar()), language))
+        for ((namePl, nameUk, change) in missing) {
+            val d = change(closedCar())
+            assertEquals("Odczytane drzwi i okna są zamknięte. Brak odczytu: $namePl.", say(VehicleQuestion.ALL_CLOSED, d, pl))
+            assertEquals("Відомі двері й вікна зачинені. Немає даних: $nameUk.", say(VehicleQuestion.ALL_CLOSED, d, uk))
         }
         assertNull(say(VehicleQuestion.ALL_CLOSED, diParsData(), pl))
     }
 
-    @Test fun `a missing reading hides an open part too, not a half answer`() {
-        assertNull(say(VehicleQuestion.ALL_CLOSED, closedCar().copy(doorFL = 1, hood = null), pl))
+    @Test fun `a car without a sunroof is simply closed`() {
+        assertEquals("Wszystko jest zamknięte.", say(VehicleQuestion.ALL_CLOSED, closedCar().copy(sunroof = null), pl))
+        assertEquals("Все зачинено.", say(VehicleQuestion.ALL_CLOSED, closedCar().copy(sunroof = null), uk))
+    }
+
+    @Test fun `a missing reading does not hide an open part`() {
+        val d = closedCar().copy(doorFL = 1, hood = null)
+        assertEquals("Nie wszystko jest zamknięte. Otwarte: lewe przednie drzwi. Brak odczytu: maska.", say(VehicleQuestion.ALL_CLOSED, d, pl))
+        assertEquals("Не все зачинено. Відчинено: ліві передні двері. Немає даних: капот.", say(VehicleQuestion.ALL_CLOSED, d, uk))
     }
 
     @Test fun `no snapshot has no answer for any status question`() {

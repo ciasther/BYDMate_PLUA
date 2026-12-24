@@ -1,9 +1,9 @@
 package com.bydmate.app.voice
 
-/** One PL and one UK dictionary per test JVM; tests must not build their own full copies. */
+/** The one PL and one UK dictionary of the test JVM, shared with the parser; tests must not build their own full copies. */
 internal object TestDictionaries {
-    val pl: VoiceDictionary by lazy { VoiceDictionary.load(VoiceLangPack.PL) }
-    val uk: VoiceDictionary by lazy { VoiceDictionary.load(VoiceLangPack.UK) }
+    val pl: VoiceDictionary by lazy { requireNotNull(NluParser.dictionary(VoiceLangPack.PL)) }
+    val uk: VoiceDictionary by lazy { requireNotNull(NluParser.dictionary(VoiceLangPack.UK)) }
 
     fun of(pack: VoiceLangPack): VoiceDictionary = when (pack) {
         VoiceLangPack.PL -> pl

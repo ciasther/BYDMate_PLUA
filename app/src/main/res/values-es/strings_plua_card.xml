@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="card_preparing">Un momento…</string>
+    <string name="card_listening">Escucho: habla</string>
+    <string name="card_hearing">Te oigo</string>
+    <string name="card_thinking">Reconociendo…</string>
+    <string name="card_working">En ello</string>
+    <string name="card_speaking">Hablando</string>
+    <string name="card_question">Tengo una pregunta</string>
+    <string name="card_waiting">Espero tu respuesta</string>
+    <string name="card_done">Hecho</string>
+    <string name="card_no_data">Sin datos del coche</string>
+    <string name="card_blocked">No puedo</string>
+    <string name="card_not_understood">No entiendo</string>
+    <string name="card_answer">Respuesta</string>
+    <string name="card_closed">Conversación terminada</string>
+    <string name="card_message">Mensaje</string>
+    <string name="card_you">Tú: «%1$s»</string>
+    <string name="card_example">Por ejemplo: «%1$s»</string>
+    <string name="card_say_differently">Dilo de otra manera</string>
+    <string name="card_close_silence">No oigo nada</string>
+    <string name="card_close_no_answer">Sin respuesta: no cambio nada</string>
+    <string name="card_close_call">Llamada telefónica</string>
+    <string name="card_close_projection">El teléfono usa la pantalla</string>
+    <string name="card_close_error">Algo salió mal</string>
+    <string name="card_close_no_mic">No tengo permiso para el micrófono: actívalo en la aplicación</string>
+    <string name="card_mic_opening">Activando el micrófono</string>
+    <string name="card_mic_on">Micrófono activado</string>
+    <string name="card_mic_answer">Micrófono activado: responde</string>
+    <string name="card_mic_more">Sigo escuchando, ¿algo más?</string>
+    <string name="card_mic_again">Escucho: dilo de otra forma</string>
+    <string name="card_mic_paused">Micrófono en pausa</string>
+    <string name="card_mic_soon">Enseguida respondes</string>
+    <string name="card_mic_speaking">Hablando: micrófono en pausa</string>
+    <string name="card_mic_off">Micrófono apagado</string>
+    <string name="card_button_end">Terminar</string>
+    <string name="card_button_close">Cerrar</string>
+    <string name="card_button_undo">Deshacer</string>
+    <string name="card_button_interrupt">Interrumpir y hablar</string>
+    <string name="card_button_setup">Preparar</string>
+</resources>

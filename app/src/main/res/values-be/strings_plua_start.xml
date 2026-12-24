@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plua_start_welcome_title">Сардэчна запрашаем у BYDMate</string>
+    <string name="plua_start_other_language">Іншая мова / Other language</string>
+    <string name="plua_start_bilingual">Польская і ўкраінская – распазнае сам</string>
+    <string name="plua_start_other_languages">Іншыя мовы</string>
+    <string name="plua_start_step_access">Доступ</string>
+    <string name="plua_start_step_download">Загрузка</string>
+    <string name="plua_start_access_q">Дазвольце мікрафон і акно</string>
+    <string name="plua_start_access_hint">Мікрафон патрэбны, каб чуць вас, а акно паверх карты паказвае, калі гаварыць.</string>
+    <string name="plua_start_access_mic">Мікрафон</string>
+    <string name="plua_start_access_overlay">Акно паверх іншых праграм</string>
+    <string name="plua_start_access_granted">Дазволена</string>
+    <string name="plua_start_access_missing">Патрэбны дазвол</string>
+    <string name="plua_start_mic_allow">Дазволіць мікрафон</string>
+    <string name="plua_start_tap_to_copy">Націсніце, каб скапіяваць</string>
+    <string name="plua_start_download_q">Загрузіце распазнаванне і голас</string>
+    <string name="plua_start_download_hint">Адзін раз, далей асістэнт працуе без інтэрнэту.</string>
+    <string name="plua_start_download_size">Усяго загрузіць: %1$d МБ</string>
+    <string name="plua_start_download_ready">Асістэнт гатовы да працы</string>
+    <string name="plua_start_download_mobile">Машына не ў сетцы Wi-Fi. Загрузіць праз мабільны інтэрнэт?</string>
+    <string name="plua_start_download_now">Загрузіць зараз</string>
+    <string name="plua_start_download_failed">Загрузка перарвалася. Гатовая частка захавалася, астатняе загрузіцца нанова.</string>
+    <string name="plua_start_test_hint">Дакраніцеся да круга або націсніце кнопку на рулі і скажыце фразу.</string>
+    <string name="plua_start_test_downloading">Загрузка яшчэ ідзе: %1$d%%. Паспрабаваць можна, калі яна скончыцца.</string>
+    <string name="plua_start_test_no_models">Спачатку загрузіце распазнаванне і голас на папярэднім кроку.</string>
+    <string name="plua_start_try_title">Паспрабуйце</string>
+    <string name="plua_start_close_on">Адразу заканчвае</string>
+    <string name="plua_start_close_off">Пасля выканання слухае яшчэ %1$d секунд</string>
+    <string name="plua_start_extras_header">Імя, навігацыя і музыка</string>
+    <string name="plua_start_more_hint">распазнаванне, журнал, штатны асістэнт BYD</string>
+    <string name="plua_start_fid_file">%1$s (%2$d КБ, %3$d)</string>
+    <string name="plua_start_fid_no_answer">дэман не адказаў</string>
+    <string name="plua_start_fid_no_sensor">ніводзін датчык не падпісаўся</string>
+    <string name="plua_start_app_settings_failed">Не ўдалося адкрыць налады праграмы</string>
+    <string name="plua_start_odometer">%1$s km</string>
+</resources>

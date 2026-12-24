@@ -43,19 +43,19 @@ class VoiceRefusalTextTest {
     }
 
     @Test fun `texts differ per language and carry the name`() {
-        assertEquals("Nie znalazłem aplikacji Waze", VoiceRefusalText.appNotFound(VoiceLanguage.PL, "Waze"))
-        assertEquals("Не знайшов застосунок Waze", VoiceRefusalText.appNotFound(VoiceLanguage.UK, "Waze"))
+        assertEquals("Nie widzę aplikacji Waze", VoiceRefusalText.appNotFound(VoiceLanguage.PL, "Waze"))
+        assertEquals("Не бачу застосунку Waze", VoiceRefusalText.appNotFound(VoiceLanguage.UK, "Waze"))
         assertNotEquals(VoiceRefusalText.noStore(VoiceLanguage.PL), VoiceRefusalText.noStore(VoiceLanguage.UK))
         assertNotEquals(VoiceRefusalText.noReason(VoiceLanguage.PL), VoiceRefusalText.noReason(VoiceLanguage.UK))
         assertNotEquals(VoiceRefusalText.hint(VoiceLanguage.PL), VoiceRefusalText.hint(VoiceLanguage.UK))
         assertNotEquals(VoiceRefusalText.openingHelp(VoiceLanguage.PL), VoiceRefusalText.openingHelp(VoiceLanguage.UK))
     }
 
-    @Test fun `the hint tells the phrase the help command understands`() {
+    @Test fun `the hint names a phrase the assistant really does`() {
         for (lang in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
-            val phrase = VoiceRefusalText.hint(lang).substringAfter(": ")
-            val parsed = NluParser.parse(phrase, fuzzy = false, language = lang)
-            assertEquals("$lang: $phrase", ParseResult.Help, parsed)
+            val phrase = VoiceRefusalText.hint(lang).substringAfter(": ").substringBefore(".")
+            val parsed = TestUnderstanding.ran(phrase, lang)
+            assertEquals("$lang: $phrase", ParseResult.RelativeTemp(1), parsed)
         }
     }
 }

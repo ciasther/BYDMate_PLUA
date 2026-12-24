@@ -76,7 +76,7 @@ import java.text.NumberFormat
 /**
  * One action: «Выполнить сейчас» (green triangle in a light circle) at the left before the
  * action, the action's own controls across the row, then the arrows and the orange bin at the
- * far end. Every button is 48x48dp.
+ * far end; in a narrow window the buttons stand under the controls. Every button is 48x48dp.
  */
 @Composable
 internal fun ActionRow(
@@ -93,7 +93,13 @@ internal fun ActionRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    // "Выполнить сейчас" — fire this vehicle action immediately for live testing.
+    // Param actions send their command; toggle actions go through the dispatcher so the
+    // target is flipped from the live state. Result is shown via Toast + logcat line.
+    val testable = (action.kind == "param" && action.command.isNotBlank()) ||
+        (action.kind == "toggle" && !action.payload.isNullOrBlank())
+    val compact = isCompactEditor()
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .background(CardSurface, FIELD_SHAPE)
@@ -103,96 +109,146 @@ internal fun ActionRow(
                 FIELD_SHAPE,
             )
             .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.Top
     ) {
-        Box(Modifier.width(24.dp).height(MIN_TOUCH), contentAlignment = Alignment.CenterStart) {
-            Text("${index + 1}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AccentTeal)
-        }
-
-        // "Выполнить сейчас" — fire this vehicle action immediately for live testing.
-        // Param actions send their command; toggle actions go through the dispatcher so the
-        // target is flipped from the live state. Result is shown via Toast + logcat line.
-        val testable = (action.kind == "param" && action.command.isNotBlank()) ||
-            (action.kind == "toggle" && !action.payload.isNullOrBlank())
-        if (testable) {
-            IconButton(onClick = { onTest(action) }, modifier = Modifier.size(MIN_TOUCH)) {
-                Box(
-                    Modifier.size(36.dp).background(AccentGreen.copy(alpha = 0.16f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Outlined.PlayArrow, stringResource(R.string.auto_a11y_run_now), tint = AccentGreen, modifier = Modifier.size(20.dp))
-                }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(24.dp).height(MIN_TOUCH), contentAlignment = Alignment.CenterStart) {
+                Text("${index + 1}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AccentTeal)
+            }
+            if (testable && !compact) {
+                RunNowButton { onTest(action) }
+                Spacer(Modifier.width(4.dp))
+            }
+            Box(Modifier.weight(1f).heightIn(min = MIN_TOUCH), contentAlignment = Alignment.CenterStart) {
+                ActionControls(action, places, tgBotConnected, onUpdate)
             }
             Spacer(Modifier.width(4.dp))
-        }
-
-        Box(Modifier.weight(1f).heightIn(min = MIN_TOUCH), contentAlignment = Alignment.CenterStart) {
-            val fill = Modifier.fillMaxWidth()
-            when (action.kind) {
-                "notification", "notification_silent", "notification_sound" ->
-                    NotificationActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "app_launch" ->
-                    AppLaunchActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "app_close" ->
-                    AppCloseActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "media_key" ->
-                    MediaKeyActionControls(payload = action.payload, modifier = fill)
-                "call" ->
-                    CallActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "navigate" ->
-                    NavigateActionControls(action = action, places = places, onUpdate = onUpdate, modifier = fill)
-                "url" ->
-                    UrlActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "yandex_music" ->
-                    YandexMusicActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "delay" ->
-                    DelayActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "media_volume" ->
-                    MediaVolumeActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "sentry" ->
-                    SentryActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "hotspot" ->
-                    HotspotActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "screen" ->
-                    ScreenActionControls(payload = action.payload, modifier = fill)
-                "go_back", "go_home" ->
-                    SystemKeyActionControls(kind = action.kind, modifier = fill)
-                "cluster_projection" ->
-                    ClusterActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                // A toggle on sentry or the cluster goes back to its own three-state row, so the
-                // user can return to Вкл/Выкл; every other target is edited by the target dropdown.
-                "toggle" -> when (toggleRowSpecFor(action)) {
-                    SENTRY_ROW ->
-                        SentryActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                    CLUSTER_ROW ->
-                        ClusterActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                    else ->
-                        ToggleActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                }
-                "speak" ->
-                    SpeakActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "agent_query" ->
-                    AgentQueryActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "split_screen" ->
-                    SplitScreenActionControls(action = action, onUpdate = onUpdate, modifier = fill)
-                "split_screen_close", "split_screen_toggle" ->
-                    SplitScreenStateActionControls(kind = action.kind, modifier = fill)
-                TELEGRAM_REPORT_KIND ->
-                    TelegramReportActionControls(
-                        action = action, tgBotConnected = tgBotConnected, onUpdate = onUpdate, modifier = fill,
-                    )
-                else -> { // "param" (default); a graded command is edited as its level row
-                    val level = LevelFamily.of(action.command)
-                    if (level != null) LevelActionControls(action = action, level = level, onUpdate = onUpdate, modifier = fill)
-                    else ParamActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+            if (!compact) {
+                Row(Modifier.height(MIN_TOUCH), verticalAlignment = Alignment.CenterVertically) {
+                    RowButtons(showArrows, onMoveUp, onMoveDown, onDelete)
                 }
             }
         }
-
-        Spacer(Modifier.width(4.dp))
-        Row(Modifier.height(MIN_TOUCH), verticalAlignment = Alignment.CenterVertically) {
-            RowButtons(showArrows, onMoveUp, onMoveDown, onDelete)
+        ActionLevel(action, onUpdate, Modifier.padding(start = 24.dp, end = 8.dp))
+        if (compact) {
+            Row(Modifier.padding(start = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (testable) RunNowButton { onTest(action) }
+                Spacer(Modifier.weight(1f))
+                RowButtons(showArrows, onMoveUp, onMoveDown, onDelete)
+            }
         }
+    }
+}
+
+@Composable
+private fun RunNowButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(MIN_TOUCH)) {
+        Box(
+            Modifier.size(36.dp).background(AccentGreen.copy(alpha = 0.16f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Outlined.PlayArrow, stringResource(R.string.auto_a11y_run_now), tint = AccentGreen, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** The controls of the action's own kind, across the width they are given. */
+@Composable
+private fun ActionControls(
+    action: ActionDef,
+    places: List<PlaceEntity>,
+    tgBotConnected: Boolean,
+    onUpdate: (ActionDef) -> Unit,
+) {
+    val fill = Modifier.fillMaxWidth()
+    when (action.kind) {
+        "notification", "notification_silent", "notification_sound" ->
+            NotificationActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "app_launch" ->
+            AppLaunchActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "app_close" ->
+            AppCloseActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "media_key" ->
+            MediaKeyActionControls(payload = action.payload, modifier = fill)
+        "call" ->
+            CallActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "navigate" ->
+            NavigateActionControls(action = action, places = places, onUpdate = onUpdate, modifier = fill)
+        "url" ->
+            UrlActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "yandex_music" ->
+            YandexMusicActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "delay" ->
+            DelayActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "media_volume" ->
+            LevelTitle(Icons.Outlined.VolumeUp, fill) {
+                Text(
+                    stringResource(R.string.automation_action_media_volume_label),
+                    fontSize = EDITOR_TEXT, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        "sentry" ->
+            SentryActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "hotspot" ->
+            HotspotActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "screen" ->
+            ScreenActionControls(payload = action.payload, modifier = fill)
+        "go_back", "go_home" ->
+            SystemKeyActionControls(kind = action.kind, modifier = fill)
+        "cluster_projection" ->
+            ClusterActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        // A toggle on sentry or the cluster goes back to its own three-state row, so the
+        // user can return to Вкл/Выкл; every other target is edited by the target dropdown.
+        "toggle" -> when (toggleRowSpecFor(action)) {
+            SENTRY_ROW ->
+                SentryActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+            CLUSTER_ROW ->
+                ClusterActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+            else ->
+                ToggleActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        }
+        "speak" ->
+            SpeakActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "agent_query" ->
+            AgentQueryActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "split_screen" ->
+            SplitScreenActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+        "split_screen_close", "split_screen_toggle" ->
+            SplitScreenStateActionControls(kind = action.kind, modifier = fill)
+        TELEGRAM_REPORT_KIND ->
+            TelegramReportActionControls(
+                action = action, tgBotConnected = tgBotConnected, onUpdate = onUpdate, modifier = fill,
+            )
+        else -> { // "param" (default); a graded command also has its level row, see [ActionLevel]
+            val level = LevelFamily.of(action.command)
+            if (level == null) ParamActionControls(action = action, onUpdate = onUpdate, modifier = fill)
+            else LevelTitle(level.family.icon, fill) {
+                ParamActionControls(action = action, onUpdate = onUpdate, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** The level row of a graded action, under its name and across the whole row; nothing for the other actions. */
+@Composable
+private fun ActionLevel(action: ActionDef, onUpdate: (ActionDef) -> Unit, modifier: Modifier) {
+    if (action.kind == "media_volume") {
+        MediaVolumeActionControls(action = action, onUpdate = onUpdate, modifier = modifier)
+    } else if (action.kind == "param") {
+        LevelFamily.of(action.command)?.let {
+            LevelActionControls(action = action, level = it, onUpdate = onUpdate, modifier = modifier)
+        }
+    }
+}
+
+@Composable
+private fun LevelTitle(icon: ImageVector, modifier: Modifier, name: @Composable () -> Unit) {
+    Row(
+        modifier.heightIn(min = MIN_TOUCH),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = AccentTeal, modifier = Modifier.size(20.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { name() }
     }
 }
 
@@ -228,7 +284,7 @@ private fun ParamActionControls(
 
 private const val HAZARD_ON_COMMAND = "双闪打开"
 
-/** A graded command («Температура: 22 °C»): the catalog dropdown and its level controls in one line. */
+/** A graded command («Температура: 22 °C»): the level controls under its catalog dropdown. */
 @Composable
 private fun LevelActionControls(
     action: ActionDef,
@@ -246,41 +302,34 @@ private fun LevelActionControls(
         family.range
     }
     LevelRow(
-        icon = family.icon,
         value = level.value,
         range = effectiveRange,
         step = family.step,
         valueText = family.valueText(level.value, lc),
         onValue = { v -> onUpdate(action.copy(command = family.command(v), displayName = family.displayName(v, lc))) },
         modifier = modifier,
-    ) {
-        ParamActionControls(action = action, onUpdate = onUpdate, modifier = Modifier.fillMaxWidth())
-    }
+    )
 }
 
 /**
- * One graded value in one line: icon, [header] (name or dropdown), minus, a slider with a tick
- * per step, plus and the value. Minus and plus are 48 dp and stop at the ends of [range]; the
- * value keeps a fixed minimum width so the slider does not jump when «выкл» becomes «3».
+ * One graded value across the row: minus, a slider with a tick per step, plus and the value.
+ * Minus and plus are 48 dp and stop at the ends of [range]; the value keeps a fixed minimum
+ * width so the slider does not jump when «выкл» becomes «3».
  */
 @Composable
 private fun LevelRow(
-    icon: ImageVector,
     value: Int,
     range: IntRange,
     step: Int,
     valueText: String,
     onValue: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    header: @Composable () -> Unit,
 ) {
     Row(
         modifier.heightIn(min = MIN_TOUCH),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = AccentTeal, modifier = Modifier.size(20.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { header() }
         LevelStepButton(Icons.Outlined.Remove, stringResource(R.string.auto_a11y_level_down), value > range.first) {
             onValue(levelStep(value, range, step, up = false))
         }
@@ -289,7 +338,7 @@ private fun LevelRow(
             onValueChange = { v -> levelSnap(v, range, step).let { if (it != value) onValue(it) } },
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = ((range.last - range.first) / step - 1).coerceAtLeast(0),
-            modifier = Modifier.weight(LEVEL_SLIDER_WEIGHT),
+            modifier = Modifier.weight(1f),
         )
         LevelStepButton(Icons.Outlined.Add, stringResource(R.string.auto_a11y_level_up), value < range.last) {
             onValue(levelStep(value, range, step, up = true))
@@ -305,9 +354,6 @@ private fun LevelRow(
         )
     }
 }
-
-/** The slider's share next to the name, so a long name does not squeeze it away. */
-private const val LEVEL_SLIDER_WEIGHT = 1.2f
 
 @Composable
 private fun LevelStepButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
@@ -418,20 +464,16 @@ private fun MediaVolumeActionControls(
         (am?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15).coerceAtLeast(1)
     }
     val current = (action.payload?.toIntOrNull() ?: 2).coerceIn(0, maxVolume)
-    val label = stringResource(R.string.automation_action_media_volume_label)
     val namePrefix = stringResource(R.string.automation_action_media_volume)
 
     LevelRow(
-        icon = Icons.Outlined.VolumeUp,
         value = current,
         range = 0..maxVolume,
         step = 1,
         valueText = "$current/$maxVolume",
         onValue = { lvl -> onUpdate(action.copy(payload = lvl.toString(), displayName = "$namePrefix: $lvl")) },
         modifier = modifier,
-    ) {
-        Text(label, fontSize = EDITOR_TEXT, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+    )
 }
 
 // --- Sentry Action Controls ---

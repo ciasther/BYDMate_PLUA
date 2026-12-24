@@ -1,0 +1,44 @@
+# Read by voice/free/PlainRequestsTest.kt; made up, not taken from the held-out set.
+# dev (on/off) or gap (open/close) <TAB> codes of "on" <TAB> codes of "off" <TAB> nominative <TAB> accusative <TAB> genitive <TAB> instrumental
+dev	自动空调/WHICH	关闭空调	klima	klimę	klimy	klimą
+dev	自动空调/WHICH	关闭空调	klimatyzacja	klimatyzację	klimatyzacji	klimatyzacją
+dev	打开空调通风/STEP:fan:+1/自动空调	关闭空调/STEP:fan:-1	nawiew	nawiew	nawiewu	nawiewem
+dev	自动空调/TEMP:+1/座椅加热1档/方向盘加热	关闭空调/TEMP:-1/加热关闭/关闭方向盘	ogrzewanie	ogrzewanie	ogrzewania	ogrzewaniem
+dev	自动空调/TEMP:-1	关闭空调/TEMP:+1	chłodzenie	chłodzenie	chłodzenia	chłodzeniem
+dev	主驾座椅加热1档	主驾座椅加热关闭	ogrzewanie fotela	ogrzewanie fotela	ogrzewania fotela	ogrzewaniem fotela
+dev	副驾座椅加热1档	副驾座椅加热关闭	grzanie fotela pasażera	grzanie fotela pasażera	grzania fotela pasażera	grzaniem fotela pasażera
+dev	主驾座椅通风1档	主驾座椅通风关闭	wentylacja fotela	wentylację fotela	wentylacji fotela	wentylacją fotela
+dev	按摩1档	按摩关闭	masaż	masaż	masażu	masażem
+dev	方向盘加热	关闭方向盘加热	ogrzewanie kierownicy	ogrzewanie kierownicy	ogrzewania kierownicy	ogrzewaniem kierownicy
+dev	打开车内灯	关闭车内灯	światło w kabinie	światło w kabinie	światła w kabinie	światłem w kabinie
+dev	打开车内灯	关闭车内灯/氛围灯关闭	światło	światło	światła	światłem
+dev	打开车内灯/打开日行灯	关闭车内灯/关闭日行灯	światła	światła	świateł	światłami
+dev	氛围灯打开	氛围灯关闭	podświetlenie	podświetlenie	podświetlenia	podświetleniem
+dev	双闪打开	双闪关闭	światła awaryjne	światła awaryjne	świateł awaryjnych	światłami awaryjnymi
+dev	双闪打开	双闪关闭	awaryjne	awaryjne	awaryjnych	awaryjnymi
+dev	打开日行灯	关闭日行灯	światła dzienne	światła dzienne	świateł dziennych	światłami dziennymi
+dev	吹前挡/除霜	关闭吹前挡	nadmuch na szybę	nadmuch na szybę	nadmuchu na szybę	nadmuchem na szybę
+dev	吹前挡/除霜/后视镜加热	关闭吹前挡/关闭后视镜加热	ogrzewanie szyby	ogrzewanie szyby	ogrzewania szyby	ogrzewaniem szyby
+dev	后视镜加热	关闭后视镜加热	ogrzewanie tylnej szyby	ogrzewanie tylnej szyby	ogrzewania tylnej szyby	ogrzewaniem tylnej szyby
+dev	后视镜加热	关闭后视镜加热	ogrzewanie lusterek	ogrzewanie lusterek	ogrzewania lusterek	ogrzewaniem lusterek
+dev	内循环	外循环	obieg wewnętrzny	obieg wewnętrzny	obiegu wewnętrznego	obiegiem wewnętrznym
+dev	MUSIC/MEDIA:play/PLAY	MEDIA:pause	muzyka	muzykę	muzyki	muzyką
+dev	MUSIC/MEDIA:play/PLAY	MEDIA:pause	radio	radio	radia	radiem
+dev	hotspot_on	hotspot_off	hotspot	hotspot	hotspotu	hotspotem
+dev	sentry_on	sentry_off	wartownik	wartownika	wartownika	wartownikiem
+dev	冰箱制冷	冰箱关闭	lodówka	lodówkę	lodówki	lodówką
+dev	打开抬头显示	关闭抬头显示	wyświetlacz na szybie	wyświetlacz na szybie	wyświetlacza na szybie	wyświetlaczem na szybie
+dev	screen_on	screen_off	ekran	ekran	ekranu	ekranem
+dev	运动模式	普通模式	sport	sport	sportu	sportem
+dev	ECO模式	普通模式	eko	eko	eko	eko
+dev	雪地模式	普通模式	tryb śnieżny	tryb śnieżny	trybu śnieżnego	trybem śnieżnym
+gap	主驾打开	主驾打开0	okno kierowcy	okno kierowcy	okna kierowcy	oknem kierowcy
+gap	副驾打开	副驾打开0	okno pasażera	okno pasażera	okna pasażera	oknem pasażera
+gap	主驾打开/车窗全开/WHICH	车窗关闭/主驾打开0	okno	okno	okna	oknem
+gap	车窗全开	车窗关闭	okna	okna	okien	oknami
+gap	后排车窗/后左	后排车窗关闭/后左打开0	tylne okna	tylne okna	tylnych okien	tylnymi oknami
+gap	天窗打开	天窗打开0	szyberdach	szyberdach	szyberdachu	szyberdachem
+gap	天窗打开	天窗打开0	dach	dach	dachu	dachem
+gap	遮阳帘打开	遮阳帘关闭	roleta	roletę	rolety	roletą
+gap	开后备箱	关后备箱	bagażnik	bagażnik	bagażnika	bagażnikiem
+gap	车门解锁	车门上锁	auto	auto	auta	autem

@@ -1,5 +1,8 @@
 package com.bydmate.app.voice
 
+import com.bydmate.app.voice.free.Answers
+import com.bydmate.app.voice.guess.Offer
+
 /** Where a number a command lacks goes: [command] is the dispatch command for it. */
 internal enum class NumberSlot(val range: IntRange, private val prefix: String) {
     TEMP(16..33, "设置温度"),
@@ -8,104 +11,51 @@ internal enum class NumberSlot(val range: IntRange, private val prefix: String) 
     fun command(n: Int): String = "$prefix$n"
 }
 
-/** What a question waits for; [ttlMs] is how long the answer is still valid. */
+/** What a question waits for. */
 internal sealed interface PendingKind {
-    val ttlMs: Long
-
     /** "Did you mean [phrase]?": yes runs [result]. */
-    class Suggest(val phrase: String, val result: ParseResult, val language: VoiceLanguage) : PendingKind {
-        override val ttlMs = VoiceContext.SUGGESTION_TTL_MS
-    }
+    class Suggest(val phrase: String, val result: ParseResult, val language: VoiceLanguage) : PendingKind
 
     /** "Which: A or B?": naming one of [options] runs its commands. */
-    class Choice(val options: List<ChoiceOption>, val language: VoiceLanguage) : PendingKind {
-        override val ttlMs = VoiceContext.SUGGESTION_TTL_MS
-    }
+    class Choice(val options: List<ChoiceOption>, val language: VoiceLanguage) : PendingKind
 
     /** "How many degrees?": a bare number in [slot]'s range is the answer. */
-    class Number(val slot: NumberSlot) : PendingKind {
-        override val ttlMs = VoiceContext.MAX_AGE_MS
-    }
+    class Number(val slot: NumberSlot) : PendingKind
+
+    /** "What shall I do: A, B or C?" about [heard], a phrase nobody understood: the chosen one of [offers]
+     *  runs and is remembered. A single one is asked about with yes and no. */
+    class Offers(val heard: String, val offers: List<Offer>, val language: VoiceLanguage) : PendingKind
 }
 
-/**
- * The little the local assistant remembers between two utterances of one session: the last
- * relative step ("jeszcze" repeats it) for [MAX_AGE_MS]. Never a command that opens or unlocks.
- */
-internal class VoiceContext(private val clock: () -> Long) {
+/** What a reply to "how many?" holds. */
+internal sealed interface NumberAnswer {
+    data class Value(val number: Int) : NumberAnswer
 
-    sealed interface Step {
-        data class Temp(val sign: Int) : Step
-        data class Volume(val payload: String) : Step
-    }
+    /** A number, but not one the car can be set to. */
+    data object OutOfRange : NumberAnswer
 
-    @Volatile private var step: Step? = null
-    @Volatile private var stepAtMs = 0L
+    /** No number, or one that belongs to another request. */
+    data object None : NumberAnswer
+}
 
-    fun remember(step: Step) {
-        this.step = step
-        stepAtMs = clock()
-    }
+/** Reads the driver's reply to a question of the assistant, Polish and Ukrainian. Pure, never throws. */
+internal object VoiceContext {
+    /** Yes, no, or null when [text] is neither or says more ("nie, pasażera"). Both languages are
+     *  understood whatever [language] is: a driver answers "tak" and "так" alike. */
+    fun yesNo(text: String, language: VoiceLanguage): Boolean? =
+        packs(language).firstNotNullOfOrNull { pack -> read(pack) { yesNo(text) } }
 
-    fun clear() {
-        step = null
-    }
+    /** The one of [options] that [text] names, places ("tył") or counts ("ten drugi"); null when none or several. */
+    fun answerChoice(text: String, options: List<ChoiceOption>, language: VoiceLanguage): ChoiceOption? =
+        packs(language).firstNotNullOfOrNull { pack -> read(pack) { choice(text, options) } }?.singleOrNull()
 
-    /** The step [words] ask to repeat, when one was made less than [MAX_AGE_MS] ago. */
-    fun repeatStep(words: List<String>, pack: VoiceLangPack): Step? =
-        step?.takeIf { clock() - stepAtMs <= MAX_AGE_MS && words.joinToString(" ") in repeatPhrases(pack) }
+    fun answerNumber(text: String, slot: NumberSlot, language: VoiceLanguage): NumberAnswer =
+        packs(language).firstNotNullOfOrNull { pack -> read(pack) { number(text, slot) }.takeIf { it != NumberAnswer.None } }
+            ?: NumberAnswer.None
 
-    companion object {
-        const val MAX_AGE_MS = 30_000L
-        const val SUGGESTION_TTL_MS = 15_000L
+    private fun <T> read(pack: VoiceLangPack, reading: Answers.() -> T): T? =
+        runCatching { Answers.of(pack)?.reading() }.getOrNull()
 
-        private val PL_REPEAT = setOf("jeszcze", "jeszcze trochę", "bardziej", "jeszcze raz")
-        private val UK_REPEAT = setOf("ще", "ще трохи", "ще раз")
-
-        private fun repeatPhrases(pack: VoiceLangPack): Set<String> = when (pack) {
-            VoiceLangPack.PL -> PL_REPEAT
-            VoiceLangPack.UK -> UK_REPEAT
-            else -> emptySet()
-        }
-
-        private fun phrases(verbs: String, objects: String): Set<String> =
-            verbs.split(',').flatMap { v -> objects.split(',').map { VoiceText.fold("$v $it") } }.toSet()
-
-        private val PL_SLOTS: Map<NumberSlot, Set<String>> = mapOf(
-            NumberSlot.TEMP to phrases("ustaw,ustawić,zmień", "temperaturę,temperaturę klimatyzacji"),
-            NumberSlot.FAN to phrases(
-                "ustaw,ustawić", "siłę nawiewu,moc nawiewu,prędkość nawiewu,prędkość wentylatora,wentylator",
-            ),
-        )
-        private val UK_SLOTS: Map<NumberSlot, Set<String>> = mapOf(
-            NumberSlot.TEMP to phrases("встанови,постав,вистав,зміни", "температуру,температуру клімату"),
-            NumberSlot.FAN to phrases("встанови,постав,вистав", "швидкість вентилятора,швидкість обдуву,вентилятор"),
-        )
-
-        /** True when [words] are one of the phrases that repeat the last step ("jeszcze"). */
-        fun isRepeatPhrase(words: List<String>, pack: VoiceLangPack): Boolean = words.joinToString(" ") in repeatPhrases(pack)
-
-        /** The number [words] ask to set without saying it ("ustaw temperaturę"), or null. */
-        fun missingNumber(words: List<String>, pack: VoiceLangPack): NumberSlot? {
-            val slots = when (pack) {
-                VoiceLangPack.PL -> PL_SLOTS
-                VoiceLangPack.UK -> UK_SLOTS
-                else -> return null
-            }
-            val phrase = words.joinToString(" ")
-            return slots.entries.firstOrNull { phrase in it.value }?.key
-        }
-
-        /** The one option of [options] that [words] name: some label of it is [words] or a run of them. */
-        fun answerChoice(words: List<String>, options: List<ChoiceOption>, pack: VoiceLangPack): ChoiceOption? =
-            options.filter { o -> o.labels.any { label -> pack.words(label).let { it.isNotEmpty() && words.containsRun(it) } } }
-                .singleOrNull()
-
-        private fun List<String>.containsRun(run: List<String>): Boolean =
-            (0..size - run.size).any { subList(it, it + run.size) == run }
-
-        /** The answer to a number question: [words] are one number inside [slot]'s range, else null. */
-        fun answerNumber(words: List<String>, slot: NumberSlot): Int? =
-            words.singleOrNull()?.let(VoiceNormalizer::number)?.takeIf { it in slot.range }
-    }
+    private fun packs(language: VoiceLanguage): List<VoiceLangPack> =
+        listOf(VoiceLangPack.PL, VoiceLangPack.UK).sortedByDescending { it.language == language }
 }

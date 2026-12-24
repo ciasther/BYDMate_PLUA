@@ -35,6 +35,8 @@ class ActionDispatcherFreshSpeedGateTest {
         every { getSystemService(Context.NOTIFICATION_SERVICE) } returns mockk<NotificationManager>(relaxed = true)
         every { createConfigurationContext(any()) } answers { self as Context }
         every { getString(R.string.gate_frunk_speed_unknown) } returns FRUNK_SPEED_UNKNOWN
+        every { getString(R.string.gate_trunk_speed_unknown) } returns TRUNK_SPEED_UNKNOWN
+        every { getString(R.string.gate_trunk_moving, any()) } answers { "trunk moving ${secondArg<Array<Any>>().single()}" }
     }
     private val dispatcher = testDispatcher(vehicleApi, helper, context)
 
@@ -140,6 +142,54 @@ class ActionDispatcherFreshSpeedGateTest {
         coVerify(exactly = 1) { vehicleApi.dispatch("前备箱关闭") }
     }
 
+    @Test fun `the rear trunk opens only at a confirmed standstill, whatever the snapshot says`() = runBlocking {
+        dispatcher.liveSnapshot = { diParsData(speed = 0) }
+        val stale = diParsData(speed = 0)
+
+        coEvery { helper.readBatch(any()) } returns null
+        val unknown = dispatcher.dispatch(param(TRUNK_OPEN), stale)
+        assertFalse("no reading", unknown.success)
+        assertEquals(TRUNK_SPEED_UNKNOWN, unknown.reason)
+
+        daemonSpeed(0.8f)
+        val crawling = dispatcher.dispatch(param(TRUNK_OPEN), stale)
+        assertFalse("0.8 km/h is moving", crawling.success)
+        assertEquals("trunk moving 1", crawling.reason)
+        coVerify(exactly = 0) { vehicleApi.dispatch(any()) }
+
+        daemonSpeed(0f)
+        assertTrue("standstill", dispatcher.dispatch(param(TRUNK_OPEN), null).success)
+        coVerify(exactly = 1) { vehicleApi.dispatch(TRUNK_OPEN) }
+    }
+
+    @Test fun `a refused rear trunk opens on the next try once the car stands`() = runBlocking {
+        dispatcher.readSpeedNow = { error("binder died") }
+        assertFalse(dispatcher.dispatch(param(TRUNK_OPEN), diParsData(speed = 0)).success)
+
+        dispatcher.readSpeedNow = { 0 }
+        assertTrue(dispatcher.dispatch(param(TRUNK_OPEN), diParsData(speed = 60)).success)
+        coVerify(exactly = 1) { vehicleApi.dispatch(TRUNK_OPEN) }
+    }
+
+    @Test fun `rear trunk close is ungated even with null telemetry`() = runBlocking {
+        dispatcher.readSpeedNow = { error("must not read") }
+        assertTrue(dispatcher.dispatch(param("关后备箱"), null).success)
+        coVerify(exactly = 1) { vehicleApi.dispatch("关后备箱") }
+    }
+
+    @Test fun `every speed limit holds on the dispatch path and passes exactly at the limit`() = runBlocking {
+        val limits = mapOf(TRUNK_OPEN to 0, FRUNK_OPEN to 0, "车窗全开" to 120, "天窗全开" to 80, "车门解锁" to 30, "雪地模式" to 15)
+        for ((command, limit) in limits) {
+            dispatcher.readSpeedNow = { limit + 1 }
+            assertFalse("$command at ${limit + 1}", dispatcher.dispatch(param(command), diParsData(speed = 0)).success)
+            coVerify(exactly = 0) { vehicleApi.dispatch(command) }
+
+            dispatcher.readSpeedNow = { limit }
+            assertTrue("$command at $limit", dispatcher.dispatch(param(command), null).success)
+            coVerify(exactly = 1) { vehicleApi.dispatch(command) }
+        }
+    }
+
     @Test fun `a closing step reads no speed`() = runBlocking {
         dispatcher.readSpeedNow = { error("must not read") }
 
@@ -150,6 +200,8 @@ class ActionDispatcherFreshSpeedGateTest {
     private companion object {
         const val WINDOW_OPEN = "主驾打开100"
         const val FRUNK_OPEN = "前备箱打开"
+        const val TRUNK_OPEN = "开后备箱"
+        const val TRUNK_SPEED_UNKNOWN = "Prędkość nieznana"
         const val FRUNK_SPEED_UNKNOWN = "Скорость неизвестна"
     }
 }

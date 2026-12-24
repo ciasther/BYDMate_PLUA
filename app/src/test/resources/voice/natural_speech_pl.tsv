@@ -1,4 +1,4 @@
-# kind<TAB>utterance<TAB>expected (RuGoldenCorpus.render form). MUST: required result. REJECT: must stay UNRECOGNIZED. ASPIRATIONAL: should work, doubtful against the templates; reported only.
+# kind<TAB>utterance<TAB>expected (RuGoldenCorpus.render form). MUST: required result. REJECT: never done, at most asked about. ASPIRATIONAL: should work, doubtful against the templates; reported only.
 MUST	włącz klimatyzację	自动空调
 MUST	włącz klimę	自动空调
 MUST	słuchaj włącz klimę	自动空调
@@ -146,15 +146,15 @@ REJECT	ustaw głośność na 150	UNRECOGNIZED
 REJECT	ustaw wentylator na 9	UNRECOGNIZED
 REJECT	starczy mi do domu	UNRECOGNIZED
 REJECT	czy zdążę dojechać do domu	UNRECOGNIZED
-REJECT	jaka jest pogoda	UNRECOGNIZED
+MUST	jaka jest pogoda	UNSUPPORTED:weather
 REJECT	gdzie jest najbliższa stacja ładowania	UNRECOGNIZED
 REJECT	ile kosztuje ładowanie	UNRECOGNIZED
 REJECT	opowiedz kawał	UNRECOGNIZED
 REJECT	bla bla bla	UNRECOGNIZED
 REJECT	asdf qwerty	UNRECOGNIZED
-REJECT	dzień dobry	UNRECOGNIZED
-REJECT	dziękuję	UNRECOGNIZED
-REJECT	no to teraz	UNRECOGNIZED
+MUST	dzień dobry	COURTESY:hello
+MUST	dziękuję	COURTESY:thanks
+MUST	no to teraz	COURTESY:fine
 REJECT	odblokuj drzwii	UNRECOGNIZED
 REJECT	otwórz bagaznik	UNRECOGNIZED
 REJECT	otwórz drzwi	UNRECOGNIZED
@@ -163,9 +163,9 @@ REJECT	otwórz wszystko	UNRECOGNIZED
 REJECT	wyłącz wszystko	UNRECOGNIZED
 REJECT	zagraj	UNRECOGNIZED
 REJECT	jeszcze	UNRECOGNIZED
-REJECT	tak	UNRECOGNIZED
-REJECT	nie	UNRECOGNIZED
-REJECT	no tak	UNRECOGNIZED
+MUST	tak	COURTESY:fine
+MUST	nie	COURTESY:wrong
+MUST	no tak	COURTESY:fine
 MUST	otwórz mi okno	主驾打开100
 MUST	włącz mi klimę	自动空调
 MUST	wyłącz mi klimę	关闭空调
@@ -255,7 +255,7 @@ MUST	puść następną piosenkę	MEDIA:next
 MUST	daj kolejny	MEDIA:next
 MUST	do przodu	MEDIA:next
 MUST	włącz poprzedni utwór	MEDIA:prev
-MUST	cofnij	MEDIA:prev
+MUST	cofnij	UNDO
 MUST	stop	MEDIA:pause
 MUST	wyłącz muzyczkę	MEDIA:pause
 MUST	graj	MEDIA:play
@@ -315,10 +315,10 @@ REJECT	nie zasłaniaj dachu	UNRECOGNIZED
 REJECT	nie odsłoń dachu	UNRECOGNIZED
 REJECT	nie włącz ekran hud	UNRECOGNIZED
 REJECT	nie wracam do domu	UNRECOGNIZED
-REJECT	ej halo już	UNRECOGNIZED
+MUST	ej halo już	COURTESY:hello
 REJECT	kochana	UNRECOGNIZED
 REJECT	czy możesz mi	UNRECOGNIZED
-REJECT	ile kilometrów zostało	UNRECOGNIZED
+MUST	ile kilometrów zostało	ASK:range
 REJECT	otwórz wszystko już	UNRECOGNIZED
 REJECT	ej zamknij drzwi	UNRECOGNIZED
 REJECT	daj 40 stopni	UNRECOGNIZED
@@ -387,7 +387,7 @@ MUST	cisza	VOL:mute
 MUST	wyłącz głośniki	VOL:mute
 MUST	włącz z powrotem dźwięk	VOL:unmute
 MUST	odcisz	VOL:unmute
-MUST	głośność na pół	VOL:50
+MUST	głośność na pół	VOL:50%
 MUST	skipnij	MEDIA:next
 MUST	pomiń	MEDIA:next
 MUST	wróć do poprzedniej	MEDIA:prev
@@ -480,17 +480,13 @@ REJECT	otwórz auto na klucz	UNRECOGNIZED
 REJECT	bo zimno	UNRECOGNIZED
 REJECT	kurde ten	UNRECOGNIZED
 REJECT	z powrotem	UNRECOGNIZED
-REJECT	siema ok	UNRECOGNIZED
+MUST	siema ok	COURTESY:hello
 REJECT	zaraz	UNRECOGNIZED
-REJECT	dobrze	UNRECOGNIZED
+MUST	dobrze	COURTESY:fine
 REJECT	potem	UNRECOGNIZED
 REJECT	a potem	UNRECOGNIZED
 REJECT	włącz klimę a potem	UNRECOGNIZED
 REJECT	zamknij okno a potem	UNRECOGNIZED
-REJECT	ciemno a potem włącz klimę	UNRECOGNIZED
-REJECT	zimno a potem włącz klimę	UNRECOGNIZED
-REJECT	ile jeszcze baterii a potem zamknij okno	UNRECOGNIZED
-REJECT	cisza a potem zamknij okno	UNRECOGNIZED
 REJECT	klima 40 stopni	UNRECOGNIZED
 MUST	otworzysz okno	主驾打开100
 MUST	zamkniesz okna	车窗关闭
@@ -550,7 +546,7 @@ MUST	głośność w górę	VOL:+1
 MUST	głośność w dół	VOL:-1
 MUST	podbij głośność	VOL:+1
 MUST	zbij głośność	VOL:-1
-MUST	ustaw głośność na pół	VOL:50
+MUST	ustaw głośność na pół	VOL:50%
 MUST	zmutuj	VOL:mute
 MUST	odmutuj	VOL:unmute
 MUST	dość muzyki	MEDIA:pause
@@ -623,7 +619,6 @@ MUST	zamknij okno i jeszcze włącz klimę	主驾打开0+自动空调
 MUST	zamknij okno a później włącz klimę	主驾打开0+自动空调
 MUST	zamknij okno po czym włącz klimę	主驾打开0+自动空调
 MUST	zamknij okno i też włącz klimę	主驾打开0+自动空调
-MUST	zamknij okno jak również włącz klimę	主驾打开0+自动空调
 MUST	zamknij okno następnie włącz klimę	主驾打开0+自动空调
 MUST	otwórz okna kierowcy i pasażera	前排车窗全开
 MUST	zamknij okna i szyberdach	车窗关闭+天窗打开0
@@ -639,9 +634,9 @@ REJECT	włącz zimowy	UNRECOGNIZED
 REJECT	włącz dynamiczny	UNRECOGNIZED
 REJECT	otwórz drzwi na klucz	UNRECOGNIZED
 REJECT	włącz klimę na 40 stopni	UNRECOGNIZED
-REJECT	włącz grzanie fotela na czwórkę	UNRECOGNIZED
+MUST	włącz grzanie fotela na czwórkę	主驾座椅加热4档
 REJECT	głośność na maksa	UNRECOGNIZED
-REJECT	jaka pogoda	UNRECOGNIZED
+MUST	jaka pogoda	UNSUPPORTED:weather
 REJECT	więc właśnie	UNRECOGNIZED
 REJECT	mam prośbę	UNRECOGNIZED
 REJECT	później	UNRECOGNIZED

@@ -492,7 +492,7 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                 it.copy(
                     fidRecorderRunning = status?.running == true,
                     fidRecorderFile = status?.filePath?.takeIf { path -> path.isNotEmpty() }?.let { path ->
-                        "$path (${status.fileBytes / 1024} КБ, ${status.totalEvents})"
+                        appStrings.get(R.string.plua_start_fid_file, path, status.fileBytes / 1024, status.totalEvents)
                     },
                 )
             }
@@ -507,9 +507,9 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             if (on) {
                 val started = helperClient.recStart(IntArray(0))
                 val error = when {
-                    started == null -> "демон не ответил"
+                    started == null -> appStrings.get(R.string.plua_start_fid_no_answer)
                     started.error != FID_REC_NO_ERROR -> started.error
-                    started.registered == 0 -> "ни один датчик не подписался"
+                    started.registered == 0 -> appStrings.get(R.string.plua_start_fid_no_sensor)
                     else -> null
                 }
                 _uiState.update { it.copy(fidRecorderError = error) }
@@ -1735,6 +1735,8 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
         val lang = VoiceLanguage.fromCode(state.voiceLanguage)
         val spec = AsrModelSpec.runnableForLanguage(lang) { it.id in state.asrReady } ?: return
         voiceModelDownloads.deleteAsr(spec)
+        // Also the part of its replacement downloaded so far, which nothing else would remove.
+        AsrModelSpec.forLanguage(lang)?.takeIf { it != spec && it.files.isNotEmpty() }?.let(voiceModelDownloads::deleteAsr)
     }
 
     fun downloadVad() = voiceModelDownloads.downloadVad()
@@ -2050,11 +2052,9 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
                     }
                 }
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        updateDialogState = UpdateState.Error(e.message ?: "Unknown error")
-                    )
-                }
+                Log.w("SettingsViewModel", "update check failed", e)
+                val text = appStrings.get(updateErrorRes(e, R.string.plua_service_update_check_failed))
+                _uiState.update { it.copy(updateDialogState = UpdateState.Error(text)) }
             }
         }
     }
@@ -2704,7 +2704,9 @@ class SettingsViewModel @Inject @Suppress("LongParameterList") constructor( // H
             } catch (e: CancellationException) {
                 throw e // cooperative cancellation from hideUpdateDialog(); not an error
             } catch (e: Exception) {
-                _uiState.update { it.copy(updateDialogState = UpdateState.Error(e.message ?: "Download failed")) }
+                Log.w("SettingsViewModel", "update download failed", e)
+                val text = appStrings.get(updateErrorRes(e, R.string.update_download_failed))
+                _uiState.update { it.copy(updateDialogState = UpdateState.Error(text)) }
             }
         }
     }

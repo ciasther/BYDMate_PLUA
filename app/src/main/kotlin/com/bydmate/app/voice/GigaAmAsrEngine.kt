@@ -24,8 +24,12 @@ import kotlin.concurrent.thread
  *  tests never load com.k2fsa.sherpa.onnx.* (its companion init calls System.loadLibrary and
  *  crashes the JVM, same reason SherpaTtsEngine isolates OfflineTts). */
 internal interface RecognizerHandle {
-    /** Runs one CTC decode pass over a full utterance and returns the transcript ("" if none). */
-    fun decode(samples: FloatArray): String
+    /** How it decodes, for the diagnostic line; null when there is only one way. */
+    val method: String? get() = null
+
+    /** Runs one decode pass over a full utterance and returns the transcript ("" if none).
+     *  [hotwords]: words to listen for, see [AsrHotwords.words]; "" for none. */
+    fun decode(samples: FloatArray, hotwords: String): String
     fun close()
 }
 
@@ -45,6 +49,12 @@ internal interface VadHandle {
 }
 
 private class RealRecognizerHandle(modelManager: GigaAmModelManager) : RecognizerHandle {
+    // Only with a valid vocabulary: without its path the library ends the whole process.
+    private val bpeVocab: String? =
+        if (modelManager.kind == AsrModelKind.TRANSDUCER) modelManager.bpeVocabPath() else null
+    private val decodingMethod = if (bpeVocab != null) "modified_beam_search" else "greedy_search"
+    override val method: String? = decodingMethod.takeIf { modelManager.kind == AsrModelKind.TRANSDUCER }
+
     private val recognizer = OfflineRecognizer(
         config = OfflineRecognizerConfig(
             featConfig = FeatureConfig(sampleRate = GigaAmAsrEngine.SAMPLE_RATE, featureDim = 80),
@@ -56,6 +66,8 @@ private class RealRecognizerHandle(modelManager: GigaAmModelManager) : Recognize
                         joiner = modelManager.joinerPath(),
                     ),
                     modelType = "nemo_transducer",
+                    modelingUnit = if (bpeVocab != null) "bpe" else "",
+                    bpeVocab = bpeVocab.orEmpty(),
                     tokens = modelManager.tokensPath(),
                     numThreads = 4,
                     provider = "cpu",
@@ -81,12 +93,15 @@ private class RealRecognizerHandle(modelManager: GigaAmModelManager) : Recognize
                     provider = "cpu",
                 )
             },
-            decodingMethod = "greedy_search",
+            decodingMethod = decodingMethod,
+            maxActivePaths = 4,
+            hotwordsScore = 1.0f,
         ),
     )
 
-    override fun decode(samples: FloatArray): String {
-        val stream = recognizer.createStream()
+    override fun decode(samples: FloatArray, hotwords: String): String {
+        val stream =
+            if (bpeVocab != null && hotwords.isNotEmpty()) recognizer.createStream(hotwords) else recognizer.createStream()
         return try {
             stream.acceptWaveform(samples, GigaAmAsrEngine.SAMPLE_RATE)
             recognizer.decode(stream)
@@ -108,7 +123,7 @@ private class RealVadHandle(modelManager: GigaAmModelManager) : VadHandle {
                 model = modelManager.vadPath(),
                 threshold = GigaAmAsrEngine.VAD_THRESHOLD,
                 minSilenceDuration = GigaAmAsrEngine.VAD_MIN_SILENCE_SEC,
-                minSpeechDuration = GigaAmAsrEngine.VAD_MIN_SPEECH_SEC,
+                minSpeechDuration = VadTuning.forKind(modelManager.kind).minSpeechSec,
                 maxSpeechDuration = GigaAmAsrEngine.VAD_MAX_SPEECH_SEC,
             ),
             sampleRate = GigaAmAsrEngine.SAMPLE_RATE,
@@ -131,23 +146,35 @@ private class RealVadHandle(modelManager: GigaAmModelManager) : VadHandle {
  * counters of one collection for its `vad-summary` line: whether the VAD heard speech, how much,
  * and whether the noise floor had to end phrases. Speech and no segment is the road-noise case.
  */
-private class NoiseGate {
+private class NoiseGate(private val quietAfterEnd: Boolean) {
     private val endpointer = NoiseEndpointer()
     private var heardMs = 0L
     private var speechMs = 0L
     private var segments = 0
     private var flushes = 0
 
+    /** The VAD still takes the noise that ended the last phrase for speech ([VadTuning.quietAfterNoiseEnd]). */
+    var onlyNoise = false
+        private set
+
     /** True when the phrase must be ended now: the caller flushes the VAD. */
     fun endsPhrase(frame: ShortArray, inSpeech: Boolean): Boolean {
         val frameMs = frame.size * 1000L / GigaAmAsrEngine.SAMPLE_RATE
         heardMs += frameMs
         if (inSpeech) speechMs += frameMs
-        if (endpointer.onFrame(NoiseEndpointer.rms(frame), frameMs, inSpeech) != NoiseEndpointer.Decision.FLUSH) return false
+        val rms = NoiseEndpointer.rms(frame)
+        val decision = endpointer.onFrame(rms, frameMs, inSpeech)
+        if (!inSpeech || endpointer.isLoud(rms)) onlyNoise = false
+        if (decision != NoiseEndpointer.Decision.FLUSH) return false
+        onlyNoise = quietAfterEnd
         flushes++
         Log.i("VoiceController", "vad end by noise floor: floor=${endpointer.floor.toInt()} loud_ms=${endpointer.lastLoudMs}")
         Trace.event(TraceArea.VOICE, "vad-endpoint", "floor" to endpointer.floor.toInt(), "loud_ms" to endpointer.lastLoudMs)
         return true
+    }
+
+    fun onCut() {
+        onlyNoise = false
     }
 
     fun onSegment() {
@@ -158,6 +185,74 @@ private class NoiseGate {
         Trace.event(TraceArea.VOICE, "vad-summary", "heard_ms" to heardMs, "speech_ms" to speechMs,
             "segments" to segments, "noise_flushes" to flushes, "floor" to endpointer.floor.toInt(),
             "noisy" to endpointer.noisy)
+    }
+}
+
+/** What the VAD says about each frame of one collection, turned into its events and phrases. */
+private class SpeechTracker(private val noise: NoiseGate, preRollMs: Int, private val skipsEmpty: Boolean) {
+    private val preRoll = if (preRollMs > 0) SpeechPreRoll(preRollMs * GigaAmAsrEngine.SAMPLE_RATE / 1000) else null
+    private var speaking = false
+    private var announced = false
+    private var silentMs = 0L
+
+    /** Hands one frame to [vad]; its event, see [onFrame]. An empty one is a [cut]. */
+    fun hear(shorts: ShortArray, vad: VadHandle): ContinuousAsrEvent? {
+        if (shorts.isEmpty()) {
+            cut(vad)
+            return null
+        }
+        feed(FloatArray(shorts.size) { i -> shorts[i] / 32768f }, vad)
+        val inSpeech = vad.isSpeechDetected()
+        if (noise.endsPhrase(shorts, inSpeech)) vad.flush()
+        return onFrame(shorts.size, inSpeech)
+    }
+
+    /** Sound was left out here: silence ends the phrase begun before it, so what comes next cannot join it.
+     *  In small pieces: the VAD ends a phrase only on a piece that is silent as a whole. */
+    private fun cut(vad: VadHandle) {
+        repeat(CUT_PIECES) { feed(FloatArray(CUT_PIECE_SAMPLES), vad) }
+        noise.onCut()
+        if (!vad.empty()) return
+        // Too short for a phrase: the next speech is a new one all the same.
+        speaking = false
+        announced = false
+    }
+
+    private fun feed(frame: FloatArray, vad: VadHandle) {
+        vad.acceptWaveform(frame)
+        preRoll?.append(frame)
+    }
+
+    /** The event of one frame; null while the speech already reported goes on, or only noise does. */
+    private fun onFrame(samples: Int, inSpeech: Boolean): ContinuousAsrEvent? {
+        if (!inSpeech) {
+            silentMs += (samples * 1000L) / GigaAmAsrEngine.SAMPLE_RATE
+            return ContinuousAsrEvent.SilenceTick(silentMs)
+        }
+        if (!speaking) {
+            preRoll?.speechStart()
+            speaking = true
+            silentMs = 0L
+        }
+        if (announced || noise.onlyNoise) return null
+        announced = true
+        return ContinuousAsrEvent.SpeechStart
+    }
+
+    /** Takes the oldest phrase off [vad]; null when it holds no sound and is to be ignored. */
+    fun takeSegment(vad: VadHandle): FloatArray? {
+        val (start, samples) = if (preRoll == null) 0L to vad.front() else vad.frontWithStart()
+        vad.pop()
+        speaking = false
+        announced = false
+        if (skipsEmpty && samples.isEmpty()) return null
+        return preRoll?.finish(start, samples) ?: samples
+    }
+
+    private companion object {
+        // One second: longer than VAD_MIN_SILENCE_SEC.
+        const val CUT_PIECES = 10
+        const val CUT_PIECE_SAMPLES = GigaAmAsrEngine.SAMPLE_RATE / CUT_PIECES
     }
 }
 
@@ -186,6 +281,9 @@ internal class GigaAmAsrEngine @Suppress("LongParameterList") constructor(
     private val cloudDecode: (suspend (FloatArray) -> Result<String>)? = null,
     /** Non-blocking readiness check for [cloudDecode] (checked by [isReady] in cloud mode). */
     private val cloudReady: () -> Boolean = { true },
+    private val quietAfterNoiseEnd: Boolean = false,
+    /** Words to listen for, asked before every phrase: they follow the language and the driver's own names. */
+    private val hotwords: () -> String = { "" },
 ) : ContinuousAsr {
 
     // A tripped guard means the last loads aborted the whole process from native code
@@ -257,6 +355,12 @@ internal class GigaAmAsrEngine @Suppress("LongParameterList") constructor(
             )
             val handle = recognizerFactory()
             loadGuard?.noteLoadSuccess(AsrLoadGuard.ARTIFACT_RECOGNIZER)
+            // The number of words only: names of places are private.
+            handle.method?.let { method ->
+                val count = hotwords().split('/').count { it.isNotEmpty() }
+                Log.i(TAG, "recognizer: method=$method hotwords=$count")
+                Trace.event(TraceArea.VOICE, "asr-recognizer", "method" to method, "hotwords" to count)
+            }
             recordIntegrity(model = true)
             handle.also { cachedRecognizer = it }
         }
@@ -322,7 +426,7 @@ internal class GigaAmAsrEngine @Suppress("LongParameterList") constructor(
         val vadStartNs = System.nanoTime()
         val spare = if (warmVad) synchronized(this@GigaAmAsrEngine) { spareVad.also { spareVad = null } } else null
         val vad = spare ?: buildVad()   // recognizer is cached -- no paired close needed on this throw path
-        val noise = NoiseGate()
+        val noise = NoiseGate(quietAfterNoiseEnd)
         try {
             // One line per session on every car: how long the session waited for its VAD, so a
             // normal drive shows whether newer head units need the spare too. Milliseconds only.
@@ -330,36 +434,17 @@ internal class GigaAmAsrEngine @Suppress("LongParameterList") constructor(
             Log.i(TAG, "vad ready: ms=$vadMs prebuilt=${spare != null}")
             Trace.event(TraceArea.VOICE, "vad-ready", "ms" to vadMs, "prebuilt" to (spare != null))
             if (warmVad) prewarmNextVad()
-            var speaking = false
-            var silentMs = 0L
-            val preRoll = if (preRollMs > 0) SpeechPreRoll(preRollMs * SAMPLE_RATE / 1000) else null
+            val speech = SpeechTracker(noise, preRollMs, quietAfterNoiseEnd)
             pcm.collect { shorts ->
-                val frame = FloatArray(shorts.size) { i -> shorts[i] / 32768f }
-                vad.acceptWaveform(frame)
-                preRoll?.append(frame)
-                val inSpeech = vad.isSpeechDetected()
-                if (noise.endsPhrase(shorts, inSpeech)) vad.flush()
-                if (inSpeech) {
-                    if (!speaking) {
-                        preRoll?.speechStart()
-                        speaking = true
-                        silentMs = 0L
-                        emit(ContinuousAsrEvent.SpeechStart)
-                    }
-                } else {
-                    silentMs += (shorts.size * 1000L) / SAMPLE_RATE
-                    emit(ContinuousAsrEvent.SilenceTick(silentMs))
-                }
+                val event = speech.hear(shorts, vad)
+                // A tick may end the session, and a phrase that is ready goes first; the next tick has this time too.
+                if (event != null && (event !is ContinuousAsrEvent.SilenceTick || vad.empty())) emit(event)
                 while (!vad.empty()) {
-                    val segment = if (preRoll == null) vad.front() else {
-                        val (start, samples) = vad.frontWithStart()
-                        preRoll.finish(start, samples)
-                    }
-                    vad.pop()
-                    speaking = false
-                    val event = decodeSegment(segment, recognizer, cloud)
+                    val segment = speech.takeSegment(vad) ?: continue
+                    emit(ContinuousAsrEvent.Decoding)
+                    val decoded = decodeSegment(segment, recognizer, hotwords, cloud)
                     noise.onSegment()
-                    if (event != null) emit(event)
+                    emit(decoded)
                 }
             }
         } finally {
@@ -379,7 +464,6 @@ internal class GigaAmAsrEngine @Suppress("LongParameterList") constructor(
         // mid-sentence ("в том это где").
         internal const val VAD_THRESHOLD = 0.4f
         internal const val VAD_MIN_SILENCE_SEC = 0.8f
-        internal const val VAD_MIN_SPEECH_SEC = 0.25f
         internal const val VAD_MAX_SPEECH_SEC = 15.0f
     }
 }
@@ -387,17 +471,20 @@ internal class GigaAmAsrEngine @Suppress("LongParameterList") constructor(
 private suspend fun decodeSegment(
     segment: FloatArray,
     recognizer: RecognizerHandle?,
+    hotwords: () -> String,
     cloud: (suspend (FloatArray) -> Result<String>)?,
-): ContinuousAsrEvent? {
+): ContinuousAsrEvent {
     if (cloud != null) {
         return cloud(segment).fold(
-            onSuccess = { text -> text.takeIf { it.isNotBlank() }?.let { ContinuousAsrEvent.Utterance(it) } },
+            onSuccess = ::recognized,
             onFailure = { err ->
                 val reason = err.message?.takeIf { it.isNotBlank() } ?: err.javaClass.simpleName
                 ContinuousAsrEvent.DecodeFailed(reason)
             },
         )
     }
-    val text = recognizer!!.decode(segment)
-    return text.takeIf { it.isNotBlank() }?.let { ContinuousAsrEvent.Utterance(it) }
+    return recognized(recognizer!!.decode(segment, hotwords()))
 }
+
+private fun recognized(text: String): ContinuousAsrEvent =
+    if (text.isBlank()) ContinuousAsrEvent.NothingRecognized else ContinuousAsrEvent.Utterance(text)

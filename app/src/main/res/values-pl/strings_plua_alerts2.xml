@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dispatch_speak_no_data">Nie powiedziano: brak danych z auta</string>
+    <string name="automation_speak_placeholders_hint">Dotknij, aby wstawić wartość z auta:</string>
+</resources>

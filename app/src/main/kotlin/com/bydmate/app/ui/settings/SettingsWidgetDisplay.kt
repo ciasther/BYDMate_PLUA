@@ -86,6 +86,7 @@ internal fun WidgetSection() {
             enabled = prefs.isLeftTapZoningEnabled(),
             packageName = prefs.getLeftTapAppPackage(),
             label = prefs.getLeftTapAppLabel(),
+            mode = prefs.getLeftTapMode(),
         ),
     )
     val buttonsEnabled by prefs.buttonsEnabledFlow().collectAsStateWithLifecycle(
@@ -217,16 +218,13 @@ internal fun WidgetSection() {
                     options = listOf(
                         stringResource(R.string.settings_widget_left_tap_mode_app),
                         stringResource(R.string.settings_widget_left_tap_mode_split),
+                        stringResource(R.string.talk_left_tap_mode),
                     ),
-                    selectedIndex = if (leftTapApp.mode == LeftTapMode.APP) 0 else 1,
+                    selectedIndex = LEFT_TAP_MODES.indexOf(leftTapApp.mode),
                     onSelect = { idx ->
-                        if (leftTapModeSelectable(idx, splitFeatureEnabled)) {
-                            prefs.setLeftTapMode(if (idx == 0) LeftTapMode.APP else LeftTapMode.SPLIT)
-                        }
+                        if (leftTapModeSelectable(idx, splitFeatureEnabled)) prefs.setLeftTapMode(LEFT_TAP_MODES[idx])
                     },
-                    // Stays enabled with split off if SPLIT is still the saved mode, so the
-                    // user has a way to switch out of it (#188).
-                    enabled = leftTapModeChipEnabled(enabled, splitFeatureEnabled, leftTapApp.mode),
+                    enabled = enabled,
                 )
             }
             SettingToggleRow(
@@ -274,23 +272,12 @@ internal fun WidgetSection() {
     PhoneProjectionSection(prefs)
 }
 
-/**
- * Whether the "left tap mode" chip row should be interactive. With the split feature off the
- * row still stays enabled if SPLIT is the saved mode, so the user has a way to switch out of
- * it instead of being stuck (#188).
- */
-internal fun leftTapModeChipEnabled(
-    widgetEnabled: Boolean,
-    splitFeatureEnabled: Boolean,
-    mode: LeftTapMode,
-): Boolean = widgetEnabled && (splitFeatureEnabled || mode == LeftTapMode.SPLIT)
+/** The "left tap mode" chips in screen order. */
+private val LEFT_TAP_MODES = listOf(LeftTapMode.APP, LeftTapMode.SPLIT, LeftTapMode.TALK)
 
-/**
- * Whether a chip tap (idx 0 = APP, idx 1 = SPLIT) should be applied. APP is always accepted;
- * SPLIT is ignored while the split feature is disabled.
- */
+/** Whether a tap on the chip [idx] should be applied: SPLIT is ignored while the split feature is disabled. */
 internal fun leftTapModeSelectable(idx: Int, splitFeatureEnabled: Boolean): Boolean =
-    idx == 0 || splitFeatureEnabled
+    splitFeatureEnabled || LEFT_TAP_MODES[idx] != LeftTapMode.SPLIT
 
 @Composable
 internal fun DisplaySection() {

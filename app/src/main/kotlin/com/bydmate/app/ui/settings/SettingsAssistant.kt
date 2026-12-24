@@ -1,10 +1,6 @@
 package com.bydmate.app.ui.settings
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -41,10 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,21 +46,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.bydmate.app.R
 import com.bydmate.app.agent.CheckStatus
 import com.bydmate.app.agent.LlmConnectionResolver
 import com.bydmate.app.cluster.DEFAULT_VOICE_KEYCODE
-import com.bydmate.app.data.automation.MusicApps
-import com.bydmate.app.data.automation.RouteNavigatorUris
 import com.bydmate.app.diagnostics.Trace
 import com.bydmate.app.diagnostics.TraceArea
 import com.bydmate.app.ui.components.bydSwitchColors
 import com.bydmate.app.ui.setup.SetupSecondaryButton
+import com.bydmate.app.ui.setup.micGranted
+import com.bydmate.app.ui.setup.rememberMicRequest
 import com.bydmate.app.ui.theme.AccentGreen
 import com.bydmate.app.ui.theme.CardBorder
 import com.bydmate.app.ui.theme.CardSurfaceElevated
@@ -77,7 +67,6 @@ import com.bydmate.app.ui.theme.SocYellow
 import com.bydmate.app.ui.theme.TextMuted
 import com.bydmate.app.ui.theme.TextPrimary
 import com.bydmate.app.ui.theme.TextSecondary
-import com.bydmate.app.voice.AgentPersona
 import com.bydmate.app.voice.TtsGender
 import com.bydmate.app.voice.TtsVoiceCatalog
 import com.bydmate.app.voice.VoiceLanguage
@@ -126,34 +115,20 @@ internal fun VoiceSettingsContent(
     }
 
     // RECORD_AUDIO permission flow for the main assistant switch.
-    var pendingVoiceEnable by remember { mutableStateOf(false) }
-    val audioPermLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted && pendingVoiceEnable) {
-            viewModel.setVoiceEnabled(true)
-        }
-        pendingVoiceEnable = false
-    }
+    val requestMic = rememberMicRequest { granted -> if (granted) viewModel.setVoiceEnabled(true) }
 
     val toggleAssistant: (Boolean) -> Unit = { on ->
         Trace.event(TraceArea.USER, "assistant_switch", "on" to on)
-        val hasPerm = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.RECORD_AUDIO,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (on && !hasPerm) {
-            pendingVoiceEnable = true
-            audioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        } else {
-            viewModel.setVoiceEnabled(on)
-        }
+        if (on && !micGranted(context)) requestMic(true) else viewModel.setVoiceEnabled(on)
     }
+
+    val localOnly = VoiceLanguage.fromCode(state.voiceLanguage).localOnly
 
     when (page) {
         AssistantPage.MAIN -> {
             AssistantStatusCard(
                 state = state,
+                viewModel = viewModel,
                 onToggleAssistant = toggleAssistant,
                 onOpenWizard = {
                     Trace.event(TraceArea.USER, "settings_open_assistant_setup")
@@ -161,9 +136,15 @@ internal fun VoiceSettingsContent(
                 },
                 onOpenPage = openPage,
             )
-            SectionHeader(text = stringResource(R.string.settings_assistant_persona_header))
-            AssistantPersonaAndMemory(state = state, viewModel = viewModel)
-            AssistantMoreRow(onClick = { openPage(AssistantPage.MORE) })
+            if (localOnly) AssistantTrialCard(state, onNavigateToVoiceHelp, onOpenAssistantSetup)
+            SectionHeader(
+                text = stringResource(
+                    if (localOnly) R.string.plua_start_extras_header else R.string.settings_assistant_persona_header,
+                ),
+            )
+            AssistantPersonaCard(state = state, viewModel = viewModel, localOnly = localOnly)
+            if (!localOnly) AssistantMemoryCard(state = state, viewModel = viewModel)
+            AssistantMoreRow(localOnly = localOnly, onClick = { openPage(AssistantPage.MORE) })
         }
         AssistantPage.LANGUAGE -> AssistantLanguagePage(
             state = state,
@@ -192,7 +173,6 @@ internal fun VoiceSettingsContent(
             viewModel = viewModel,
             onBack = { openPage(AssistantPage.MAIN) },
             onNavigateToVoiceJournal = onNavigateToVoiceJournal,
-            onNavigateToVoiceHelp = onNavigateToVoiceHelp,
             onNavigateToAgentChat = onNavigateToAgentChat,
         )
     }
@@ -203,7 +183,7 @@ internal fun AssistantBackRow(onBack: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onBack)
             .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -228,6 +208,7 @@ internal fun AssistantBackRow(onBack: () -> Unit) {
 @Composable
 private fun AssistantStatusCard(
     state: SettingsUiState,
+    viewModel: SettingsViewModel,
     onToggleAssistant: (Boolean) -> Unit,
     onOpenWizard: () -> Unit,
     onOpenPage: (AssistantPage) -> Unit,
@@ -282,10 +263,14 @@ private fun AssistantStatusCard(
                 )
             }
 
-            AssistantKeyStatusPill(
-                state = state,
-                onClick = { onOpenPage(AssistantPage.CONNECTION) },
-            )
+            AssistantQuickToggles(state = state, viewModel = viewModel)
+
+            if (!VoiceLanguage.fromCode(state.voiceLanguage).localOnly) {
+                AssistantKeyStatusPill(
+                    state = state,
+                    onClick = { onOpenPage(AssistantPage.CONNECTION) },
+                )
+            }
 
             AssistantSummaryTiles(
                 state = state,
@@ -352,7 +337,7 @@ private fun AssistantKeyStatusPill(
         color = NavyMid,
         border = BorderStroke(1.dp, CardBorder),
         modifier = Modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(99.dp))
             .clickable(onClick = onClick),
     ) {
@@ -451,7 +436,7 @@ private fun AssistantSummaryTiles(
     val langTile: @Composable (Modifier) -> Unit = { mod ->
         AssistantTile(
             label = stringResource(R.string.setup_step_language),
-            value = voiceLanguage.nativeName,
+            value = if (voiceLanguage.localOnly) stringResource(R.string.plua_start_bilingual) else voiceLanguage.nativeName,
             secondLine = langSecondLine,
             onClick = { onOpenPage(AssistantPage.LANGUAGE) },
             modifier = mod,
@@ -492,7 +477,7 @@ private fun AssistantSummaryTiles(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             langTile(Modifier.weight(1f).fillMaxHeight())
-            connTile(Modifier.weight(1f).fillMaxHeight())
+            if (!voiceLanguage.localOnly) connTile(Modifier.weight(1f).fillMaxHeight())
             voiceTile(Modifier.weight(1f).fillMaxHeight())
             buttonTile(Modifier.weight(1f).fillMaxHeight())
         }
@@ -503,7 +488,7 @@ private fun AssistantSummaryTiles(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 langTile(Modifier.weight(1f).fillMaxHeight())
-                connTile(Modifier.weight(1f).fillMaxHeight())
+                if (!voiceLanguage.localOnly) connTile(Modifier.weight(1f).fillMaxHeight())
             }
             Row(
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
@@ -573,79 +558,8 @@ private fun AssistantTile(
     }
 }
 
-/** Navigator and music app the voice assistant opens; both need the internet. */
 @Composable
-private fun RouteAndMusicAppRows(state: SettingsUiState, viewModel: SettingsViewModel) {
-    val routeNavigatorIds = listOf(
-        RouteNavigatorUris.YANDEX,
-        RouteNavigatorUris.DGIS,
-        RouteNavigatorUris.MAPS,
-        RouteNavigatorUris.WAZE,
-        RouteNavigatorUris.GMAPS,
-    )
-    SettingChipRow(
-        title = stringResource(R.string.settings_route_navigator_label),
-        description = stringResource(R.string.settings_route_navigator_hint) + " " +
-            stringResource(R.string.settings_online_required),
-        options = listOf(
-            stringResource(R.string.settings_route_navigator_yandex),
-            stringResource(R.string.settings_route_navigator_dgis),
-            stringResource(R.string.settings_route_navigator_maps),
-            stringResource(R.string.settings_route_navigator_waze),
-            stringResource(R.string.settings_route_navigator_gmaps),
-        ),
-        selectedIndex = routeNavigatorIds.indexOf(state.routeNavigator).coerceAtLeast(0),
-        onSelect = { viewModel.setRouteNavigator(routeNavigatorIds[it]) },
-    )
-    SettingDivider()
-    val musicAppIds = listOf(MusicApps.SPOTIFY, MusicApps.YTMUSIC, MusicApps.YANDEX, MusicApps.ACTIVE)
-    SettingChipRow(
-        title = stringResource(R.string.settings_music_app_label),
-        description = stringResource(R.string.settings_music_app_hint) + " " +
-            stringResource(R.string.settings_online_required),
-        options = listOf(
-            stringResource(R.string.settings_music_app_spotify),
-            stringResource(R.string.settings_music_app_ytmusic),
-            stringResource(R.string.settings_music_app_yandex),
-            stringResource(R.string.settings_music_app_active),
-        ),
-        selectedIndex = musicAppIds.indexOf(state.musicApp).coerceAtLeast(0),
-        onSelect = { viewModel.setMusicApp(musicAppIds[it]) },
-    )
-}
-
-@Composable
-private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: SettingsViewModel) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SettingsTextField(
-                label = stringResource(R.string.settings_agent_name_label),
-                value = state.agentName,
-                onValueChange = { viewModel.setAgentName(it) },
-                keyboardType = KeyboardType.Text,
-            )
-            SettingHint(stringResource(R.string.settings_agent_name_hint))
-            SettingDivider()
-            val personaIds = listOf(AgentPersona.SNARKY.id, AgentPersona.NAVIGATOR.id, AgentPersona.ENGINEER.id)
-            SettingChipRow(
-                title = stringResource(R.string.settings_agent_persona_label),
-                options = listOf(
-                    stringResource(R.string.settings_persona_snarky),
-                    stringResource(R.string.settings_persona_navigator),
-                    stringResource(R.string.settings_persona_engineer),
-                ),
-                selectedIndex = personaIds.indexOf(state.agentPersona).coerceAtLeast(0),
-                onSelect = { viewModel.setAgentPersona(personaIds[it]) },
-            )
-            SettingDivider()
-            RouteAndMusicAppRows(state, viewModel)
-        }
-    }
-
+private fun AssistantMemoryCard(state: SettingsUiState, viewModel: SettingsViewModel) {
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = CardSurfaceElevated),
@@ -688,14 +602,14 @@ private fun AssistantPersonaAndMemory(state: SettingsUiState, viewModel: Setting
 }
 
 @Composable
-private fun AssistantMoreRow(onClick: () -> Unit) {
+private fun AssistantMoreRow(localOnly: Boolean, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = CardSurfaceElevated,
         border = BorderStroke(1.dp, CardBorder),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
     ) {
@@ -721,7 +635,9 @@ private fun AssistantMoreRow(onClick: () -> Unit) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = stringResource(R.string.settings_assistant_more_hint),
+                    text = stringResource(
+                        if (localOnly) R.string.plua_start_more_hint else R.string.settings_assistant_more_hint,
+                    ),
                     color = TextMuted,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,

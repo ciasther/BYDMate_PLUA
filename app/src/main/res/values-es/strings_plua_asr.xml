@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="asr_better_model_title">Hay un reconocimiento mejor disponible</string>
+    <string name="asr_better_model_desc">El asistente funciona todo el tiempo. El nuevo modelo se pierde menos palabras.</string>
+</resources>

@@ -30,7 +30,6 @@
 .env.*
 *.secret
 secrets/
-CLAUDE.md
 docs/plans/
 docs/research/
 docs/superpowers/

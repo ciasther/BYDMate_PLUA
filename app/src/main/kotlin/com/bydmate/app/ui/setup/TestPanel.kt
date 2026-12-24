@@ -1,37 +1,30 @@
 package com.bydmate.app.ui.setup
 
-import androidx.compose.foundation.background
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bydmate.app.R
-import com.bydmate.app.ui.theme.AccentGreen
 import com.bydmate.app.ui.theme.TextPrimary
 import com.bydmate.app.voice.VoiceLanguage
 
 /**
- * Live voice test panel on the final step of the setup wizard. Displays the suggested phrase,
- * what the assistant heard, and whether the reply succeeded.
+ * Live voice test panel on the final step of the setup wizard. The talk button with the suggested phrase,
+ * below them what the assistant heard and whether the reply succeeded.
  */
 @Composable
 fun TestPanel(
@@ -40,76 +33,61 @@ fun TestPanel(
     answer: String?,
     ok: Boolean?,
     reason: String?,
+    talkEnabled: Boolean,
     modifier: Modifier = Modifier,
+    onAskMic: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(28.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(116.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            AccentGreen.copy(alpha = 0.85f),
-                            Color(0xFF16A34A),
-                            Color(0xFF14532D),
-                        ),
-                        center = Offset(44f, 38f),
-                        radius = 120f,
-                    ),
-                ),
-        )
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            SetupSectionCaption(stringResource(R.string.setup_test_say_heading))
-            Text(
-                text = stringResource(R.string.setup_test_answer_quoted, samplePhrase.ifBlank { VoiceLanguage.RU.testPhrase }),
-                color = TextPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                lineHeight = 29.sp,
+    val context = LocalContext.current
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Top alignment and a fixed width keep the circle in place whatever the texts around it say.
+        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            TalkButton(
+                onNotReady = { Toast.makeText(context, R.string.plua_start_test_no_models, Toast.LENGTH_LONG).show() },
+                modifier = Modifier.width(200.dp),
+                enabled = talkEnabled,
+                onAskMic = onAskMic,
             )
-
-            // While waiting, nothing more here: the step subtitle already says to press the key.
-            if (!heard.isNullOrBlank()) {
-                SetupSectionCaption(
-                    text = stringResource(R.string.setup_test_heard_heading),
-                    modifier = Modifier.padding(top = 6.dp),
-                )
+            Column(
+                modifier = Modifier.weight(1f).padding(top = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SetupSectionCaption(stringResource(R.string.setup_test_say_heading))
                 Text(
-                    text = heard,
+                    text = stringResource(R.string.setup_test_answer_quoted, samplePhrase.ifBlank { VoiceLanguage.RU.testPhrase }),
                     color = TextPrimary,
-                    fontSize = 17.sp,
-                    lineHeight = 24.sp,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 31.sp,
                 )
             }
+        }
 
-            when (ok) {
-                true -> SetupStatusBanner(
-                    icon = Icons.Outlined.CheckCircle,
-                    title = stringResource(R.string.setup_test_ok),
-                    subtitle = answer?.takeIf { it.isNotBlank() }?.let {
-                        stringResource(R.string.setup_test_answer_quoted, it)
-                    },
-                    tone = SetupBannerTone.Positive,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                false -> SetupStatusBanner(
-                    icon = Icons.Outlined.ErrorOutline,
-                    title = reason?.takeIf { it.isNotBlank() }
-                        ?: stringResource(R.string.setup_test_failed_generic),
-                    tone = SetupBannerTone.Error,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                null -> Unit
-            }
+        if (!heard.isNullOrBlank()) {
+            SetupSectionCaption(stringResource(R.string.setup_test_heard_heading))
+            Text(
+                text = heard,
+                color = TextPrimary,
+                fontSize = 18.sp,
+                lineHeight = 25.sp,
+            )
+        }
+
+        when (ok) {
+            true -> SetupStatusBanner(
+                icon = Icons.Outlined.CheckCircle,
+                title = stringResource(R.string.setup_test_ok),
+                subtitle = answer?.takeIf { it.isNotBlank() }?.let {
+                    stringResource(R.string.setup_test_answer_quoted, it)
+                },
+                tone = SetupBannerTone.Positive,
+            )
+            false -> SetupStatusBanner(
+                icon = Icons.Outlined.ErrorOutline,
+                title = reason?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.setup_test_failed_generic),
+                tone = SetupBannerTone.Error,
+            )
+            null -> Unit
         }
     }
 }

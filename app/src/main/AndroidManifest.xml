@@ -98,7 +98,42 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- The assistant's system entry: the "assist" gesture, a voice key, the launcher shortcut
+             and the quick settings tile. Exported by necessity (the system starts it); all it can
+             do is what the talk button does. Never shown: it finishes in onCreate. -->
+        <activity
+            android:name=".ui.assist.AssistActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/talk_tile_label"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".ui.assist.AssistTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_talk"
+            android:label="@string/talk_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- Split-screen backdrop: fullscreen NavyDark activity, lives while a split session
              is active. Not exported; started by SplitOverlayController. -->

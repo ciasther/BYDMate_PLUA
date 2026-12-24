@@ -6,6 +6,7 @@ import com.bydmate.app.data.automation.MusicApps
 import com.bydmate.app.data.automation.RouteNavigatorChoice
 import com.bydmate.app.data.automation.RouteNavigatorUris
 import com.bydmate.app.data.local.entity.ActionDef
+import com.bydmate.app.voice.session.SessionLabels
 import org.json.JSONObject
 
 /**
@@ -28,6 +29,9 @@ internal class VoiceOnlineActions(private val context: Context) {
         /** No launcher app, or several, match the spoken [name]. */
         class NotFound(val name: String, val label: String) : Plan
 
+        /** The app to close is a part of the car's own system. */
+        class CarPart(val label: String) : Plan
+
         /** [app] is not installed ([VoiceLangPack.appNotInstalled]). */
         class Missing(val app: String, val label: String) : Plan
 
@@ -48,6 +52,7 @@ internal class VoiceOnlineActions(private val context: Context) {
         is ParseResult.NavigateSearch -> navigate(result.query, result.go, language)
         is ParseResult.YouTube -> youtube(result.query)
         is ParseResult.AppLaunch -> apps.launch(result.name)
+        is ParseResult.CloseApp -> apps.close(result.name)
         is ParseResult.AppInstall -> apps.install(result.query, language)
         is ParseResult.AppAction -> Plan.Run(result.action, "app_action=${result.action.kind}")
         else -> null
@@ -64,7 +69,7 @@ internal class VoiceOnlineActions(private val context: Context) {
 
     private fun music(query: String?, named: String?, language: VoiceLanguage): Plan {
         if (!language.localOnly) {
-            val action = ActionDef(command = "", displayName = "Музыка", kind = "yandex_music",
+            val action = ActionDef(command = "", displayName = SessionLabels.music(language), kind = "yandex_music",
                 payload = JSONObject().put("mode", "mybeat").toString())
             return Plan.Run(action, "yandex_music=mybeat", closeSession = true)
         }
@@ -73,25 +78,25 @@ internal class VoiceOnlineActions(private val context: Context) {
         val label = "music_app=$app"
         return when (app) {
             MusicApps.ACTIVE -> if (query == null) {
-                Plan.Run(ActionDef(command = "", displayName = "Музыка", kind = "media_key", payload = "play"), label)
+                Plan.Run(ActionDef(command = "", displayName = SessionLabels.music(language), kind = "media_key", payload = "play"), label)
             } else {
                 Plan.ChooseMusicApp(label)
             }
-            MusicApps.YANDEX -> yandexMusic(query, label)
+            MusicApps.YANDEX -> yandexMusic(query, label, language)
             else -> {
                 val pkg = requireNotNull(MusicApps.packageOf(app))
                 if (!installed(pkg)) return Plan.Missing(app, label)
                 val payload = JSONObject().put("app", app).apply { query?.let { put("query", it) } }
-                Plan.Run(ActionDef(command = "", displayName = "Музыка", kind = "music_app", payload = payload.toString()),
+                Plan.Run(ActionDef(command = "", displayName = SessionLabels.music(language), kind = "music_app", payload = payload.toString()),
                     label, closeSession = true)
             }
         }
     }
 
-    private fun yandexMusic(query: String?, label: String): Plan {
+    private fun yandexMusic(query: String?, label: String, language: VoiceLanguage): Plan {
         val payload = JSONObject().put("mode", if (query == null) "mybeat" else "search")
             .apply { query?.let { put("query", it) } }
-        return Plan.Run(ActionDef(command = "", displayName = "Музыка", kind = "yandex_music", payload = payload.toString()),
+        return Plan.Run(ActionDef(command = "", displayName = SessionLabels.music(language), kind = "yandex_music", payload = payload.toString()),
             label, closeSession = true)
     }
 
@@ -109,7 +114,7 @@ internal class VoiceOnlineActions(private val context: Context) {
         val navigator = navigatorOrNull(language)
             ?: return Plan.Missing(effectiveNavigator(language), "navigate_search")
         val payload = JSONObject().put("query", query).put("navigator", navigator).apply { if (go) put("go", true) }
-        return Plan.Run(ActionDef(command = "", displayName = "Навигация", kind = "navigate", payload = payload.toString()),
+        return Plan.Run(ActionDef(command = "", displayName = SessionLabels.navigation(language), kind = "navigate", payload = payload.toString()),
             "navigate_search=$navigator")
     }
 

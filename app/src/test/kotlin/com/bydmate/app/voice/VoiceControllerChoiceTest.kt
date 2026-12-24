@@ -1,5 +1,9 @@
 package com.bydmate.app.voice
 
+import com.bydmate.app.voice.guess.FakeGuesser
+import com.bydmate.app.voice.guess.Guess
+import com.bydmate.app.voice.guess.NoGuesses
+import com.bydmate.app.voice.session.SessionTexts
 import io.mockk.coVerify
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -9,7 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * PL/UK Choice through [VoiceController]: an exact ambiguous phrase asks "which", a near miss asks
- * "did you mean" first and "which" only after a yes. Only the answer executes, and exactly one command.
+ * about the one thing it may be or "which". Only the answer executes, and exactly one command.
  */
 class VoiceControllerChoiceTest {
 
@@ -29,7 +33,7 @@ class VoiceControllerChoiceTest {
 
     private val LocalVoiceRig.which: List<String> get() = said.filter { it.startsWith("Które:") || it.startsWith("Котре:") }
 
-    private val LocalVoiceRig.didYouMean: List<String> get() = said.filter { it.startsWith("Czy chodziło o:") || it.startsWith("Ви мали на увазі:") }
+    private val LocalVoiceRig.didYouMean: List<String> get() = said.filter { it.endsWith("?") } - which.toSet()
 
     private fun LocalVoiceRig.assertLocalOnly() = coVerify(exactly = 0) { agent.ask(any(), any(), any()) }
 
@@ -62,17 +66,19 @@ class VoiceControllerChoiceTest {
         r.say("nie")
 
         assertTrue(r.dispatched.isEmpty())
-        assertEquals(VoiceLangPack.PL.declined, r.said.last())
+        assertEquals(SessionTexts.declined(VoiceLanguage.PL), r.said.last())
         r.say("ambientowe")
         assertTrue("the dropped question must not be answered later: ${r.dispatched}", r.dispatched.isEmpty())
     }
 
     @Test fun `an answer naming two options runs nothing`() {
-        val r = started(VoiceLanguage.PL)
-        r.say("włącz światła")
-        r.say("ambientowe i dzienne")
+        for (answer in listOf("ambientowe i dzienne", "w kabinie i dzienne", "w kabinie czy ambientowe")) {
+            val r = started(VoiceLanguage.PL)
+            r.say("włącz światła")
+            r.say(answer)
 
-        assertTrue(r.dispatched.toString(), r.dispatched.isEmpty())
+            assertTrue("$answer ran ${r.dispatched}", r.dispatched.isEmpty())
+        }
     }
 
     @Test fun `an exact window choice asks front or rear and the answer runs one window`() {
@@ -94,62 +100,48 @@ class VoiceControllerChoiceTest {
         assertTrue(r.dispatched.isEmpty())
     }
 
-    // --- near miss: two questions, the second only after yes ---
+    // --- near miss: nothing runs before an answer ---
 
-    @Test fun `a broken light verb asks did you mean first, which second, and runs only the answer`() {
+    @Test fun `a broken light verb asks which light and the answer runs only that one`() {
         val r = started(VoiceLanguage.PL)
         r.say("łącz światła")
 
-        assertEquals(listOf("Czy chodziło o: włącz światła?"), r.didYouMean)
-        assertTrue("nothing is asked about the lights yet", r.which.isEmpty())
+        assertEquals(listOf("Które: w kabinie, ambientowe czy dzienne?"), r.said)
         assertTrue(r.dispatched.isEmpty())
-
-        r.say("tak")
-        assertEquals(listOf("Które: w kabinie, ambientowe czy dzienne?"), r.which)
-        assertTrue("yes alone runs nothing", r.dispatched.isEmpty())
-
-        r.say("dzienne")
-        assertEquals(listOf("打开日行灯"), r.dispatched)
+        r.say("w kabinie")
+        assertEquals(listOf("打开车内灯"), r.dispatched)
         r.assertLocalOnly()
     }
 
-    @Test fun `switching lights off after a near miss never offers or runs the daytime lights`() {
-        val r = started(VoiceLanguage.PL)
-        r.say("wylącz światła")
-        assertEquals(listOf("Czy chodziło o: wyłącz światła?"), r.didYouMean)
-        r.say("tak")
-
-        assertEquals(listOf("Które: w kabinie czy ambientowe?"), r.which)
-        r.say("dzienne")
-        assertTrue("an option that was not offered runs nothing: ${r.dispatched}", r.dispatched.isEmpty())
-
-        val again = started(VoiceLanguage.PL)
-        again.say("wylącz światła")
-        again.say("tak")
-        again.say("ambientowe")
-        assertEquals(listOf("氛围灯关闭"), again.dispatched)
-        assertTrue(again.dispatched.none { it == "关闭日行灯" })
+    @Test fun `switching lights off after a near miss turns off only the light that was named`() {
+        for ((answer, command) in listOf("ambientowe" to "氛围灯关闭", "dzienne" to "关闭日行灯")) {
+            val r = started(VoiceLanguage.PL)
+            r.say("wylącz światła")
+            assertEquals(1, r.which.size)
+            r.say("tak")
+            assertTrue("yes names no light: ${r.dispatched}", r.dispatched.isEmpty())
+            r.say(answer)
+            assertEquals(listOf(command), r.dispatched)
+        }
     }
 
-    @Test fun `no to the did you mean question of a choice runs nothing and asks nothing more`() {
+    @Test fun `no to the question about a near miss runs nothing and asks nothing more`() {
         val r = started(VoiceLanguage.PL)
-        r.say("łącz światła")
+        r.say("łącz klimatyzację")
+        assertEquals(VoiceQuestion.Kind.CONFIRM, r.controller.question.value?.kind)
         r.say("nie")
 
         assertTrue(r.dispatched.isEmpty())
         assertTrue(r.which.isEmpty())
-        assertEquals(VoiceLangPack.PL.declined, r.said.last())
-        r.say("ambientowe")
+        assertEquals(SessionTexts.declined(VoiceLanguage.PL), r.said.last())
+        r.say("tak")
         assertTrue(r.dispatched.toString(), r.dispatched.isEmpty())
     }
 
-    @Test fun `a broken window verb asks did you mean, then which, and one answer runs one window`() {
+    @Test fun `a broken window verb asks which and one answer runs one window`() {
         val r = started(VoiceLanguage.PL)
         r.say("twórz lewą szybę")
 
-        assertEquals(listOf("Czy chodziło o: otwórz lewą szybę?"), r.didYouMean)
-        assertTrue(r.dispatched.isEmpty())
-        r.say("tak")
         assertEquals(listOf("Które: przednią czy tylną?"), r.which)
         assertTrue(r.dispatched.isEmpty())
         r.say("przednią")
@@ -159,23 +151,22 @@ class VoiceControllerChoiceTest {
     @Test fun `a second yes after the answer does nothing`() {
         val r = started(VoiceLanguage.PL)
         r.say("twórz lewą szybę")
-        r.say("tak")
         r.say("tylną")
         r.say("tak")
 
         assertEquals(listOf("后左打开100"), r.dispatched)
     }
 
-    // --- an approximate choice never asks right after a question ---
+    // --- an approximate choice right after a question: the open question is asked again ---
 
-    @Test fun `a near choice right after an unanswered question ends as not understood`() {
+    @Test fun `a near choice right after an unanswered question has that question asked again`() {
         val r = started(VoiceLanguage.PL)
-        r.say("łącz światła")
+        r.say("łącz klimatyzację")
         r.say("zamknij lewe oknoo")
 
         assertTrue(r.dispatched.isEmpty())
-        assertTrue("no second question: ${r.said}", r.which.isEmpty())
-        assertTrue(r.said.last(), r.said.last() in notUnderstoodSpoken(VoiceLanguage.PL))
+        assertEquals("Powiedz: tak albo nie", r.said.last())
+        assertTrue("the question is still open", r.controller.question.value != null)
     }
 
     @Test fun `the same near choice with no question before it asks which`() {
@@ -193,7 +184,7 @@ class VoiceControllerChoiceTest {
         r.say("łącz światła")
         r.say("otwórz lewe okno")
 
-        assertEquals(listOf("Które: przednią czy tylną?"), r.which)
+        assertEquals(listOf("Które: w kabinie, ambientowe czy dzienne?", "Które: przednią czy tylną?"), r.which)
         assertTrue(r.dispatched.isEmpty())
     }
 
@@ -203,6 +194,7 @@ class VoiceControllerChoiceTest {
         r.say("zamknij prawe oknoo")
 
         assertEquals(1, r.which.size)
+        assertEquals("Powiedz: przednią, tylną", r.said.last())
         assertTrue(r.dispatched.isEmpty())
     }
 
@@ -236,8 +228,7 @@ class VoiceControllerChoiceTest {
         for (echo in listOf("które w kabinie ambientowe czy dzienne", "Które: w kabinie, ambientowe czy dzienne?")) {
             val r = started(VoiceLanguage.PL)
             r.say("włącz światła")
-            r.endPlayback()
-            r.say(echo)
+            r.echoOf(echo)
             assertTrue("$echo ran ${r.dispatched}", r.dispatched.isEmpty())
             r.assertLocalOnly()
         }
@@ -254,12 +245,31 @@ class VoiceControllerChoiceTest {
         assertEquals("the question was still open for a later answer", listOf("氛围灯打开"), r.dispatched)
     }
 
+    @Test fun `a command recorded before the question runs, but a doubted one leaves the question waiting`() {
+        val heat = "przydałoby się podgrzać kierownicę"
+        val seat = FakeGuesser(listOf(Guess("podgrzej fotel", 0.99f)))
+        for ((guesser, ran) in listOf(NoGuesses to listOf("方向盘加热"), seat to emptyList<String>())) {
+            val r = started(VoiceLanguage.PL)
+            r.controller.phraseGuesser = guesser
+            r.say("włącz światła")
+            val asked = requireNotNull(r.controller.question.value)
+            r.now.addAndGet(1_000L)
+            r.say(heat, capturedAtMs = LocalVoiceRig.START_MS - 1, earlier = true)
+
+            assertEquals(ran, r.dispatched)
+            assertEquals(asked.id.takeIf { ran.isEmpty() }, r.controller.question.value?.id)
+            if (ran.isEmpty()) {
+                r.say("ambientowe")
+                assertEquals("the first question is still answered", listOf("氛围灯打开"), r.dispatched)
+            }
+        }
+    }
+
     @Test fun `with a did you mean question the echo filter works as before`() {
         val r = started(VoiceLanguage.PL)
         r.say("zamnij okno kierowcy")
-        assertEquals(listOf("Czy chodziło o: zamknij okno kierowcy?"), r.didYouMean)
-        r.endPlayback()
-        r.say("Czy chodziło o: zamknij okno kierowcy?")
+        assertEquals(listOf("Zamknąć okno kierowcy?"), r.didYouMean)
+        r.echoOf("Zamknąć okno kierowcy?")
 
         assertTrue(r.dispatched.isEmpty())
         assertEquals(1, r.didYouMean.size)
@@ -277,8 +287,7 @@ class VoiceControllerChoiceTest {
 
     @Test fun `a compound sentence with a choice part is no command for the parser`() {
         for ((language, text) in compounds) {
-            assertTrue("$text", NluParser.parse(text, language, fuzzy = true) !is ParseResult.Command)
-            assertTrue("$text", NluParser.parse(text, language, fuzzy = false) !is ParseResult.Command)
+            assertTrue(text, NluParser.parse(text, language) !is ParseResult.Command)
         }
     }
 

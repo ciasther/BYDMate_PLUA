@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gate_trunk_speed_unknown">Speed unknown, cannot open the trunk</string>
+    <string name="gate_trunk_moving">The trunk opens only when parked (speed %1$d km/h)</string>
+</resources>

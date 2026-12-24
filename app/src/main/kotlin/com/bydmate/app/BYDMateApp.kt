@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.app.Application.ActivityLifecycleCallbacks
 import android.content.Context
+import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -20,6 +21,7 @@ import com.bydmate.app.data.local.DataThinningWorker
 import com.bydmate.app.data.local.HistoryImporter
 import com.bydmate.app.data.local.LocalePreferences
 import com.bydmate.app.data.local.decideLanguage
+import com.bydmate.app.data.local.voiceLanguageToStore
 import com.bydmate.app.data.automation.DriveModeRuleMigration
 import com.bydmate.app.data.automation.PowerStateRuleMigration
 import com.bydmate.app.data.automation.TrunkRuleMigration
@@ -32,6 +34,7 @@ import com.bydmate.app.diagnostics.TraceJournal
 import com.bydmate.app.ui.widget.WidgetController
 import com.bydmate.app.ui.widget.WidgetPreferences
 import com.bydmate.app.util.CrashLog
+import com.bydmate.app.voice.VoiceLanguage
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -167,8 +170,11 @@ class BYDMateApp : Application(), Configuration.Provider {
 
     private fun bootstrapLocale() {
         // Already decided on a previous launch: AppCompat autoStoreLocales handles
-        // applying the saved locale before this point, nothing to do.
-        if (localePreferences.getLanguage() != null) return
+        // applying the saved locale before this point.
+        localePreferences.getLanguage()?.let { stored ->
+            presetVoiceLanguage(stored)
+            return
+        }
 
         val setupCompleted = if (localePreferences.isSetupCompletedMirror()) {
             true
@@ -178,10 +184,20 @@ class BYDMateApp : Application(), Configuration.Provider {
             runBlocking { settingsRepository.isSetupCompleted() }
         }
 
-        val lang = decideLanguage(setupCompleted)
+        val systemLanguage = Resources.getSystem().configuration.locales[0].language
+        val lang = decideLanguage(setupCompleted, systemLanguage)
         localePreferences.setLanguage(lang)
         if (setupCompleted) localePreferences.markSetupCompletedMirror()
+        presetVoiceLanguage(lang)
+        // A fresh install is always Polish or Ukrainian here (decideLanguage).
+        if (!setupCompleted) WidgetPreferences(this).seedTalkLeftTap()
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang))
+    }
+
+    private fun presetVoiceLanguage(appLanguage: String) {
+        val prefs = getSharedPreferences("voice", MODE_PRIVATE)
+        val voiceLanguage = voiceLanguageToStore(prefs.getString(VoiceLanguage.PREF_KEY, null), appLanguage) ?: return
+        prefs.edit().putString(VoiceLanguage.PREF_KEY, voiceLanguage).apply()
     }
 
     private fun initOsmdroid() {

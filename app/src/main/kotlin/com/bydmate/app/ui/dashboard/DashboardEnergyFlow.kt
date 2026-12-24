@@ -87,17 +87,17 @@ internal fun EnergyFlowCard(ui: EnergyFlowUi) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
-            Text(stringResource(R.string.energy_flow_title), color = TextMuted, fontSize = 10.sp, maxLines = 1)
+            Text(stringResource(R.string.energy_flow_title), color = TextMuted, fontSize = 14.sp, maxLines = 1)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FuelCell(engine, stringResource(R.string.energy_flow_engine), AccentOrange)
+                ValueCell(engine, stringResource(R.string.energy_flow_engine), AccentOrange, Modifier.weight(1f))
                 Text(if (ui.engineRunning == true) "→" else "–", color = TextMuted, fontSize = 17.sp)
-                FuelCell(battery, stringResource(R.string.energy_flow_battery), AccentGreen)
+                ValueCell(battery, stringResource(R.string.energy_flow_battery), AccentGreen, Modifier.weight(1f))
                 Text(batteryArrow, color = TextMuted, fontSize = 17.sp)
-                FuelCell(drive, stringResource(R.string.energy_flow_drive), TextPrimary)
+                ValueCell(drive, stringResource(R.string.energy_flow_drive), TextPrimary, Modifier.weight(1f))
             }
         }
     }

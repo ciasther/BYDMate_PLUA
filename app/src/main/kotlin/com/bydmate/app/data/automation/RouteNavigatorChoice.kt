@@ -30,6 +30,10 @@ object RouteNavigatorChoice {
     fun isInstalled(navigator: String, installed: (String) -> Boolean): Boolean =
         if (navigator == MAPS) NavPackages.YANDEX_MAPS.any(installed) else installed(RouteNavigatorUris.packageOf(navigator))
 
+    /** Every map app known here; the first is the one the PL/UK default prefers. */
+    val KNOWN_PACKAGES: List<String> =
+        listOf(WAZE_PACKAGE, GMAPS_PACKAGE) + NavPackages.YANDEX_NAVI + NavPackages.YANDEX_MAPS + RouteNavigatorUris.DGIS_PACKAGE
+
     /** Apps whose intents are pinned to their package. */
     fun isPinned(navigator: String): Boolean = navigator == DGIS || navigator == WAZE || navigator == GMAPS
 }

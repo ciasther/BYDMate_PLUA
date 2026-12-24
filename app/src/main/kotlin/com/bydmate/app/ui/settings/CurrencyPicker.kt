@@ -107,7 +107,7 @@ fun CurrencyPicker(
             Text(
                 text = currentLabel,
                 color = TextPrimary,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -134,7 +134,7 @@ fun CurrencyPicker(
                             Text(
                                 text = CurrencyLabel.of(item, locale),
                                 color = if (isSelected) AccentGreen else TextPrimary,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -165,7 +165,7 @@ fun CurrencyPicker(
                             Text(
                                 text = stringResource(R.string.settings_currency_custom_item),
                                 color = AccentGreen,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 fontWeight = if (isCustomSelected) FontWeight.SemiBold else FontWeight.Medium,
                             )
                         }
@@ -225,7 +225,7 @@ private fun CustomCurrencyDialog(
                 Text(
                     text = stringResource(R.string.settings_currency_custom_hint),
                     color = TextSecondary,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                 )
                 OutlinedTextField(
                     value = input,
@@ -246,7 +246,7 @@ private fun CustomCurrencyDialog(
                 Text(
                     text = stringResource(R.string.settings_currency_custom_example, preview),
                     color = TextMuted,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                 )
             }
         },
@@ -265,7 +265,7 @@ private fun CustomCurrencyDialog(
             ) {
                 Text(
                     text = stringResource(R.string.settings_currency_custom_save),
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -278,7 +278,7 @@ private fun CustomCurrencyDialog(
                 Text(
                     text = stringResource(R.string.settings_cancel_button),
                     color = TextSecondary,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                 )
             }
         },

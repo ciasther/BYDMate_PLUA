@@ -349,6 +349,8 @@ class AutomationRuleShareViewModelTest {
 
     private val windowOpen = ActionDef("车窗全开", "Открыть все окна")
     private val sunroofToggle = ActionDef("", "Люк", "toggle", ActionDispatcher.TOGGLE_SUNROOF)
+    private val trunkOpen = ActionDef("开后备箱", "Открыть багажник")
+    private val trunkToggle = ActionDef("", "Багажник", "toggle", ActionDispatcher.TOGGLE_TRUNK)
     private val windowClose = ActionDef("车窗关闭", "Закрыть все окна")
 
     @Test fun `test run skips speed-gated actions without a snapshot`() {
@@ -363,6 +365,25 @@ class AutomationRuleShareViewModelTest {
         coVerify(exactly = 1) { actionDispatcher.dispatch(windowClose, any()) }
         val toast = ShadowToast.getTextOfLatestToast()
         assertTrue(toast, toast.contains(ctx.appLocalizedContext().getString(R.string.automation_test_run_no_speed)))
+    }
+
+    @Test fun `test run opens the rear trunk only with a fresh snapshot`() {
+        val vm = vm()
+        vm.telemetry(null)
+        vm.editWith(listOf(trunkOpen, trunkToggle))
+        vm.testRun()
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.telemetry(TimedSnapshot(snapshot(0), measuredAtElapsedMs = 20_000L), now = 50_000L)
+        vm.testRun()
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 0) { actionDispatcher.dispatch(any(), any()) }
+
+        val fresh = snapshot(0)
+        vm.telemetry(TimedSnapshot(fresh, measuredAtElapsedMs = 49_000L), now = 50_000L)
+        vm.testRun()
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 1) { actionDispatcher.dispatch(trunkOpen, fresh) }
+        coVerify(exactly = 1) { actionDispatcher.dispatch(trunkToggle, fresh) }
     }
 
     @Test fun `test run skips speed-gated actions on a stale snapshot`() {
@@ -393,12 +414,18 @@ class AutomationRuleShareViewModelTest {
         assertFalse(isSpeedGatedAction(ActionDef("后车标灯关闭", "Подсветка заднего логотипа: выкл")))
     }
 
-    @Test fun `speed gate covers window, sunroof, frunk and unlock only`() {
+    @Test fun `speed gate covers window, sunroof, both trunks, unlock and terrain modes only`() {
         assertTrue(isSpeedGatedAction(windowOpen))
         assertTrue(isSpeedGatedAction(ActionDef("车门解锁", "Открыть замки")))
         assertTrue(isSpeedGatedAction(ActionDef("", "Замки", "toggle", ActionDispatcher.TOGGLE_LOCKS)))
         assertTrue(isSpeedGatedAction(ActionDef("", "Капот", "toggle", ActionDispatcher.TOGGLE_FRONT_TRUNK)))
         assertTrue(isSpeedGatedAction(sunroofToggle))
+        assertTrue(isSpeedGatedAction(ActionDef("前备箱打开", "Капот")))
+        assertTrue(isSpeedGatedAction(trunkOpen))
+        assertTrue(isSpeedGatedAction(trunkToggle))
+        assertTrue(isSpeedGatedAction(ActionDef("雪地模式", "Снег")))
+        assertFalse(isSpeedGatedAction(ActionDef("关后备箱", "Закрыть багажник")))
+        assertFalse(isSpeedGatedAction(ActionDef("运动模式", "Спорт")))
         assertFalse(isSpeedGatedAction(windowClose))
         assertFalse(isSpeedGatedAction(ActionDef("", "Аварийка", "toggle", ActionDispatcher.TOGGLE_HAZARD)))
         val sample = TimedSnapshot(snapshot(0), 1_000L)

@@ -67,7 +67,7 @@ internal class BackupEntries(
 class BackupManager(
     private val context: Context,
     private val appDatabase: AppDatabase,
-    private val strings: AppStrings,
+    internal val strings: AppStrings,
     private val prefsFileNames: List<String>,
     /** Per-file keys that stay on this device: never exported, never overwritten by a restore. */
     private val excludedPrefsKeys: Map<String, Set<String>> = emptyMap(),

@@ -22,6 +22,11 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> =
         R.string.settings_agent_name_label,
         R.string.settings_agent_persona_label,
         R.string.settings_agent_memory_title,
+        R.string.settings_tts_toggle,
+        R.string.settings_voice_close_after_command_label,
+        R.string.voice_help_entry_title,
+        R.string.settings_route_navigator_label,
+        R.string.settings_music_app_label,
     ) + assistant(
         AssistantPage.LANGUAGE,
         R.string.settings_assistant_lang_page_title,
@@ -47,7 +52,6 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> =
     ) + assistant(
         AssistantPage.VOICE,
         R.string.setup_step_voice,
-        R.string.settings_tts_toggle,
         R.string.settings_tts_rate_label,
         R.string.settings_tts_liveliness_label,
         R.string.settings_tts_preview_button,
@@ -59,11 +63,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> =
     ) + assistant(
         AssistantPage.MORE,
         R.string.settings_assistant_more_title,
-        R.string.settings_route_navigator_label,
-        R.string.settings_music_app_label,
         R.string.settings_asr_gigaam_title,
-        R.string.settings_voice_close_after_command_label,
-        R.string.voice_help_entry_title,
         R.string.settings_voice_journal_entry_title,
         R.string.settings_agent_debug_row_title,
         R.string.settings_voice_native_assistant_header,
@@ -184,3 +184,21 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> =
         R.string.settings_donate_header,
         R.string.settings_about_header,
     )
+
+/** Cloud-assistant rows the assistant pages do not show for the local-only languages. */
+private val CLOUD_ONLY_TITLES = setOf(
+    R.string.settings_assistant_persona_header,
+    R.string.settings_agent_persona_label,
+    R.string.settings_agent_memory_title,
+    R.string.settings_minimax_provider_label,
+    R.string.settings_agent_debug_row_title,
+)
+
+/** The index without the rows hidden for the current assistant language. */
+internal fun visibleSearchIndex(localOnly: Boolean): List<SettingsSearchEntry> = SETTINGS_SEARCH_INDEX.filter {
+    if (localOnly) {
+        it.page != AssistantPage.CONNECTION && it.titleRes !in CLOUD_ONLY_TITLES
+    } else {
+        it.titleRes != R.string.voice_help_entry_title
+    }
+}

@@ -611,10 +611,6 @@ class VoiceControllerSafetyTest {
             appStrings = appStringsOver(blockReasonContext()))
         val presented = AtomicReference<String?>(null)
         controller.showAnswerHook = { text -> presented.set(text) }
-        // The routing job flips the pill to "thinking" when it starts and back to "listening" as
-        // the last step of its finally, after processingUtterance is cleared: two calls per turn.
-        val overlayUpdates = AtomicInteger(0)
-        controller.updateListeningOverlay = { overlayUpdates.incrementAndGet() }
 
         controller.onPttPressed()
         awaitTrue { controller.listening.value }
@@ -628,7 +624,7 @@ class VoiceControllerSafetyTest {
 
         // Fire-and-forget proof: a second utterance is still accepted and dispatched, which
         // requires processingUtterance to have already flipped back to false.
-        awaitTrue { overlayUpdates.get() == 2 }
+        awaitTrue { controller.routedForTest.value == 1 }
         fakeAsr.events.tryEmit(ContinuousAsrEvent.Utterance(windowClosePhrase))
         awaitRouted(controller, journal, entries = 2)
         coVerify(exactly = 2) { dispatcher.dispatch(any(), any()) }

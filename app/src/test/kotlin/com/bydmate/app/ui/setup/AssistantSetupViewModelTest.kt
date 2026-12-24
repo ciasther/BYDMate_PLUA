@@ -122,11 +122,13 @@ class AssistantSetupViewModelTest {
         downloads: VoiceModelDownloads = buildDownloads(),
         journal: VoiceJournal = VoiceJournal(file = null),
         micGranted: () -> Boolean = { true },
+        onWifi: () -> Boolean = { true },
     ): AssistantSetupViewModel = AssistantSetupViewModel(
         downloads = downloads,
         journal = journal,
         mic = MicPermission { micGranted() },
         nowMs = { nowMs },
+        onWifi = onWifi,
     )
 
     private fun TestScope.advanceSteps(vm: AssistantSetupViewModel, count: Int) {
@@ -1115,4 +1117,180 @@ class AssistantSetupViewModelTest {
             coVerify(exactly = 0) { v3ReadyVad.download(any()) }
             coVerify(exactly = 0) { v4ReadyUnused.download(any()) }
         }
+
+    // --- Polish and Ukrainian: access, one download, a try ---
+
+    private val localSteps = listOf(SetupStep.LANGUAGE, SetupStep.ACCESS, SetupStep.DOWNLOAD, SetupStep.TEST)
+
+    private fun localPort(language: String = "pl") =
+        FakeSettingsPort(SettingsUiState(loaded = true, voiceLanguage = language, ttsVoice = "mark"))
+
+    private fun modelManager() = mockk<GigaAmModelManager>(relaxed = true).also {
+        coEvery { it.download(any()) } returns Result.success(Unit)
+    }
+
+    private fun ttsManager() = mockk<TtsModelManager>(relaxed = true).also {
+        coEvery { it.download(any(), any()) } returns Result.success(Unit)
+    }
+
+    @Test
+    fun `Polish and Ukrainian start at the access step with no mode, cloud or key step`() = runTest(testDispatcher) {
+        for (language in listOf("pl", "uk")) {
+            val vm = buildViewModel()
+            vm.attach(localPort(language))
+            advanceUntilIdle()
+
+            val s = vm.state.value
+            assertEquals(language, s.language)
+            assertEquals(SetupStep.ACCESS, s.step)
+            assertEquals(localSteps, s.steps)
+            assertEquals(SetupMode.OFFLINE, s.mode)
+            assertTrue(s.canAdvance)
+        }
+    }
+
+    @Test
+    fun `choosing Polish or Ukrainian on the first step switches to the short flow and back`() = runTest(testDispatcher) {
+        val vm = buildViewModel()
+        val port = FakeSettingsPort()
+        vm.attach(port)
+        advanceUntilIdle()
+
+        vm.chooseLanguage("uk")
+        assertEquals(localSteps, vm.state.value.steps)
+        assertEquals(SetupMode.OFFLINE, vm.state.value.mode)
+        vm.chooseLanguage("en")
+        assertTrue(SetupStep.MODE in vm.state.value.steps)
+        vm.chooseLanguage("pl")
+        advanceSteps(vm, 1)
+
+        assertEquals(SetupStep.ACCESS, vm.state.value.step)
+        assertEquals(listOf("uk", "en", "pl"), port.voiceLanguageCalls)
+    }
+
+    @Test
+    fun `the short flow downloads recognition and voice and turns the assistant on only at the end`() = runTest(testDispatcher) {
+        val new = modelManager()
+        val other = modelManager()
+        val tts = ttsManager()
+        val vm = buildViewModel(
+            buildDownloads(tts = tts, gigaAm = other, asrManager = { if (it == AsrModelSpec.PARAKEET_V3_FP_PL_UK) new else other }),
+        )
+        val port = localPort()
+        vm.attach(port)
+        advanceUntilIdle()
+
+        advanceSteps(vm, 1)
+        assertEquals(SetupStep.DOWNLOAD, vm.state.value.step)
+        coVerify(exactly = 1) { new.download(any()) }
+        coVerify(exactly = 1) { tts.download(TtsVoiceCatalog.byId("mark"), any()) }
+        coVerify(exactly = 0) { other.download(any()) }
+        assertTrue("nothing is on yet", port.voiceEnabledCalls.isEmpty() && port.ttsEnabledCalls.isEmpty())
+
+        advanceSteps(vm, 1)
+        assertEquals(SetupStep.TEST, vm.state.value.step)
+        assertFalse(vm.state.value.micNeeded)
+        assertEquals(listOf(true), port.voiceEnabledCalls)
+        assertEquals(listOf(true), port.ttsEnabledCalls)
+        assertEquals("the cloud agent stays off", listOf(false), port.agentEnabledCalls)
+
+        port.settings.value = port.settings.value.copy(voiceEnabled = true, ttsEnabled = true)
+        vm.finish()
+        assertTrue(vm.state.value.finished)
+        assertEquals("already on", listOf(true), port.voiceEnabledCalls)
+        assertEquals("already on", listOf(true), port.ttsEnabledCalls)
+    }
+
+    @Test
+    fun `off wifi the short flow downloads only after a yes`() = runTest(testDispatcher) {
+        val gigaAm = modelManager()
+        val vm = buildViewModel(buildDownloads(gigaAm = gigaAm), onWifi = { false })
+        vm.attach(localPort())
+        advanceUntilIdle()
+
+        advanceSteps(vm, 1)
+        assertTrue(vm.localDownload.needsConsent.value)
+        coVerify(exactly = 0) { gigaAm.download(any()) }
+
+        vm.localDownload.agree("mark")
+        advanceUntilIdle()
+        assertFalse(vm.localDownload.needsConsent.value)
+        coVerify(exactly = 1) { gigaAm.download(any()) }
+    }
+
+    @Test
+    fun `without the microphone the assistant stays off until it is allowed`() = runTest(testDispatcher) {
+        var granted = false
+        val vm = buildViewModel(micGranted = { granted })
+        val port = localPort("uk")
+        vm.attach(port)
+        advanceUntilIdle()
+
+        vm.onMicPermission(false)
+        assertTrue(vm.state.value.micNeeded)
+        advanceSteps(vm, 2)
+        assertEquals("a refusal blocks no step", SetupStep.TEST, vm.state.value.step)
+        assertTrue(vm.state.value.micNeeded)
+        vm.finish()
+        assertTrue(port.voiceEnabledCalls.isEmpty())
+        assertTrue(port.ttsEnabledCalls.isEmpty())
+
+        granted = true
+        vm.onMicPermission(true)
+        assertFalse(vm.state.value.micNeeded)
+        assertEquals(listOf(true), port.voiceEnabledCalls)
+        assertEquals(listOf(true), port.ttsEnabledCalls)
+    }
+
+    @Test
+    fun `allowing the microphone on the access step turns nothing on yet, leaving early does`() = runTest(testDispatcher) {
+        val vm = buildViewModel()
+        val port = localPort()
+        vm.attach(port)
+        advanceUntilIdle()
+
+        vm.onMicPermission(true)
+        assertTrue(port.voiceEnabledCalls.isEmpty())
+
+        vm.finish()
+        assertEquals(listOf(true), port.voiceEnabledCalls)
+        assertEquals(listOf(true), port.ttsEnabledCalls)
+    }
+
+    @Test
+    fun `outside Polish and Ukrainian the test step asks for the microphone too`() = runTest(testDispatcher) {
+        val port = FakeSettingsPort(SettingsUiState(loaded = true, ttsSource = "offline", ttsVoice = "irina"))
+        val vm = buildViewModel(micGranted = { false })
+        vm.attach(port)
+        advanceUntilIdle()
+        vm.next() // LANGUAGE -> MODE
+        advanceUntilIdle()
+        vm.chooseMode(SetupMode.OFFLINE)
+        advanceUntilIdle()
+        advanceSteps(vm, 4) // -> TEST
+        assertEquals(SetupStep.TEST, vm.state.value.step)
+        assertTrue("refused on the button step", vm.state.value.micNeeded)
+
+        vm.onMicPermission(false)
+        assertTrue(vm.state.value.micNeeded)
+        assertTrue(port.voiceEnabledCalls.isEmpty())
+
+        vm.onMicPermission(true)
+        assertFalse(vm.state.value.micNeeded)
+        assertEquals(listOf(true), port.voiceEnabledCalls)
+        vm.finish()
+        assertTrue(vm.state.value.finished)
+    }
+
+    @Test
+    fun `the setup can be finished while the speech files are still missing`() = runTest(testDispatcher) {
+        val vm = buildViewModel()
+        vm.attach(localPort())
+        advanceUntilIdle()
+        advanceSteps(vm, 2)
+        assertEquals(SetupStep.TEST, vm.state.value.step)
+        assertTrue(vm.localDownload.state.value.ttsReady.isEmpty())
+        vm.finish()
+        assertTrue(vm.state.value.finished)
+    }
 }

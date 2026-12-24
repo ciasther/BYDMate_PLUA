@@ -47,7 +47,7 @@ class GigaAmPreRollTest {
 
     private class Recognizer(private val text: String = "exact") : RecognizerHandle {
         val decoded = mutableListOf<FloatArray>()
-        override fun decode(samples: FloatArray): String { decoded.add(samples); return text }
+        override fun decode(samples: FloatArray, hotwords: String): String { decoded.add(samples); return text }
         override fun close() = Unit
     }
 
@@ -60,10 +60,11 @@ class GigaAmPreRollTest {
         val vad = Vad()
         val recognizer = Recognizer()
         val engine = GigaAmAsrEngine(manager(), { recognizer }, { vad }, preRollMs = 400)
-        val events = engine.transcribe(pcm(6)).toList()
+        // The frame that brings the phrase holds its tick back; the next silent one carries the time of both.
+        val events = engine.transcribe(pcm(7)).toList()
         assertArrayEquals(FloatArray(8000) { (1600 + it) / 32768f }, recognizer.decoded.single(), 0f)
         assertEquals(1, events.filterIsInstance<ContinuousAsrEvent.SpeechStart>().size)
-        assertEquals(listOf(100L, 200L, 300L, 400L, 100L),
+        assertEquals(listOf(100L, 200L, 300L, 400L, 200L),
             events.filterIsInstance<ContinuousAsrEvent.SilenceTick>().map { it.silentMs })
         assertEquals(listOf("exact"), events.filterIsInstance<ContinuousAsrEvent.Utterance>().map { it.text })
         assertTrue(vad.closed)

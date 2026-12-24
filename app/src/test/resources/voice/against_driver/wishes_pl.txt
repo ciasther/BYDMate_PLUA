@@ -1,0 +1,42 @@
+inf otworzyć okna
+inf zamknąć okna
+inf włączyć klimę
+inf wyłączyć klimę
+inf podgrzać fotel
+inf wyłączyć grzanie fotela
+inf włączyć tryb sport
+inf włączyć radio
+inf wyłączyć muzykę
+inf podgłośnić
+inf ściszyć
+inf zrobić cieplej
+inf odryglować auto
+inf otworzyć bagażnik
+inf włączyć światło w kabinie
+inf otworzyć dach
+inf zasłonić roletę
+inf włączyć nawiew na szybę
+inf włączyć awaryjne
+inf wyłączyć światła dzienne
+inf zamknąć auto
+inf włączyć masaż
+inf jechać oszczędnie
+imp otwórz okna
+imp zamknij okna
+imp włącz klimę
+imp wyłącz klimę
+imp podgrzej fotel
+imp wyłącz grzanie fotela
+imp włącz tryb sport
+imp włącz radio
+imp wyłącz muzykę
+imp podgłośnij
+imp ścisz
+imp zrób cieplej
+imp otwórz bagażnik
+imp włącz światło w kabinie
+imp otwórz dach
+imp zasłoń roletę
+imp włącz awaryjne
+imp włącz masaż
+imp zablokuj auto

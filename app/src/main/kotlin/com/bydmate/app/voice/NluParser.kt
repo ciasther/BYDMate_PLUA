@@ -2,6 +2,7 @@ package com.bydmate.app.voice
 
 import android.util.Log
 import com.bydmate.app.data.local.entity.ActionDef
+import com.bydmate.app.voice.free.Lexicon
 
 sealed interface ParseResult {
     /** One utterance can run several dispatchable commands (both seats, the windows "кроме"
@@ -10,8 +11,12 @@ sealed interface ParseResult {
         constructor(command: String) : this(listOf(command))
         val command: String? get() = commands.singleOrNull()
     }
+    /** [sign]: the signed number of degrees to add ("+2", "-3"). */
     data class RelativeTemp(val sign: Int) : ParseResult
+    /** [payload]: "+1", "-3", "25" (a level), "50%" (a share of the scale), "mute" or "unmute". */
     data class Volume(val payload: String) : ParseResult
+    /** PL/UK: one notch up or down ([delta]) from the level the car reports. */
+    data class Step(val target: StepTarget, val delta: Int) : ParseResult
     /** A question answered from the car's readings; nothing is dispatched. */
     data class Ask(val question: VehicleQuestion) : ParseResult
     /** Yandex Music's personal mix, started like the agent's play_music with no query. */
@@ -28,6 +33,8 @@ sealed interface ParseResult {
     data class Navigate(val shortcut: String, val go: Boolean = true) : ParseResult
     /** The navigator chosen for routes, launched like the agent's launch_app for «навигатор». */
     data object OpenNavigator : ParseResult
+    /** PL/UK: close that navigator. */
+    data object CloseNavigator : ParseResult
     /** An ambiguous phrase ("lewa szyba"): the driver is asked which of [options] is meant; not a command.
      *  [approx]: it came from a near miss, not from an exact phrase. */
     data class Choice(val options: List<ChoiceOption>, val approx: Boolean = false) : ParseResult
@@ -39,9 +46,38 @@ sealed interface ParseResult {
     data class Unsupported(val id: String) : ParseResult
     /** An app-level action ([com.bydmate.app.data.automation.AppActions.voice]) run through the dispatcher; no vehicle command. */
     data class AppAction(val action: ActionDef) : ParseResult
+    /** PL/UK: take back the last thing done. */
+    data object Undo : ParseResult
+    /** PL/UK: the driver drops the question or the request. */
+    data object Cancel : ParseResult
+    /** PL/UK: the driver ends the conversation. */
+    data object End : ParseResult
+    /** PL/UK: a route to the saved place [name]. */
+    data class Place(val name: String, val go: Boolean = true) : ParseResult
+    data class SavePlace(val name: String) : ParseResult
+    /** PL/UK: run the driver's automation [name]. */
+    data class RunRule(val name: String) : ParseResult
+    data class CloseApp(val name: String) : ParseResult
+    /** Different things asked in one sentence, in the order said; plain vehicle commands in a row are one [Command]. */
+    data class Sequence(val parts: List<ParseResult>) : ParseResult
     /** Open the screen listing what can be said. */
     data object Help : ParseResult
+    /** PL/UK: words to the assistant itself ("dzięki", "słyszysz mnie?"): answered or let pass, nothing is done. */
+    data class Courtesy(val kind: CourtesyKind) : ParseResult
     data object Unrecognized : ParseResult
+}
+
+/** What a [ParseResult.Courtesy] says: thanks, "all is well", "are you there?", "who are you?", "that was wrong", "say it again". */
+enum class CourtesyKind(val id: String) { THANKS("thanks"), FINE("fine"), HELLO("hello"), WHO("who"), WRONG("wrong"), REPEAT("repeat") }
+
+/** What a [ParseResult.Step] turns up or down. */
+enum class StepTarget(val id: String) {
+    FAN("fan"),
+    SEAT_HEAT_DRIVER("seat_heat:主驾"),
+    SEAT_HEAT_PASSENGER("seat_heat:副驾"),
+    SEAT_VENT_DRIVER("seat_vent:主驾"),
+    SEAT_VENT_PASSENGER("seat_vent:副驾"),
+    WHEEL_HEAT("wheel_heat"),
 }
 
 /** One answer to a [ParseResult.Choice]: [labels] name it (the first is spoken in the question, any is
@@ -95,20 +131,18 @@ object NluParser {
         val result = parse(pack.selfTestPhrase, dict, pack)
         val summary = (result as? ParseResult.Command)?.commands?.joinToString(",") ?: result::class.simpleName
         Log.i(TAG, "self-test: ${pack.selfTestPhrase} -> $summary")
+        if (language.localOnly) Lexicon.of(pack)
     }
 
-    /** [fuzzy]: PL/UK only, a phrase the dictionary does not know exactly may still run when it is a
-     *  near miss of a safe command ([VoiceDictionary.near]), or starts with a near miss of a navigation verb. */
-    fun parse(text: String, language: VoiceLanguage = VoiceLanguage.RU, fuzzy: Boolean = false): ParseResult {
+    /** Only what the dictionary says word for word; what the driver says in own words is read by
+     *  [com.bydmate.app.voice.free.LocalUnderstanding] (PL/UK). */
+    fun parse(text: String, language: VoiceLanguage = VoiceLanguage.RU): ParseResult {
         val pack = VoiceLangPack.of(language) ?: return ParseResult.Unrecognized
-        return parse(text, dictionaries.getValue(pack).value, pack, fuzzy && language.localOnly)
+        return parse(text, dictionaries.getValue(pack).value, pack)
     }
 
-    /** PL/UK only: the dictionary phrase to ask "did you mean" about for [text], or null. */
-    internal fun suggest(text: String, language: VoiceLanguage): Near.Ask? {
-        val pack = VoiceLangPack.of(language)?.takeIf { language.localOnly } ?: return null
-        return dictionaries.getValue(pack).value?.near(pack.words(text), pack) as? Near.Ask
-    }
+    /** The dictionary of [pack], null when it failed to load. */
+    internal fun dictionary(pack: VoiceLangPack): VoiceDictionary? = dictionaries.getValue(pack).value
 
     /** [dict] is the loaded dictionary or null, exposed here so a failed load can be exercised
      *  without pointing [NluParser] at a broken resource. */
@@ -116,7 +150,6 @@ object NluParser {
         text: String,
         dict: VoiceDictionary?,
         pack: VoiceLangPack = VoiceLangPack.RU,
-        fuzzy: Boolean = false,
     ): ParseResult {
         if (dict == null) {
             // Logged per call on purpose: the load itself may have happened before a log
@@ -127,15 +160,17 @@ object NluParser {
         val words = pack.words(text)
         if (words.isEmpty()) return ParseResult.Unrecognized
         val tokens = pack.tokens(text)
-        val result = dict.match(words) ?: compound(words, dict, pack)
+        val result = exact(words, dict, pack)
             ?: VoiceTailCommands.parse(tokens, pack, dict.vocabulary)
-            ?: (if (fuzzy) (dict.near(words, pack) as? Near.Run)?.result else null)
-            ?: (if (fuzzy) VoiceTailCommands.parse(tokens, pack, dict.vocabulary, approx = true) else null)
             ?: VoiceTailCommands.parseApp(tokens, pack, dict.vocabulary)
             ?: ParseResult.Unrecognized
         if (result is ParseResult.Unrecognized) Log.i(TAG, "no match: words=${words.joinToString(" ").take(80)}")
         return result
     }
+
+    /** The dictionary phrase [words] are, or a compound of them. */
+    internal fun exact(words: List<String>, dictionary: VoiceDictionary, pack: VoiceLangPack): ParseResult? =
+        dictionary.match(words) ?: compound(words, dictionary, pack)
 
     /** Every part between the pack's compound joiners as its commands, or null when some part is
      *  not a command of its own (a step, the volume, a question and a verbless phrase never are). */

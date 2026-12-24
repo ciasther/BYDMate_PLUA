@@ -135,8 +135,8 @@ object AgentCommandCatalog {
         Cmd("sunshade_close", "закрыть шторку люка", { "遮阳帘关闭" }),
         Cmd("sunshade_half", "открыть шторку люка наполовину", { "遮阳帘打开50" }),
         Cmd("sunshade_stop", "остановить движение шторки люка", { "遮阳帘停止" }),
-        // Trunk (rear tailgate)
-        Cmd("trunk_open", "открыть задний багажник", { "开后备箱" }),
+        // Trunk (rear tailgate; open is speed-0 gated by the dispatcher)
+        Cmd("trunk_open", "открыть задний багажник (только на стоянке)", { "开后备箱" }),
         Cmd("trunk_close", "закрыть задний багажник", { "关后备箱" }),
         // Front trunk (powered front storage; open is speed-0 gated by the dispatcher)
         Cmd("front_trunk_open", "открыть передний багажник (только на стоянке)", { "前备箱打开" }),

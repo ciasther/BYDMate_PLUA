@@ -91,8 +91,10 @@ class VehicleQuestionTest {
 
     @Test fun `Russian dictionary asks only the questions it always had`() {
         assertEquals(
-            VehicleQuestion.entries.toSet() - statusQuestions -
-                VehicleQuestion.entries.filter { it.isTrip || it.isHistory }.toSet(),
+            setOf(
+                VehicleQuestion.OUTSIDE_TEMP, VehicleQuestion.CABIN_TEMP, VehicleQuestion.SOC, VehicleQuestion.RANGE,
+                VehicleQuestion.AC_TEMP, VehicleQuestion.FUEL_PERCENT, VehicleQuestion.FUEL_RANGE, VehicleQuestion.EV_RANGE,
+            ),
             askedBy(VoiceDictionary.load()),
         )
     }

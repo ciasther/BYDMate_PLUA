@@ -3,6 +3,7 @@ package com.bydmate.app.hud
 import com.bydmate.app.diagnostics.TraceRecorder
 import com.bydmate.app.navdata.NavGuidance
 import com.bydmate.app.navdata.NavGuidanceHub
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,6 +33,9 @@ class HudPushLoopTest {
     @get:Rule val trace = TraceRecorder()
 
     @Before fun reset() = NavGuidanceHub.reset()
+
+    // The hub is process-wide: later test classes in this JVM must not see this route.
+    @After fun leaveNoRoute() = NavGuidanceHub.reset()
 
     private fun activeHub(nowMs: Long) {
         NavGuidanceHub.update(
@@ -189,15 +193,15 @@ class HudPushLoopTest {
         assertArrayEquals(expected, sink.events.single().second)
     }
 
-    @Test fun `running line appears beyond 3 km`() {
+    @Test fun `running line appears beyond 3 km with the unit in the app language`() {
         NavGuidanceHub.updateFromNotification(
             NavGuidanceHub.RichUpdate(maneuverGaode = 2, distanceMeters = 250, road = "Минское шоссе",
                 etaSeconds = 3900, totalDistMeters = 12_000),
             nowMs = 1_000_000_000_000L,
         )
-        val loop = HudPushLoop(FakeSink(), nowMsProvider = { 1_000_000_000_000L })
+        val loop = HudPushLoop(FakeSink(), nowMsProvider = { 1_000_000_000_000L }, remainingText = { "$it хв" })
         val line = loop.runningLine(NavGuidanceHub.snapshot(1_000_000_000_000L))
-        assertEquals("Минское шоссе | 01:05 мин | ${loop.etaString(3900)}", line)
+        assertEquals("Минское шоссе | 01:05 хв | ${loop.etaString(3900)}", line)
     }
 
     @Test fun `running line absent for short remainder`() {

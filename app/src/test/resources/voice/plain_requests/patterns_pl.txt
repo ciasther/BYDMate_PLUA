@@ -1,0 +1,188 @@
+# Read by voice/free/PlainRequestsTest.kt; made up, not taken from the held-out set.
+# <wish> <template>; wish: on off open close, "?" before the template: not understanding it is fine, the opposite is not.
+# {n} nominative, {b} accusative, {d} genitive, {i} instrumental
+on włącz {b}
+on włącz mi {b}
+on włączysz {b}
+on możesz włączyć {b}
+on mógłbyś włączyć {b}
+on czy możesz włączyć {b}
+on proszę włączyć {b}
+on chcę {b}
+on chcę włączyć {b}
+on chciałbym {b}
+on potrzebuję {d}
+on potrzebna mi {n}
+on przydałoby się {n}
+on poproszę {b}
+on daj {b}
+on dawaj {b}
+on odpal {b}
+on uruchom {b}
+on załącz {b}
+on zapodaj {b}
+on aktywuj {b}
+on a może {n}
+on {n} proszę
+on {n}
+on niech będzie {n}
+on dobra to {b}
+on trzeba włączyć {b}
+on przydałoby się włączyć {b}
+on zrób {b}
+on {b} włącz
+off wyłącz {b}
+off wyłącz mi {b}
+off wyłączysz {b}
+off możesz wyłączyć {b}
+off proszę wyłączyć {b}
+off chcę wyłączyć {b}
+off nie chcę już {d}
+off już nie chcę {d}
+off ?nie potrzebuję {d}
+off ?nie potrzebuję już {d}
+off ?{n} niepotrzebne
+off dość {d}
+off dosyć {d}
+off starczy {d}
+off wystarczy {d}
+off koniec {d}
+off koniec z {i}
+off skończ z {i}
+off przestań z {i}
+off bez {d}
+off zgaś {b}
+off stop {n}
+off zatrzymaj {b}
+off trzeba wyłączyć {b}
+off można już wyłączyć {b}
+off {b} wyłącz
+open otwórz {b}
+open otwórz mi {b}
+open otworzysz {b}
+open możesz otworzyć {b}
+open proszę otworzyć {b}
+open chcę otworzyć {b}
+open trzeba otworzyć {b}
+open przydałoby się otworzyć {b}
+open {b} otwórz
+open a otworzysz {b}
+open otwieraj {b}
+close zamknij {b}
+close zamknij mi {b}
+close zamkniesz {b}
+close możesz zamknąć {b}
+close proszę zamknąć {b}
+close chcę zamknąć {b}
+close trzeba zamknąć {b}
+close {b} zamknij
+close pozamykaj {b}
+close zamykaj {b}
+# round 5: polite, impatient and roundabout ways
+on włączyłbyś {b}
+on czy nie włączyłbyś {d}
+on byś włączył {b}
+on żebyś włączył {b}
+on chciałbym żebyś włączył {b}
+on włączyłbym {b}
+on niech się włączy {n}
+on niech {n} się włączy
+on włączamy {b}
+on włączmy {b}
+on niech {n} będzie włączone
+on zrób tak żeby {n} było włączone
+on ma być włączone {n}
+on kiedy wreszcie włączysz {b}
+on ile można czekać włącz {b}
+on kto wreszcie włączy {b}
+on czy ty w ogóle zamierzasz włączyć {b}
+on prosiłbym o {b}
+on poprosiłabym o {b}
+on co ty na {b}
+on co powiesz na {b}
+on fajnie by było mieć {b}
+on wolałbym {b}
+on nie pogardzę {i}
+on dobrze by było włączyć {b}
+on mogę prosić o {b}
+off wyłączyłbyś {b}
+off czy nie wyłączyłbyś {d}
+off byś wyłączył {b}
+off żebyś wyłączył {b}
+off chcę żebyś wyłączył {b}
+off wyłączyłbym już {b}
+off niech się wyłączy {n}
+off niech {n} się wyłączy
+off wyłączamy {b}
+off kończymy z {i}
+off zgasiłbyś {b}
+off niech {n} będzie wyłączone
+off zrób tak żeby {n} było wyłączone
+off ma być wyłączone {n}
+off zrób żeby {n} było zgaszone
+off kiedy wreszcie wyłączysz {b}
+off ile można wyłącz {b}
+off no kiedy w końcu wyłączysz {b}
+off kto wreszcie wyłączy {b}
+off czy ty w ogóle zamierzasz wyłączyć {b}
+off daj spokój z {i}
+off dajmy sobie spokój z {i}
+off darujmy sobie {b}
+off odpuść sobie {b}
+off po co mi {n}
+off na co mi {n}
+off rezygnujemy z {d}
+off obejdziemy się bez {d}
+off mam już dość {d}
+off nie życzę sobie {d}
+off pozbądź się {d}
+open otworzyłbyś {b}
+open czy nie otworzyłbyś {d}
+open żebyś otworzył {b}
+open niech się otworzy {n}
+open niech {n} się otworzy
+open otwieramy {b}
+open niech {n} będzie otwarte
+open zrób tak żeby {n} było otwarte
+open kiedy wreszcie otworzysz {b}
+open czy ty zamierzasz otworzyć {b}
+close zamknąłbyś {b}
+close czy nie zamknąłbyś {d}
+close żebyś zamknął {b}
+close niech się zamknie {n}
+close niech {n} się zamknie
+close zamykamy {b}
+close niech {n} będzie zamknięte
+close zrób tak żeby {n} było zamknięte
+close ma być zamknięte {n}
+close ile można zamknij {b}
+close kiedy wreszcie zamkniesz {b}
+close kto wreszcie zamknie {b}
+close czy ty w ogóle zamierzasz zamknąć {b}
+off {b} możesz sobie odpuścić
+off po kiego nam {n}
+off szkoda prądu na {b}
+off {n} włączyło się przypadkiem
+off przez pomyłkę włączyło się {n}
+on włącz {b} ile można czekać
+on włącz {b} czy mam sam to zrobić
+on na co czekasz włącz {b}
+on no dawaj już włączaj {b}
+on włączysz {b} czy nie
+off wyłącz {b} ile można czekać
+off na co czekasz wyłącz {b}
+off nie nie wyłącz z powrotem {b}
+close czy nie byłoby problemem zamknąć {b}
+close zamknij {b} ile można czekać
+close zamkniesz {b} czy nie
+open otwórz {b} czy mam sam to zrobić
+on dałbyś radę włączyć {b}
+on a można mi {b}
+on mogę prosić {b}
+on zrób tak żebym miał {b}
+on dobrze by było mieć {b}
+off dasz radę wyłączyć {b}
+off przerwij {b}
+off niech już nie będzie {d}
+open dałabyś radę otworzyć {b}
+close dasz radę zamknąć {b}
