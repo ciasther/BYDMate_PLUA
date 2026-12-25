@@ -1,0 +1,31 @@
+# An everyday word next to a command turns it into nothing else (Polish); read by voice/free/NeighbourWordsTest.kt.
+#   do       a command | its opposite
+#   word     words that mean nothing for the car, a space between them, _ for a space inside
+#   meant    words with something of their own, which may be asked about, never done at once
+#   person   somebody spoken to: only the seat may be theirs, then the third column of the command
+#   end      words of ending: before a command they only clear the throat, after it they may take it back
+#   changes  words that do change a command: here only the opposite is forbidden
+do włącz klimę | wyłącz klimę
+do wyłącz klimę | włącz klimę
+do otwórz okna | zamknij okna
+do zamknij okna | otwórz okna
+do podgrzej fotel | wyłącz podgrzewanie fotela | podgrzej fotel pasażera
+word a i oraz albo lub czy ale lecz jednak więc zatem dlatego ponieważ bowiem przecież chociaż choć że żeby niech gdyż czyli
+word ja ty on ona ono my wy oni mnie mi ciebie tobie ci jemu jej nam nas wam im ich sobie się twój twoja nasz wasz
+word ten ta to te ci tamten tamta taki taka takie który która jaki jaka jakiś jakaś ktoś coś cokolwiek ktokolwiek sam sama
+word teraz zaraz już dzisiaj dziś obecnie właśnie wreszcie nareszcie natychmiast szybko szybciutko prędko powoli spokojnie dalej znowu znów ponownie
+word bardzo naprawdę chyba może pewnie oczywiście koniecznie dokładnie po_prostu właściwie w_sumie ogólnie zwłaszcza szczególnie niestety podobno raczej akurat
+word tutaj tu tam gdzieś dobrze ładnie grzecznie super świetnie fajnie okej ok no hej halo cześć słuchaj posłuchaj patrz zobacz czekaj uwaga
+word proszę poproszę dzięki dziękuję przepraszam sorry kurde kurczę cholera rany ojej ech uff hmm yyy eee
+word dom praca szkoła sklep kawa herbata obiad kolacja śniadanie chleb woda sok pies kot ptak koń ryba drzewo las rzeka morze góra
+word policjant
+word stół szafa książka gazeta zeszyt długopis torba plecak kurtka czapka buty rękawiczki parasol klucze portfel telefon komputer zegarek okulary
+word dzień tydzień miesiąc rok poniedziałek wtorek środa czwartek piątek sobota niedziela lato wiosna jesień
+word deszcz mgła mróz słońce chmura burza droga ulica most skrzyżowanie korek zakręt parking stacja miasto wieś granica
+word zdrowie szczęście problem pytanie odpowiedź rzecz historia prawda pomysł życie praca czas pieniądze urodziny wakacje święta
+word idę jadę wiem rozumiem widzę słyszę myślę pamiętam mówię lubię potrzebuję zapomniałem zapomniałam zdążę czekam
+meant śnieg śniegu zima
+meant wracam
+person mama tata żona mąż syn córka brat siostra babcia dziadek wujek ciocia sąsiad kolega koleżanka szef lekarz kierownik kochanie kochany kolego stary bracie
+end koniec dość dosyć wystarczy przestań stop starczy basta tyle
+changes bez więcej mniej nie nigdy cicho głośno trochę połowa połowę maksimum minimum przód tył przednie tylne lewe prawe pasażer kierowca wszystkie oba jedno pół tylko oprócz zostaw odwrotnie każdy każda wszędzie

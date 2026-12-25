@@ -27,6 +27,11 @@ dane w `app/src/test/resources/voice/sentence_rules/`. Tam też: próśb zwykły
 skarg (`Complaint`, `Mood`), zwrotów do asystenta (`Courtesies`), wstrzymań: zakaz, opowieść, „na później” (`Brake`, `Exit`).
 Dalej: powód i fakt (`Reason`, `Fact`), warunek i pora (`Condition`, `PutOff`), „zawsze…” (`Standing`), czas trwania
 (`Lasting`), kto prosi (`Asker`), przeróbki zdania (`Reworded`), wybór i ciąg poleceń (`Judge`, `Series`).
+Okoliczność bez godziny → pytanie (`Circumstance`), słowa końca i „dalej” obok polecenia (`Interjection`), pytanie za
+opowieścią (`LastQuestion`), „moje okna” i zwrot do osoby (`Whose`). Powód podobny do miejsca lub pory, np. „z powodu deszczu”
+(`Cause`), godzina powiedziana dowolnie (`Clock`); test `PlacesAndHoursTest.kt`, dane `sentence_rules/places_{pl,uk}.txt`.
+Człon między przecinkami jako pora („jutro u babci, …”) i „jak + rzecz” (`Member`); co wisi na przyimku, a co jest
+czasownikiem (`Phrases`).
 Wyniki `Courtesy` i `CloseNavigator`: odpowiedź w `voice/LocalCourtesy.kt`, nawigacja w `voice/run/LocalGoals.kt`.
 Próby próśb: `voice/free/PlainRequestsTest.kt` (w `app/src/test/kotlin/com/bydmate/app/`), dane w
 `app/src/test/resources/voice/plain_requests/`.
@@ -54,5 +59,6 @@ Buildy wyłącznie na `gmktec`, pojedynczo.
 
 ## CI i wydanie
 - `.github/workflows/ci.yml`: `test`, potem `release`; runner `[self-hosted, linux, gmktec, bydmate-ci]`.
+  Limit `test`: 90 minut. `release` ma krok `Compile release` przed budową podpisanego pliku.
 - Push na `offline-pl-uk` (także `main`) wydaje APK; numer = wersja aplikacji + numer biegu.
 - `main` bez zgody właściciela nietykany. Opis dla użytkownika: [README.PLUA.md](README.PLUA.md).

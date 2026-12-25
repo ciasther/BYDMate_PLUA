@@ -26,7 +26,7 @@ internal class Titles(private val match: NameMatch, private val names: KnownName
     /** "zapodaj piosenkę Małomiasteczkowy": what follows the word for a song is its name. */
     private fun song(words: List<Word>, rest: List<Lexeme>, lexemes: List<Lexeme>): ParseResult? {
         val title = rest.drop(1)
-        val named = "obj.track" in (rest.firstOrNull() ?: return null) && title.isNotEmpty() && !title.first().known
+        val named = "obj.track" in (rest.firstOrNull() ?: return null) && title.isNotEmpty() && (!title.first().known || title.all { "join" in it })
         val played = lexemes.any { "act.play" in it || "act.on" in it }
         return if (named && played) ParseResult.PlayMusic(raw(words, title).joinToString(" ")) else null
     }

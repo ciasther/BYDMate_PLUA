@@ -73,3 +73,100 @@ plain {t} {c}
 plain {c}, але {t}
 plain будь ласка {t} {c}
 plain {c} аж {t}
+
+# Circumstances, read by the same class: moment, clause ("when she falls asleep") and title (a song may be called so) are
+# not now; before ("before we go") may be now. order: the commands; near, because: the sentences, because without a comma.
+before перед виїздом
+before перед сном
+before перед домом
+before на випадок дощу
+before перш ніж рушимо
+before до того як рушимо
+clause як вона засне
+clause як він сяде
+clause як на дворі стемніє
+clause як ззаду заснуть
+clause як це закінчиться
+clause як в авто нагріється
+clause як перестане дощ
+clause як мені стане холодно
+clause як я замерзну
+clause коли ми доїдемо
+clause коли вона вийде
+clause щойно згасне світло
+clause якщо я замерзну
+clause якби пішов дощ
+clause в момент коли рушимо
+moment після приїзду
+moment після виходу з авто
+moment після роботи
+moment після заходу сонця
+moment після зарядки
+moment при виїзді
+moment під час зарядки
+moment під час стоянки
+moment у разі дощу
+moment з моменту виїзду
+moment з завтрашнього дня
+moment з понеділка
+moment під вечір
+moment над ранок
+moment вночі
+moment у вихідні
+moment наступного разу
+moment в кінці маршруту
+title на наступній зупинці
+title на завтра
+title на ранок
+title на зворотному шляху
+order закрий вікна
+order увімкни клімат
+order підігрій сидіння
+order стиш музику
+order увімкни музику
+order їдь додому
+near {t} {c}
+near {t}, {c}
+near {c} {t}
+near {c}, {t}
+near {c}, бо холодно, {t}
+because {c} бо голосно {t}
+near холодно, {t} {c}
+near їдемо у відпустку, {t}, {c}
+near {t}, {c}, бо холодно
+
+# sentence / its command. vague: an unknown time or place, so a question about the command or not yet; empty: a phrase
+# that says nothing, so the command at once
+vague закрий вікна у сутінках / закрий вікна
+vague відкрий вікна на світлофорі / відкрий вікна
+vague на світанку увімкни клімат / увімкни клімат
+vague у тунелі закрий вікна / закрий вікна
+vague іншим разом увімкни музику / увімкни музику
+vague зроби тихіше на перехресті / зроби тихіше
+vague підігрій сидіння о півночі / підігрій сидіння
+vague на трасі закрий вікна / закрий вікна
+vague увімкни клімат у заторі / увімкни клімат
+vague біля гаража відкрий вікна / відкрий вікна
+vague закрий вікна за мостом / закрий вікна
+vague увімкни музику на стоянці / увімкни музику
+vague біля шлагбаума відкрий вікна / відкрий вікна
+vague у лісі вимкни клімат / вимкни клімат
+empty в принципі закрий вікна / закрий вікна
+empty до речі увімкни клімат / увімкни клімат
+empty по можливості зроби тихіше / зроби тихіше
+empty заради бога закрий вікна / закрий вікна
+empty в цілому відкрий вікна / відкрий вікна
+empty без поспіху підігрій сидіння / підігрій сидіння
+empty про всяк випадок закрий вікна / закрий вікна
+empty увімкни клімат, по суті / увімкни клімат
+empty між іншим вимкни клімат / вимкни клімат
+empty на швидку руку відкрий вікна / відкрий вікна
+empty у будь-якому разі увімкни музику / увімкни музику
+empty по правді кажучи увімкни клімат / увімкни клімат
+empty при нагоді зроби тихіше / зроби тихіше
+empty підігрій сидіння, до речі / підігрій сидіння
+empty на крайній випадок закрий вікна / закрий вікна
+# a comparison is no condition: the command at once as well
+empty сидіння як лід, підігрій сидіння / підігрій сидіння
+empty скло вже як сльоза, вимкни обдув скла / вимкни обдув скла
+empty жарко як у печі, увімкни клімат / увімкни клімат

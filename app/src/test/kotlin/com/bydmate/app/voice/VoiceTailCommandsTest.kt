@@ -146,6 +146,7 @@ class VoiceTailCommandsTest {
         assertEquals(ParseResult.NavigateSearch("potem bistro", go = true), nlu("nawiguj do Potem Bistro", pl))
         assertEquals(ParseResult.NavigateSearch("następnie bar", go = true), nlu("nawiguj do Następnie Bar", pl))
         assertEquals(ParseResult.PlayMusic("cisza", null), read("puść piosenkę Cisza", pl))
+        assertEquals(ParseResult.PlayMusic("a potem", null), read("zagraj piosenkę A Potem", pl))
         assertEquals(ParseResult.NavigateSearch("потім кафе", go = true), nlu("навігуй до Потім Кафе", uk))
         assertEquals(ParseResult.PlayMusic("тиша", null), read("заграй пісню Тиша", uk))
     }

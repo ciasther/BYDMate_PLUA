@@ -17,7 +17,7 @@ internal object NamedGoal {
         val way = s.first("way")
         if (!asks(s, way) || s.any("close")) return null
         // "przed wyjściem z domu" is not where to.
-        val places = s.lexemes.filter { l -> l.any(HOME_WORK) && l.from > 0 && s.words[l.from - 1].raw !in FROM }
+        val places = s.lexemes.filter { l -> l.any(HOME_WORK) && l.from > 0 && s.words[l.from - 1].raw !in FROM && !flat(s, l.from) }
         val place = (places.firstOrNull { way != null && it.from > way.first } ?: places.lastOrNull())?.takeUnless { named(s, it) } ?: return null
         if (s.lexemes.any { "is.not" in it && it.from < place.from }) return null
         // "nie przez centrum" is about the way, "i nie wracaj" about something else.
@@ -99,6 +99,12 @@ internal object NamedGoal {
 /** "dom babci", "дім культури": another place than home. */
 private fun named(s: NamedWords, place: Lexeme): Boolean =
     place.to < s.words.size && !s.known(place.to) && NamedWords.AROUND.none { s.has(place.to, it) }
+
+/** "długą 15 mieszkania 3": the number of a flat at an address, not home. */
+private fun flat(s: NamedWords, i: Int): Boolean =
+    FLAT.matches(s.words[i].raw) && s.lexeme(i - 1).let { it.number != null || !it.known } && !NamedWords.AROUND.any { s.has(i - 1, it) }
+
+private val FLAT = Regex("mieszkan.*|квартир.*")
 
 /** "o której będziemy w domu" asks for no way there. */
 private fun asks(s: NamedWords, way: IntRange?): Boolean =

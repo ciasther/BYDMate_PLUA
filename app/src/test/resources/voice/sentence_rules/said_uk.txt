@@ -96,22 +96,51 @@
 попередня пісня / (RUN|ASK\?) MEDIA:prev
 
 # Impatience, politeness, words of ending, "from now on", questions after a fact
+ну коли вже вимкнеш фари / .*(关闭|ASK\?|WHICH).*
 коли вже закриєш вікна / (RUN|ASK\?) 车窗关闭
+скільки можна вимкни фари / .*(关闭|ASK\?|WHICH).*
 на що чекаєш, закрий вікна / (RUN|ASK\?) 车窗关闭
+темно а потім увімкни кондиціонер / (RUN|ASK\?) 自动空调
+холодно а потім увімкни кондиціонер / (RUN|ASK\?) 自动空调
+якби було холодно увімкни обігрів / .*UNSUPPORTED:later.*
 завтра увімкни обігрів / .*UNSUPPORTED:later.*
+спекотно, завтра, увімкни клімат / (?!RUN 自动空调).*
+спекотно, за п'ять хвилин, увімкни клімат / .*UNSUPPORTED:later.*
+відтепер увімкни клімат / (RUN|ASK\?) 自动空调
+увімкни клімат відтепер / (RUN|ASK\?) 自动空调
 відтепер завжди вмикай клімат / .*UNSUPPORTED:rule_add.*
+якщо не проти, увімкни радіо / (RUN|ASK\?) MUSIC
+якщо маєш бажання, увімкни музику / (RUN|ASK\?) MUSIC
 як матимеш хвилинку, закрий вікна / (RUN|ASK\?) 车窗关闭
+їдемо до Львова, скільки в мене запасу ходу / (RUN|ASK\?) ASK:range
+втомився, скільки ще до цілі / (RUN|ASK\?) ASK:nav.*
+
+мені закрий вікна / RUN 车窗关闭
+мало заряду, скільки кілометрів залишилось / (RUN|ASK\?) ASK:range
 їду на роботу, котра година / (RUN|ASK\?) ASK:time_now
 холодно сьогодні, скільки градусів надворі / (RUN|ASK\?) ASK:outside_temp
+кінець, увімкни клімат / (RUN|ASK\?) 自动空调
 досить, підігрій сидіння / (RUN|ASK\?) 主驾座椅加热1档
+годі увімкни клімат / (RUN|ASK\?) 自动空调
+ну досить, відкрий вікна / (RUN|ASK\?) 车窗全开
 досить балачок увімкни клімат / (RUN|ASK\?) 自动空调
+досить балачок, відкрий вікна / (RUN|ASK\?) 车窗全开
 увімкни клімат, і все / (RUN|ASK\?) 自动空调
 увімкни клімат, це все / (RUN|ASK\?) 自动空调
+далі закрий вікна / (RUN|ASK\?) 车窗关闭
+наступне, закрий вікна / (RUN|ASK\?) 车窗关闭
 закрий мені вікна / (RUN|ASK\?) 车窗关闭
 закрий мені вікно / (RUN|ASK\?) 主驾打开0
+відкрий вікно пасажира тихо / (RUN|ASK\?) 副驾打开100(\+VOL.*)?
+відкрий вікно пасажира далі / (RUN|ASK\?) 副驾打开100.*
 перестань гріти сидіння / (RUN|ASK\?) 主驾座椅加热关闭
 досить клімату / (RUN|ASK\?) 关闭空调
+увімкни клімат, стоп / (RUN CANCEL|-|(RUN|ASK\?) 自动空调)
+я піду, вимкни клімат / (RUN|ASK\?) 关闭空调
+піду вимкни клімат / (RUN|ASK\?) 关闭空调
+це шоу, вимкни музику / (RUN|ASK\?) MEDIA:pause
 хочу знати погоду, закрий вікна / (RUN|ASK\?) 车窗关闭
+клімату вимкни / (RUN|ASK\?) 自动空调
 світлоу вимкни / (RUN|ASK\?) 打开车内灯
 відтепер тихіше / (RUN|ASK\?) VOL.*
 увімкни клімат зараз / RUN 自动空调.*
@@ -123,9 +152,71 @@
 за холодно закрий вікна / (RUN|ASK\?) 车窗关闭
 спочатку закрий вікна а потім увімкни клімат / (RUN|ASK\?) 车窗关闭\+自动空调
 закрий вікна, потім увімкни клімат / (RUN|ASK\?) 车窗关闭\+自动空调
+коли будемо вдома / .*ASK:.*
 через скільки приїдемо / .*ASK:.*
 о котрій доїдемо / .*ASK:.*
 жарко, тоді увімкни клімат / (RUN|ASK\?) 自动空调
 ну тоді закрий вікна / (RUN|ASK\?) 车窗关闭
 завтра вихідний, увімкни музику / (RUN|ASK\?) MUSIC
 навігуй на вулицю Садову 5 / .*SEARCH:.*садов.*
+скільки ще батареї а потім закрий вікно / ASK\? ASK:soc\+主驾打开0
+тиша а потім закрий вікно / (RUN|ASK\?) 主驾打开0
+
+# My windows are all of them, my window is one; stop is not taken back; a boot is not opened later
+мене закрий вікна / RUN 车窗关闭
+закрий свої вікна / RUN 车窗关闭
+відкрий мої вікна / RUN 车窗全开
+закрий моє вікно / RUN 主驾打开0
+зупини люк, стоп / RUN 天窗停止
+відкрий багажник, як дитина засне / RUN UNSUPPORTED:later
+відкрий багажник після повернення / RUN UNSUPPORTED:later
+
+# Windows cleared of frost are heated; a drive mode is not put off; "for" something does not change the way
+очисти лобове скло / RUN 吹前挡
+очисти заднє скло / RUN 后视镜加热
+на трасі увімкни режим спорт / RUN UNSUPPORTED:later
+їдь на роботу по папери / RUN NAVIGATE:work
+
+# Stop at both ends, a talk first, a minute, politeness with a boot
+стоп, закрий люк, стоп / RUN CANCEL
+закрий вікна, стоп, стоп / RUN CANCEL
+закрий вікна стоп стоп / RUN CANCEL
+стоп, стоп, закрий вікна / RUN 车窗关闭
+стоп стоп закрий вікна / RUN 车窗关闭
+зупини люк, стоп, стоп / RUN 天窗停止
+після розмови з дружиною, відкрий вікна / ASK\? 车窗全开
+після розмови з дружиною відкрий вікна / ASK\? 车窗全开
+як холодно надворі / RUN ASK:outside_temp
+відкрий вікна на хвилину / ASK\? 车窗全开
+підігрій сидіння перед світанком / (ASK\? .*|WHICH .*|HOWMUCH .*|RUN UNSUPPORTED:later)
+
+# To the end of the window, not of the way
+відкрий вікно до кінця / RUN 主驾打开100
+
+# A time with a verb of its own is a fact, "як" and a thing between two commands is a condition
+завтра їду до Львова, скільки в мене запасу ходу / RUN ASK:range
+вчора ввечері падав дощ, закрий вікна / RUN 车窗关闭
+вночі я не спав, увімкни музику / RUN MUSIC
+вночі я був у кіно, увімкни музику / RUN MUSIC
+у кіно було холодно, підігрій сидіння / RUN 主驾座椅加热1档
+закрий вікна як дощ, увімкни клімат / (ASK\? .*|WHICH .*|RUN UNSUPPORTED:later|-)
+
+# Not now, a reminder, a goodbye, a short while that is only politeness
+не зараз, відкрий багажник / ASK\? 开后备箱
+ще ні, відкрий вікна / ASK\? 车窗全开
+нагадай мені ввечері, закрий вікна / RUN UNSUPPORTED:reminder
+до завтра, закрий машину / RUN 车门上锁
+до зустрічі завтра, закрий машину / RUN 车门上锁
+увімкни клімат на хвилинку / RUN 自动空调
+увімкни клімат на хвилину / ASK\? 自动空调
+
+# A time with a bare noun is still a time, with a verb of its own a fact
+завтра школа, закрий вікна / (ASK\? 车窗关闭|RUN UNSUPPORTED:later)
+завтра їду в дорогу, увімкни музику / RUN MUSIC
+
+# The weather, then a time, then the command: the time holds it back. Snow alone: asks about the command, no snow mode
+падає сніг, після матчу, розблокуй машину / (ASK\? .*|WHICH .*|RUN UNSUPPORTED:later|-)
+йде сніг, завтра, розблокуй машину / (ASK\? .*|WHICH .*|RUN UNSUPPORTED:later|-)
+падає сніг, після роботи, відкрий багажник / (ASK\? .*|WHICH .*|RUN UNSUPPORTED:later|-)
+падає сніг, розблокуй машину / ASK\? 车门解锁
+падає сніг, закрий багажник / ASK\? 关后备箱

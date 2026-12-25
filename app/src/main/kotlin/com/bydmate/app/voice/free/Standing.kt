@@ -2,11 +2,14 @@ package com.bydmate.app.voice.free
 
 /** "zawsze podgrzewaj mi fotel", "co rano ...": a rule for good, which only the automations can keep. Pure. */
 internal object Standing {
+    private const val WHEN = "jak|kiedy|gdy|jeśli|як|коли|якщо"
     private const val DAY = "rano|ranek|wieczór|dzień|noc"
-    private const val WORDS = "zawsze|za każdym razem|codziennie|co (?:$DAY)|od teraz(?: zawsze)?|odtąd|завжди|щоразу|кожного разу|щодня|щоранку|щовечора|відтепер(?: завжди)?|відтоді"
+    private const val WORDS = "zawsze|za każdym razem|codziennie|co (?:$DAY)|od teraz zawsze|od teraz(?= (?:$WHEN) )|odtąd|завжди|щоразу|кожного разу|щодня|щоранку|щовечора|відтепер завжди|відтепер(?= (?:$WHEN) )|відтоді"
     private val SAID = Regex("(?:^| )(?:$WORDS)(?= |$)")
-    private val LIKE = setOf("jak", "як", "na", "nie", "не")
-    private val IF = setOf("jak", "kiedy", "gdy", "як", "коли")
+
+    /** "jak zawsze" compares, "piosenkę Zawsze" names. */
+    private val LIKE = Regex("jak|як|na|nie|не|piosenk.*|utw.*|kawałek|пісн.*|трек.*")
+    private val IF = WHEN.split('|').toSet()
 
     /** The wish without the word that makes it a rule; null when there is none. */
     fun without(tokens: List<String>, paused: Set<String>, orders: (Int) -> Boolean): List<String>? {
@@ -18,7 +21,7 @@ internal object Standing {
         val given = tokens.getOrNull(next) in IF
         // "fotel jest zawsze zimny, podgrzej fotel" tells; "puść na zawsze" names.
         val near = if (verb >= next) given || (next..verb).none { tokens[it] in paused } else given || next == tokens.size
-        if (tokens.getOrNull(from - 1) in LIKE || !near) return null
+        if (LIKE.matches(tokens.getOrNull(from - 1).orEmpty()) || !near) return null
         val wish = tokens.take(from).drop(if (verb < from) verb else from) + tokens.drop(maxOf(next, verb))
         val until = wish.indices.firstOrNull { it > 0 && wish[it] in IF } ?: wish.size
         return wish.take(until).takeIf { it.isNotEmpty() }

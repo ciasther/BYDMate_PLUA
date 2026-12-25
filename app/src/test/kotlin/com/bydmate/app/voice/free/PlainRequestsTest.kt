@@ -9,9 +9,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Share understood: measured after round 5 (4786 of 4788, 4883 of 4884, both lists whole), less one percentage point. */
-private const val MIN_GRID_PL = 0.989
-private const val MIN_GRID_UK = 0.989
+/** The least that may be understood: for the grid the counts already reached, which it must not fall below again. */
+private const val MIN_GRID_PL = 4782.0 / 4788
+private const val MIN_GRID_UK = 4875.0 / 4884
 private const val MIN_LIST_PL = 0.99
 private const val MIN_LIST_UK = 0.99
 

@@ -200,18 +200,19 @@ internal class OtherTime(private val s: NamedWords, private val verbs: Verbs) {
     fun told(time: IntRange): Boolean = reason(time.first) || story(time.last + 1)
 
     /** The time that starts at the word [i]; [clauses]: also "jak dojedziemy". */
-    fun at(i: Int, clauses: Boolean = true): IntRange? = when {
+    fun at(i: Int, clauses: Boolean = true): IntRange? {
+        val clock = s.clock(i)?.takeIf { it.last > i + 1 || it.last == s.words.lastIndex || it.last + 1 in verbs.commands || s.lexeme(i + 1).number == null || !s.words[i + 1].raw[0].isDigit() }
+        val away = away(i, clauses)
+        return if (clock != null && clock.last >= (away?.last ?: i)) clock else away
+    }
+
+    private fun away(i: Int, clauses: Boolean): IntRange? = when {
         "later" in s.lexeme(i) && !s.has(s.lexeme(i).from, "iffy") -> s.lexeme(i).run { from until to }
         s.has(i, "after") -> (i..i).takeUnless { "join" in s.lexeme(i) && verbs.around(i) }
-        s.has(i, "in") -> span(i) ?: hour(i)
+        s.has(i, "in") -> s.span(i) ?: hour(i)
         s.has(i, "since") -> hour(i)?.takeIf { it.last == s.words.lastIndex || it.last + 1 in verbs.commands }
         clauses && s.has(i, "when") -> event(i)
         else -> null
-    }
-
-    /** "za pięć minut", "через пів години" */
-    private fun span(i: Int): IntRange? = (i + 1..minOf(i + MAX_SPAN, s.words.lastIndex)).firstOrNull { s.has(it, "minutes") }?.let { end ->
-        (i..end).takeIf { (i + 1 until end).all { n -> s.lexeme(n).number != null || s.has(n, "some") } }
     }
 
     /** "o ósmej trzydzieści", "о восьмій" */
@@ -233,10 +234,26 @@ internal class OtherTime(private val s: NamedWords, private val verbs: Verbs) {
     }
 
     private companion object {
-        const val MAX_SPAN = 4
         val CLOCK = Regex("\\d{1,2}:\\d\\d")
         val SO = setOf("więc", "dlatego", "тож", "отже")
         val I = listOf("ę", "ю")
         val WE = listOf("my", "мо")
     }
 }
+
+/** "za pięć minut", "через пів години" */
+private fun NamedWords.span(i: Int): IntRange? = (i + 1..minOf(i + MAX_SPAN, words.lastIndex)).firstOrNull { has(it, "minutes") }?.let { end ->
+    (i..end).takeIf { (i + 1 until end).all { n -> lexeme(n).number != null || has(n, "some") } }
+}
+
+/** The hour at the word [i], also the bare one of "włącz klimę o 7"; "głośniej o 5" has none. */
+private fun NamedWords.clock(i: Int): IntRange? {
+    val said = words.map { it.raw }
+    val once = lexemes.any { it.any(ONCE) } && lexemes.none { (it.any("cmp.") && !it.any("st.")) || it.any(BY) }
+    return Clock.at(said, i)?.takeIf { once || said[i] !in TO } ?: Clock.bare(said, i)?.takeIf { once }
+}
+
+private val TO = setOf("do", "до")
+private const val MAX_SPAN = 4
+private val BY = setOf("act.up", "act.down", "act.next", "act.prev", "obj.temp", "obj.volume", "obj.fan")
+private val ONCE = setOf("act.on", "act.off", "act.open", "act.close", "act.heat", "act.cool", "act.play", "act.lock")

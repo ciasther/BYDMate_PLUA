@@ -5,12 +5,14 @@ import com.bydmate.app.voice.VoiceLangPack
 /** A new wish starts at the word [i]: "zamknij", "ścisz", "daj", "chcę". */
 internal fun NamedWords.commands(i: Int, pack: VoiceLangPack): Boolean {
     val l = lexeme(i)
-    val verb = !WAY.matches(words[i].raw) && (l.any("act.") || (l.any("cmp.") && !NO_VERB.matches(words[i].raw)))
     val mood = Mood.of(words[i], pack)
     // "постав" looks like the past.
-    val told = ("act.set" in l && mood != Mood.NAMED) || "is.want" in l || (verb && mood == Mood.COMMAND) || words[i].raw in TOLD
+    val told = ("act.set" in l && mood != Mood.NAMED) || "is.want" in l || (mood == Mood.COMMAND && verb(l, words[i].raw)) || words[i].raw in TOLD
     return !has(i, "grievance") && (track(i) || blows(i) || has(i, "ask") || (l.from == i && told))
 }
+
+private fun verb(l: Lexeme, raw: String): Boolean =
+    !WAY.matches(raw) && if (l.any("act.")) !(l.any(SWAPS) && WHICH.matches(raw)) else l.any("cmp.") && !NO_VERB.matches(raw)
 
 /** "następna piosenka" is a command without a verb. */
 private fun NamedWords.track(i: Int): Boolean =
@@ -41,6 +43,11 @@ internal fun NamedWords.whole(range: IntRange, pack: VoiceLangPack): Boolean =
 private val BARE = setOf("act.set", "act.on", "act.off", "act.go")
 
 private val OWN = setOf("cmp.warmer", "cmp.colder", "cmp.louder", "cmp.quieter", "unit.degree", "act.mute", "act.defog")
+
+private val SWAPS = setOf("act.next", "act.prev")
+
+/** "poprzedniej" looks like an order, "otwieraj". */
+private val WHICH = Regex(".*n(i)?ej$")
 
 /** "cieplej", "głośniej" */
 private val NO_VERB = Regex(".*(ej|o|о|ше)$")
@@ -91,7 +98,7 @@ internal class Parts(private val lexicon: Lexicon, private val reader: WordReade
         )
         val LINKS = setOf(
             "i", "oraz", "a", "potem", "no", "jeszcze", "od", "razu", "przy", "okazji", "następnie", "później", "też", "także", "to", "teraz", "dodatkowo",
-            "і", "й", "та", "а", "потім", "водночас", "плюс", "ну", "ще", "одразу", "відразу", "зразу", "заодно", "далі", "також", "теж", "тоді", "зараз",
+            "і", "й", "та", "а", "потім", "водночас", "плюс", "ну", "ще", "одразу", "відразу", "зразу", "заодно", "при", "нагоді", "далі", "також", "теж", "тоді", "зараз",
         )
     }
 }

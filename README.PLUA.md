@@ -54,7 +54,7 @@ gdzie zdanie ze strzałką wykonasz dotknięciem.
 | Sprawa | Po polsku | Українською |
 |---|---|---|
 | Okna i dach | „uchyl trochę okna”, „otwórz okno na 30 procent”, „zamknij wszystko” | „привідкрий трішки вікна”, „відкрий вікно на 30 відсотків”, „закрий все” |
-| Ciepło i chłód | „zimno mi”, „zrób o dwa stopnie chłodniej”, „szyby mi parują” | „мені холодно”, „зроби на два градуси прохолодніше”, „скло запотіло” |
+| Ciepło i chłód | „zimno mi”, „zrób o dwa stopnie chłodniej”, „szyby mi parują”, „odśnież szybę” | „мені холодно”, „зроби на два градуси прохолодніше”, „скло запотіло”, „очисти скло” |
 | Fotele i kierownica | „podgrzej mi fotel”, „nagrzej kierownicę” | „підігрій моє крісло”, „погрій кермо” |
 | Pytania o auto | „ile przejadę”, „czy wszystko zamknięte”, „jakie jest ciśnienie w oponach” | „скільки проїду”, „чи все закрито”, „який тиск у шинах” |
 | Podróże i ładowania | „ile przejechałem dzisiaj”, „podsumuj ostatnią podróż”, „kiedy ostatnio ładowałem” | „скільки проїхав сьогодні”, „підсумуй останню поїздку”, „коли востаннє заряджав” |
@@ -67,12 +67,12 @@ Zwykłe prośby działają jak dokładne polecenia: „chcę klimę”, „potrz
 zimna” (robi cieplej), „хочу клімат”, „клімат занадто холодний”. Na samą nazwę rzeczy („klima”) asystent najpierw pyta.
 W próbach na komputerze na wymyślonych zdaniach (tekst, nie nagrania z auta) rozumiał ok. 95–99% zwykłych próśb po
 polsku i ukraińsku; z 2444 zdań, których nie wolno wykonać (przeczenia, opowieści, „jak włączyć…?”, polecenia na
-później), nie wykonał żadnego; znane wyjątki są niżej, w „Znane braki tej wersji”.
+później), nie wykonał żadnego.
 
 - Powód, grzeczność i wołanie auta obok polecenia nie przeszkadzają: „hej auto, zimno mi, włącz ogrzewanie, dzięki”,
   „дитина спить, зроби тихіше”.
   Powód ani fakt nie zmienia polecenia („gorąco tu, bo stałem na słońcu, włącz klimę”), czasem asystent tylko dopyta.
-  Przy czasie trwania („podgrzej fotel na 10 minut”) pyta o samo włączenie i sam po czasie nie wyłączy.
+  Przy czasie trwania („podgrzej fotel na 10 minut”) pyta o samo włączenie i sam po czasie nie wyłączy. Z „na chwilę” / „на хвильку” wykonuje od razu.
 - Kilka poleceń w zdaniu wykonuje po kolei, także bez „i”: „zamknij okna, ustaw 22 stopnie” / „закрий вікна, постав
   22 градуси”.
 - Ile i jak: „otwórz okna, ale nie całe” (do połowy), „włącz klimę, ale cicho” (słabszy nawiew), „puść muzykę głośno”,
@@ -110,6 +110,8 @@ i włączone automatyzacje wołasz po nazwie.
 „Cofnij to” (albo przycisk „Cofnij”) przywraca stan sprzed ostatniej zmiany: raz i do 5 minut po niej. Tak samo, bez
 pytania, działają „anuluj”, „jednak nie”, „nie rób tego” / „скасуй”, „відміна”, „все таки ні”. Po „jedź do domu”
 zamyka całą nawigację (wcześniejsza trasa nie wraca). Ciąg poleceń cofa w całości albo wcale.
+„Stop”, „przestań”, „dość” przed poleceniem nic nie zmieniają („przestań, włącz klimę” włącza), a „włącz klimę, stop”
+odwołuje polecenie. „Zatrzymaj szyberdach, stop” zatrzymuje dach.
 Działa tylko tam, gdzie znany jest poprzedni stan. Głośność wraca do poprzedniego poziomu, wyciszenie też da się
 cofnąć. Zamków, bagażników, trybu wartownika i trybów terenowych nie cofa. Gdy nie da się cofnąć, asystent to mówi.
 
@@ -134,14 +136,9 @@ cofnąć. Zamków, bagażników, trybu wartownika i trybów terenowych nie cofa.
   będzie zimno, włącz ogrzewanie” / „увечері увімкни обігрів”. Na „zawsze zamykaj okna, gdy pada” / „завжди закривай
   вікна, коли дощ” odpowiada, że stałej reguły głosem nie ustawi, i odsyła do Automatyzacji. Przypomnień, minutnika ani
   budzika nie ustawia i też to mówi.
+- Po okoliczności bez godziny („po przyjeździe”, „o świcie”, „w tunelu” / „після приїзду”, „у тунелі”) pyta, czy zrobić
+  to teraz. Przy rzeczach, które zawsze wymagają potwierdzenia (np. bagażnik), odpowiada, że na później nie zaplanuje.
 - Zapis ukraińskiej mowy literami łacińskimi nie jest obsługiwany.
-
-**Znane braki tej wersji** (poprawka w następnej):
-- okoliczność bez godziny po przecinku („po przyjeździe, włącz klimę”) lub pora wtrącona między przecinkami („jest
-  gorąco, jutro, włącz klimę”) bywa wykonana od razu;
-- „przestań”, „stop” lub „koniec” tuż przed poleceniem („przestań, włącz klimę”) może je odwrócić;
-- „dalej” lub „następne” przed poleceniem może przełączyć utwór;
-- po ukraińsku słowo na „-у” tuż przed „вимкни” („піду, вимкни клімат”) może odwrócić polecenie.
 
 ## Niepotwierdzone w aucie
 Masaż foteli (wyjątki od blokady dev 1023 zatwierdzone przez właściciela forka 2026-12-08), temperatura pasażera

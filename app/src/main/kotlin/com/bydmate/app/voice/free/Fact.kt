@@ -75,7 +75,7 @@ internal class Fact(private val lexicon: Lexicon, private val reader: WordReader
         private const val LINK = "to|więc|no|i|a|oraz|nie|bez|zamiast|oprócz|proszę|то|отже|тож|ну|і|й|та|а|не|без|замість|крім|прошу"
 
         /** "na 21", "więc": what belongs to the verb behind it. */
-        val AHEAD = Regex("(?:^| )(?:$LINK|(?:na|do|o|на|до|о) (?:$AMOUNT ?)+(?:stopni\\S*|procent\\S*|градус\\S*|відсотк\\S*)?)$")
+        val AHEAD = Regex("(?:^| )(?:$LINK|(?:na|do|o|на|до|о) $AMOUNT(?: $AMOUNT)*(?: stopni\\S*| procent\\S*| градус\\S*| відсотк\\S*)?)$")
         val TELLS = listOf(
             "(?=.*(?:jest|mamy|dworze|zewnątrz|є|маємо|зараз|надворі|вулиці) )$NOW(?:jest |mamy |є |маємо )?$NOW(?:$AMOUNT )+(?:stopni|stopnie|stopień|градус\\S*)(?: .*)?",
             "$NOW(?:jest |mamy )$NOW(?:pierwsza|druga|trzecia|czwarta|piąta|szósta|siódma|ósma|dziewiąta|dziesiąta|jedenasta|dwunasta|\\S+nasta|dwudziesta)(?: \\S+)?",
@@ -97,7 +97,7 @@ internal class Fact(private val lexicon: Lexicon, private val reader: WordReader
             "czy", "że", "jak", "kiedy", "gdy", "jeśli", "jeżeli", "gdyby", "ile", "która", "aż", "to", "ochotę", "prośbę", "dość",
             "mówi", "mówił", "mówiła", "powiedział", "powiedziała", "kazał", "kazała", "każe", "krzyczy", "pyta",
             "чи", "що", "як", "коли", "якщо", "якби", "скільки", "котра", "поки", "то", "бажання", "прохання", "досить",
-            "каже", "казав", "казала", "сказав", "сказала", "велів", "веліла", "кричить", "питає",
+            "хватить", "каже", "казав", "казала", "сказав", "сказала", "велів", "веліла", "кричить", "питає",
         )
         val THAT = setOf("to", "то", "це")
         val USUAL = setOf("zwykle", "zawsze", "завжди", "зазвичай")

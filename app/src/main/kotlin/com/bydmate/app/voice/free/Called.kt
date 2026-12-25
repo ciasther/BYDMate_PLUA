@@ -26,7 +26,7 @@ internal class Called(lexicon: Lexicon, private val names: KnownNames) {
 
     private fun app(lead: List<Lexeme>, name: List<Word>, spelledOut: Boolean): ParseResult? {
         val asked = if (spelledOut) lead.any { "obj.app" in it || "is.leave" in it } else name.size > 1
-        val known = if (asked) head.find(name, names.apps) else null
+        val known = (if (asked) head.find(name, names.apps) else null)?.takeIf { spelledOut || ' ' in it }
         return when {
             known == null -> null
             lead.any { it.any(STOPS) || "is.leave" in it } -> ParseResult.CloseApp(known)

@@ -1,9 +1,10 @@
 package com.bydmate.app.voice.free
 
+import com.bydmate.app.voice.ParseResult
 import com.bydmate.app.voice.VoiceLangPack
 
 /** What plain words come to, with the verbs put as commands and what was misheard put right. Pure. */
-internal class Judge(lexicon: Lexicon, private val reader: WordReader, private val mishearing: Mishearing, private val forms: VerbForms, private val exit: Exit) {
+internal class Judge(lexicon: Lexicon, private val reader: WordReader, private val mishearing: Mishearing, private val forms: VerbForms, private val exit: Exit, private val whole: (List<String>) -> Boolean) {
     private val pack: VoiceLangPack = lexicon.pack
     private val asSaid = AsSaid(lexicon, forms.plea, reader)
     val slips = VerbSlips(pack, mishearing::known)
@@ -16,17 +17,72 @@ internal class Judge(lexicon: Lexicon, private val reader: WordReader, private v
         return if (tokens != spoken && reader.opens(tokens) && !reader.opens(spoken)) Exit.asked(said) else said
     }
 
+    /** "weź mi otwórz przedni bagażnik": what opens or drives is asked about when the words ahead of it are half a question. */
+    fun sure(said: Understanding, told: List<String>): Understanding {
+        val risky = said is Understanding.Run && Caution.risky(said.result)
+        return if (risky && BEGS.containsMatchIn(told.joinToString(" ")) && of(told) != said) Exit.asked(said) else said
+    }
+
+    /** "zamknij okna, wcale": a word that only sounds like a known one adds nothing to a command that is whole without it. */
+    private fun alone(tokens: List<String>, said: Understanding): Understanding {
+        val result = Exit.result(said)?.takeUnless { called(said, it) } ?: return said
+        val strange = strange(tokens, said)
+        val rest = tokens.filterIndexed { i, _ -> i !in strange }.takeIf { it.size < tokens.size && whole(it) } ?: return said
+        val bare = Exit.result(heard(rest))?.takeIf { it != result } ?: return said
+        val counts = counted(tokens, strange) ?: return said
+        val short = said is Understanding.Run && strange.none { tokens[it].length >= LONG }
+        val more = adds(result, bare) || outside(tokens, strange)
+        return if (short || more || counts) Understanding.Confirm(bare, Via.NEAR) else said
+    }
+
+    /** Named by the driver's own words: an app, a song, a place. */
+    private fun called(said: Understanding, result: ParseResult): Boolean =
+        APPS.any { it.isInstance(result) } || Exit.titled(said) || Exit.goal(said) || Exit.ownName(said)
+
+    /** Where the words nobody taught stand. */
+    private fun strange(tokens: List<String>, said: Understanding): List<Int> {
+        val unknown = reader.read(reader.words(tokens)).filterNot { it.known || it.number != null }.map { it.from }.filterNot { tokens[it] in VerbSlips.TORN }
+        return unknown.filterNot { mishearing.known(tokens[it]) }.ifEmpty { unknown.takeIf { said is Understanding.Confirm }.orEmpty() }
+    }
+
+    /** [result] is [bare] and something more. */
+    private fun adds(result: ParseResult, bare: ParseResult): Boolean = parts(result).let { all -> all.none { it is ParseResult.Ask } && all.size > parts(bare).size && all.containsAll(parts(bare)) }
+
+    private fun parts(result: ParseResult): List<Any> = when (result) {
+        is ParseResult.Command -> result.commands
+        is ParseResult.Sequence -> result.parts.flatMap(::parts)
+        else -> listOf(result)
+    }
+
+    /** The words at [strange] stand ahead of the command, unlike "otwórz okno pasarzera". */
+    private fun outside(tokens: List<String>, strange: List<Int>): Boolean =
+        strange.last() == strange.size - 1 && reader.orders(tokens.drop(strange.size))
+
+    /** "закрий вікна, мосту" is no "шосту": null when "na osiemnastkę" may well be a number. */
+    private fun counted(tokens: List<String>, strange: List<Int>): Boolean? {
+        val near = reader.read(reader.words(tokens), approx = true)
+        val number = near.any { it.from in strange && it.number != null }
+        return if (number && (near.any { it.any("unit.") } || strange.any { tokens.getOrNull(it - 1) in TO })) null else number
+    }
+
     private fun heard(tokens: List<String>): Understanding {
         if (tokens.isEmpty() || tokens.size > MAX_WORDS) return Understanding.None
         mishearing.told(tokens)?.let(exit::settle)?.takeIf { it is Understanding.Run }?.let { return Exit.asked(it) }
         val said = exit.settle(tokens)
         if (said is Understanding.Run && said.via != Via.NEAR) return said
         if (said !is Understanding.Run) slips.mended(tokens)?.let(exit::settle)?.takeIf { it != Understanding.None }?.let { return Exit.asked(it) }
-        return mishearing.mended(tokens).takeIf { it != tokens }?.let(exit::settle)?.takeIf { it != Understanding.None && Exit.calledAs(it, tokens) }?.let(Caution::mended) ?: said
+        val mended = mishearing.mended(tokens).takeIf { it != tokens }?.let(exit::settle)?.takeIf { it != Understanding.None && Exit.calledAs(it, tokens) }?.let(Caution::mended)
+        return alone(tokens, mended ?: said)
     }
 
     private companion object {
         const val MAX_WORDS = 40
+        val TO = setOf("do", "до")
+        val APPS = listOf(ParseResult.AppLaunch::class.java, ParseResult.CloseApp::class.java, ParseResult.CloseNavigator::class.java)
+        val BEGS = Regex("(?:^|weź |dawaj |давай )(?:mi|мені) (?=.)")
+
+        /** So long a word is no other by chance. */
+        const val LONG = 7
     }
 }
 

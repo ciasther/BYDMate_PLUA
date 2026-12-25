@@ -192,9 +192,13 @@ internal class NamedApp(private val installed: List<String>, private val match: 
     private fun own(s: NamedWords): Pair<IntRange, String>? = if (installed.isEmpty()) null else s.words.indices.firstNotNullOfOrNull { i ->
         (minOf(MAX_APP, s.words.size - i) downTo 1).firstNotNullOfOrNull { n ->
             val at = i until i + n
-            if (at.all(s::known)) null else match.find(at.map { s.words[it].raw }, installed)?.let { at to it }
+            if (at.all(s::known) || thing(s, at)) null else match.find(at.map { s.words[it].raw }, installed)?.let { at to it }
         }
     }
+
+    /** "okna jednak": what the car has, not the app called "Okna". */
+    private fun thing(s: NamedWords, at: IntRange): Boolean =
+        !s.any("appword") && at.filter(s::known).let { said -> said.any { s.lexeme(it).any("obj.") } && match.find(said.map { s.words[it].raw }, installed) != null }
 
     /** "aplikację orlen charge": whatever follows the word for an app is its name. */
     private fun titled(s: NamedWords): Pair<IntRange, String>? {

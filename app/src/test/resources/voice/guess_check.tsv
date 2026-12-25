@@ -1,29 +1,29 @@
 # language	text	numbers	buckets	phrase	share ...
-pl	zimno mi w ręce		27	podgrzej kierownicę	0.7254	cieplej	0.1498
-pl	Jest mi strasznie duszno!		53	chłodniej	0.8662
-pl	gdzie tu można coś zjeść		48	znajdź restaurację	0.6036	znajdź parking	0.1493	znajdź stację paliw	0.0808
-pl	przewietrz trochę kabinę		60	uchyl wszystkie okna	0.7190	uchyl okno kierowcy	0.1868
-pl	nic nie widzę przez szybę		50	odmroź przednią szybę	0.9943
-pl	daj czadu z głośników		45	głośniej	0.6994	włącz dźwięk	0.1983	ciszej	0.0422
-pl	ile jeszcze pociągnę na tym baku		66	jaki jest zasięg na paliwie	0.4592	ile mam paliwa	0.2387	jaki jest zasięg	0.0644
-pl	zrób mi tu dwadzieścia dwa stopnie	22	69	ustaw temperaturę na 22 stopni	0.9940
-pl	ustaw w środku 22	22	31	włącz światło w kabinie	0.4636	ustaw temperaturę na 22 stopni	0.0394	cieplej	0.0379
+pl	zimno mi w ręce		27	podgrzej kierownicę	0.5716	cieplej	0.1915	podgrzej fotel kierowcy	0.0599
+pl	Jest mi strasznie duszno!		53	chłodniej	0.8483
+pl	gdzie tu można coś zjeść		48	znajdź restaurację	0.5087	znajdź parking	0.1991	znajdź ładowarkę	0.0844
+pl	przewietrz trochę kabinę		60	uchyl wszystkie okna	0.9722
+pl	nic nie widzę przez szybę		50	odmroź przednią szybę	0.9880
+pl	daj czadu z głośników		45	głośniej	0.6438	włącz dźwięk	0.1614	wycisz dźwięk	0.1173
+pl	ile jeszcze pociągnę na tym baku		66	jaki jest zasięg na paliwie	0.3803	ile mam paliwa	0.1824	jaki jest zasięg	0.0771
+pl	zrób mi tu dwadzieścia dwa stopnie	22	69	ustaw temperaturę na 22 stopni	0.9927
+pl	ustaw w środku 22	22	31	włącz światło w kabinie	0.2806	ustaw temperaturę na 22 stopni	0.0864	cieplej	0.0457
 pl	mama dzwoniła wczoraj wieczorem		73
-pl	plecy mi marzną		32	podgrzej fotel kierowcy	0.9376
-pl	Łódź jest ładna, prawda?		49
-pl	za głośno		19	ciszej	0.9591
+pl	plecy mi marzną		32	podgrzej fotel kierowcy	0.8755	włącz masaż kierowcy	0.0502	włącz wentylację fotela kierowcy	0.0302
+pl	Łódź jest ładna, prawda?		49	czy wszystko jest zamknięte	0.1262	czy auto się ładuje	0.1094	jakie jest ciśnienie w oponach	0.0645
+pl	za głośno		19	ciszej	0.9620
 pl			0
-uk	мерзнуть руки		29	підігрій кермо	0.8594	тепліше	0.0954
-uk	Мені дуже душно!		35	прохолодніше	0.8218	прочини вікно водія	0.0941
-uk	де тут можна поїсти		41
-uk	трохи провітри салон		51	прочини всі вікна	0.5063	прочини вікно водія	0.1526	увімкни обдув без охолодження	0.0994
-uk	нічого не бачу крізь скло		55	увімкни обігрів лобового скла	0.6891	спрямуй обдув на скло	0.2924
-uk	зроби музику гучніше на 5	5	58	гучність на 5	0.5284	гучніше на 5	0.4136	тихіше на 5	0.0497
-uk	скільки ще протягну на цьому баку		76	який запас ходу на паливі	0.9112	який запас ходу на батареї	0.0350
-uk	зроби двадцять два градуси	22	57	постав температуру на 22 градусів	0.9896
+uk	мерзнуть руки		29	підігрій кермо	0.9689
+uk	Мені дуже душно!		35	прочини вікно водія	0.4522	прохолодніше	0.3967	увімкни вентиляцію крісла пасажира	0.0730
+uk	де тут можна поїсти		41	знайди зарядку	0.1908	знайди парковку	0.1247	знайди ресторан	0.0505
+uk	трохи провітри салон		51	прочини всі вікна	0.9792
+uk	нічого не бачу крізь скло		55	увімкни обігрів лобового скла	0.7311	спрямуй обдув на скло	0.2621
+uk	зроби музику гучніше на 5	5	58	гучність на 5	0.5313	гучніше на 5	0.4179	тихіше на 5	0.0429
+uk	скільки ще протягну на цьому баку		76	який запас ходу на паливі	0.9023	який запас ходу на батареї	0.0344
+uk	зроби двадцять два градуси	22	57	постав температуру на 22 градусів	0.9868
 uk	мама дзвонила вчора ввечері		70
-uk	спина мерзне		29	увімкни вентиляцію крісла водія	0.7449	увімкни масаж водія	0.1821	підігрій крісло водія	0.0388
-uk	п'ять хвилин і приїдемо	5	55
-uk	сонце сліпить згори		42	закрий шторку	0.9997
-uk	занадто голосно		38	тихіше	0.6737	гучніше	0.0914	обдув слабше	0.0861
+uk	спина мерзне		29	підігрій крісло водія	0.5380	увімкни вентиляцію крісла водія	0.2056	увімкни масаж водія	0.1835
+uk	п'ять хвилин і приїдемо	5	55	прочини всі вікна	0.2723	відчини всі вікна	0.0439
+uk	сонце сліпить згори		42	закрий шторку	0.9999
+uk	занадто голосно		38	обдув слабше	0.4843	тихіше	0.3920	гучніше	0.0593
 uk	їдьмо вже		19

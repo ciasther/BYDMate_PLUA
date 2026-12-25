@@ -13,6 +13,7 @@ internal object Asker {
         "ile razy (?:(?:jeszcze|ci|wam|to|ja) )*(?:mam|mamy|trzeba|można|muszę|musimy|prosić|mówić|powtarzać)(?=[ ,.!?])|" +
         "скільки разів (?:(?:ще|мені|нам|тобі|вам|це|я|ми) )*(?:маю|маємо|треба|можна|мушу|повторювати|казати|просити|говорити)(?=[ ,.!?])"
     private val BEGS = Regex("(?:$LEAD)(?:kto|хто) .*", RegexOption.IGNORE_CASE)
+    private val PLEAD = Regex("(?:kto|хто) (?:wreszcie|nareszcie|w końcu|нарешті|врешті|буде) ", RegexOption.IGNORE_CASE)
     private val WHO = Regex("(?:$LEAD$MIDDLE)(?!$PLEADS)(?:$WHOSE) .*", RegexOption.IGNORE_CASE)
     private val WHERE = Regex("(?:$LEAD$MIDDLE)(?:gdzie|skąd|dokąd|де|звідки|куди) .*", RegexOption.IGNORE_CASE)
 
@@ -37,9 +38,16 @@ internal object Asker {
             meant is ParseResult.Sequence && !does(meant.parts.last()) && !FIRST.matches(text) -> told(text, meant) ?: said
             astray(text, meant) -> Understanding.None
             meant is ParseResult.PlayMusic && PHONE.matches(meant.query) -> Understanding.Confirm(ParseResult.Music, Via.FREE)
-            said is Understanding.Run && !answers(meant) && (OTHERS.matches(text) || BEGS.matches(text)) -> Exit.offered(said)
+            said is Understanding.Run && !answers(meant) -> byOthers(text, said)
             else -> said
         }
+    }
+
+    /** "kto wreszcie zamknie bagażnik" is asked about, what another will do only when it opens nothing. */
+    private fun byOthers(text: String, said: Understanding): Understanding = when {
+        BEGS.matches(text) && PLEAD.containsMatchIn(text) -> Exit.asked(said)
+        BEGS.matches(text) || OTHERS.matches(text) -> Exit.offered(said)
+        else -> said
     }
 
     /** A question about somebody or some place taken for an order. */

@@ -58,7 +58,7 @@ internal class Exit(
 
         fun unsupported(id: String) = Understanding.Run(ParseResult.Unsupported(id), Via.FREE)
 
-        private fun result(u: Understanding): ParseResult? = (u as? Understanding.Run)?.result ?: (u as? Understanding.Confirm)?.result
+        fun result(u: Understanding): ParseResult? = (u as? Understanding.Run)?.result ?: (u as? Understanding.Confirm)?.result
 
         fun answers(u: Understanding): Boolean = result(u).let { it is ParseResult.Ask || it is ParseResult.Unsupported }
 

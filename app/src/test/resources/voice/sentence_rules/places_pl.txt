@@ -1,0 +1,61 @@
+# Weather, places and hours next to a command (Polish); read by voice/free/PlacesAndHoursTest.kt.
+# "a; b | c; d" is every pair: a c, a d, b c, b d. The right side may hold an empty one (-).
+#   do      the commands, compared with themselves said alone
+#   fact    how it is there: the command at once      during  while it is so: a question about the command or not yet
+#   hour    not yet                                   middle  a place between two commas: a question about the command
+#   cold    what is said before an hour or a place
+#   rain    a reason to do it at once, but against a command from opens, which may be asked about
+do zamknij okna
+do otwórz okna
+do włącz klimę
+do podgrzej fotel
+opens otwórz okna
+fact na dworze; za oknem | upał; mróz
+rain na dworze; za oknem | pada; leje; deszcz
+fact w tunelu; w garażu | śmierdzi
+fact w taki; w ten | upał; mróz
+during w | upale; deszczu; deszcz; mrozie
+during przy | deszczu; mrozie
+hour o drugiej; o trzeciej | w nocy; po południu
+hour o siódmej; o 7; o godzinie siódmej | -; rano; wieczorem
+hour o 19; o 7:30 | -
+middle na moście; w tunelu; na światłach; na autostradzie | -
+cold jest zimno
+cold zimno mi
+
+# More: happening  a noun made of a verb, a question about the command or not yet, and "risky" never done
+#       now        the same place with a verb of its own: at once
+#       like       "jak" and a bare noun: when it comes, so not at once; "then" is the word that may follow it
+#       long, for  commands that take a number, and for how long: a question about the plain command, no number in it
+#       people     for how many: a question, never a level
+risky otwórz bagażnik
+happening po | zatrzymaniu się; wyjściu ludzi; rozgrzaniu się silnika
+happening przy | zatrzymaniu się na światłach; wysiadaniu dzieci
+happening podczas | zatrzymywania się; cofania
+happening w razie | zepsucia się pogody; ochłodzenia się
+now na dworze robi się zimno; w aucie się nagrzało; po deszczu zrobiło się zimno; na zewnątrz się ochłodziło | -
+like jak | deszcz; korek; mróz; tunel
+then to
+long podgrzej fotel
+long nagrzej auto
+long ścisz muzykę
+long włącz nawiew
+for pięć minut; minut pięć; tak z pięć minut; parę minut; kilka minut; maksimum pięć minut | -
+for do końca | trasy; drogi
+people dla | dwóch; dwojga; trójki
+people z | piątką dzieci; dwójką dzieci
+
+# More: when, with  a time and what is added to it, every pair with every command of "act": not yet or a question about it
+#       noun        a time whose last word looks like a verb: the same
+#       before      what may be said before "like"
+act otwórz bagażnik
+act zamknij okna
+act włącz klimę
+when jutro; wieczorem; rano; w sobotę; za godzinę; po obiedzie; po południu; o ósmej
+with z żoną; z dziećmi; u babci; na działce; przed wyjazdem; pod sklepem; z całą rodziną; proszę cię; w szkole Michała; w pracy mamy; w szkole mojej mamy
+noun po | spotkaniu z zespołem; spotkaniu z naszym zespołem; postoju za kościołem; przejeździe przez Gniezno
+noun po | seansie w kinie i kolacji za stołem
+noun podczas | spotkania z zespołem
+before a
+before no
+before dzisiaj

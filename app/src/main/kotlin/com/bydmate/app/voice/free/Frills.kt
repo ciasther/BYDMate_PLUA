@@ -29,6 +29,12 @@ internal class Frills(private val lexicon: Lexicon, private val reader: WordRead
     /** Where a new wish starts in [said]. */
     fun starts(said: List<String>): (Int) -> Boolean = named(said).let { s -> { i -> s.commands(i, lexicon.pack) } }
 
+    /** [said] starts with a verb, unlike "nadmuch na szybę". */
+    fun orders(said: List<String>, at: IntRange = 0..0): Boolean = named(said).let { s -> at.any { s.commands(it, lexicon.pack) && !s.lexeme(it).any("obj.") } }
+
+    /** Stopping is all that [said] tells to do. */
+    fun halts(said: List<String>): Boolean = named(said).lexemes.filter { it.any("act.") }.let { acts -> acts.isNotEmpty() && acts.all { "act.stop" in it } }
+
     /** Which words of [said] are another's, or about another time. */
     fun others(said: List<String>): (Int) -> Boolean =
         named(said).let { s -> { i -> s.has(i, "say") || s.has(i, "when") || s.lexeme(i).any(ELSE) || said[i] in BEG } }
@@ -59,10 +65,10 @@ internal class Frills(private val lexicon: Lexicon, private val reader: WordRead
 
         private const val PL_AHEAD = "(hej|ej|halo|słuchaj|posłuchaj|no) (auto|autko|samochodzie|samochód|wozie|wóz|bryko|maszyno)|" +
             "samochodziku|samochodzie|samochód|bądź (?:tak )?(?:miły|miła|dobry|dobra) i|autko|wozie|bryko|maszyno|hej|ej|halo|siemka|siema|elo|cześć|słuchaj|posłuchaj|kochany|kochana|kochanie|" +
-            "(no )?(weź|dawaj)|zapomniałem|zapomniałam|(chciałbym|chciałabym|potrzebuję|proszę) żebyś|(a )?(mógłbyś|mogłabyś|możesz) mi|pomóż mi|pomóż|najpierw|od razu|w tej chwili"
+            "(no )?(weź|dawaj)|zapomniałem|zapomniałam|(chciałbym|chciałabym|potrzebuję|proszę) żebyś|(a )?(mógłbyś|mogłabyś|możesz) mi|pomóż mi|pomóż|mi|najpierw|od razu|w tej chwili|bez pośpiechu|bez zwłoki|między nami( mówiąc)?|szczerze mówiąc|krótko mówiąc"
         private const val UK_AHEAD = "(агов|гей|ей|слухай|послухай|алло|ну) (авто|машино|машинко|автівко|тачко)|" +
             "машинко|машино|будь (?:такий |така )?(?:ласкавий|ласкава|добрий|добра|любий|люба) (?:і|та|й)|автівко|тачко|агов|гей|ей|алло|привіт|слухай|послухай|любий|люба|коханий|кохана|" +
-            "(ну )?давай|нумо|забув|забула|(я )?(хотів би|хотіла б|хочу) щоб ти|(мені )?(треба|потрібно) щоб ти|(а )?(міг би|могла б|можеш) (ти )?мені|допоможи мені|допоможи|спочатку|спершу|одразу|відразу|цієї миті"
+            "(ну )?давай|нумо|(я )?(тобі )?кажу( тобі)?|забув|забула|(я )?(хотів би|хотіла б|хочу) щоб ти|(мені )?(треба|потрібно) щоб ти|(а )?(міг би|могла б|можеш) (ти )?мені|допоможи мені|допоможи|мені|спочатку|спершу|одразу|відразу|цієї миті|без поспіху|без зволікань|між нами( кажучи)?|чесно кажучи|коротко кажучи"
         val AHEAD = Regex("^($PL_AHEAD|$UK_AHEAD) (?=.)")
 
         private const val PL_BEHIND = "(bardzo |uprzejmie |ładnie )?(proszę|dziękuję|dzięki)( cię| ci| bardzo)?|z góry (dziękuję|dzięki)|(dla|do) mnie|mi|co|dobrze|okej|ok|" +

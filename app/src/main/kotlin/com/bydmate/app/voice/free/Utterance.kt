@@ -21,23 +21,34 @@ internal class Utterance(
     private val fact = Fact(lexicon, reader)
     private val lasting = Lasting(lexicon, reader)
     private val putOff = PutOff(lexicon, reader)
-    private val judge = Judge(lexicon, reader, mishearing, forms, exit)
+    private val judge = Judge(lexicon, reader, mishearing, forms, exit, frills::whole)
+    private val interjection = Interjection(frills, judge::of)
+    private val question = LastQuestion(reader, putOff, judge::of)
+    private val whose = Whose(lexicon, reader)
     private val series = Series(lexicon, reader, judge::of)
 
     fun read(text: String): Understanding {
+        Reworded.hesitant(text)?.let { wish -> return read(wish).let { if (it.acts()) Exit.asked(it) else it } }
         val halves = text.split(PAUSE).map { judge.slips.marked(glued.apart(mishearing.switchedOn(pack.tokens(it)))) }.filter { it.isNotEmpty() }
         val paused = halves.drop(1).mapTo(HashSet()) { it[0] }
-        val told = Manner.plain(Aside.without(mishearing.switchedOn(halves.flatten())), half, reader::opens) { reader.heats(it) }
+        val heard = interjection.halfway(Aside.without(mishearing.switchedOn(halves.flatten(), paused)), half)
+        val revoked = interjection.revoked(heard)
+        if (revoked != null && !interjection.halts(revoked)) return Understanding.Run(ParseResult.Cancel, Via.FREE)
+        val said = whose.without(revoked ?: heard)
+        val told = Manner.plain(interjection.without(said, paused), half, reader::opens) { reader.heats(it) }
         Manner.most(told, judge::of)?.let { return it }
         glued.switchedOn(told)?.let { return Exit.asked(wished(it, paused)) }
         Backdrop.begged(told)?.let { return Exit.offered(judge.of(it)) }
         Aside.unsure(told)?.let { return Exit.offered(judge.of(it)) }
-        return Aside.due(told, forms.plea::turns)?.let { Exit.asked(judge.of(it)) } ?: wished(told, paused)
+        return Aside.due(told, forms.plea::turns)?.let { Exit.asked(judge.of(it)) } ?: question.behind(told, paused) ?: wished(told, paused)
     }
 
     /** The command alone wins over all that is said around it: the complaint, the thanks, the reason. */
-    private fun wished(told: List<String>, paused: Set<String>): Understanding =
-        timed(told, paused) ?: blown(told, paused) ?: lasting.without(told)?.let { Exit.asked(wished(it, paused)) } ?: (reason.out(told, paused) ?: added.except(told))?.let { wished(it, paused) } ?: told(told, paused) ?: plain(told, paused)
+    private fun wished(told: List<String>, paused: Set<String>): Understanding {
+        val wish = timed(told, paused) ?: blown(told, paused) ?: lasting.without(told)?.let { Exit.asked(wished(it, paused)) } ?: (reason.out(told, paused) ?: added.except(told))?.let { wished(it, paused) } ?: told(told, paused) ?: plain(told, paused)
+        // A time was said beside the command: whatever the words come to, it is not done at once.
+        return if (wish.acts() && putOff.of(told, paused)?.late == true) Exit.asked(wish) else wish
+    }
 
     /** What is to be done always, or at another time, is not done now. */
     private fun timed(told: List<String>, paused: Set<String>): Understanding? {
@@ -47,8 +58,10 @@ internal class Utterance(
         val wish = wished(put.rest, put.paused)
         return when {
             put.waits == Waits.NOW || wish == Exit.unsupported("later") -> wish.takeIf { it != Understanding.None }
+            // "скіки за неділю проїхав з понеділка"
+            Exit.answers(wish) && !put.ordered -> wish.takeIf { reader.asks(told) && judge.of(told) == Understanding.None }
             !wish.acts() || (!put.ordered && wish !is Understanding.Run) -> null
-            else -> if (put.waits == Waits.MAYBE) Exit.offered(wish) else Exit.unsupported("later")
+            else -> if (put.waits == Waits.MAYBE) Exit.offered(wish).takeIf { it != Understanding.None } ?: Exit.unsupported("later") else Exit.unsupported("later")
         }
     }
 
@@ -62,7 +75,7 @@ internal class Utterance(
     }
 
     private fun plain(told: List<String>, paused: Set<String>): Understanding {
-        val said = changed(told) ?: sequenceOf(frills.without(told), grievance.without(told), backdrop(told)).mapNotNull { it?.let { bare -> bared(bare, paused) } }.firstOrNull { it != Understanding.None }
+        val said = changed(told) ?: sequenceOf(frills.without(told), grievance.without(told), backdrop(told)).mapNotNull { it?.let { bare -> judge.sure(bared(bare, paused), told) } }.firstOrNull { it != Understanding.None }
             ?: series.of(told, paused) ?: Manner.loud(told, judge::of) ?: judge.of(told)
         return if (Exit.titled(said)) untitled(told, paused) ?: said else said
     }
@@ -100,6 +113,8 @@ internal class Utterance(
 
 internal fun WordReader.opens(tokens: List<String>): Boolean = read(words(tokens)).any { "act.open" in it }
 
+private fun WordReader.asks(tokens: List<String>): Boolean = read(words(tokens)).any { "is.q" in it }
+
 private fun WordReader.heats(tokens: List<String>): Boolean = read(words(tokens)).let { l -> l.any { "act.heat" in it || "obj.heat" in it } }
 
 /** Something for the car to do. */
@@ -116,13 +131,22 @@ private fun Understanding.idle(): Boolean = when (this) {
 /** A command with something told ahead of it: [alone] is the command by itself, [first] what the rest comes to. Pure. */
 private class Weighed(private val cut: Told, private val first: Understanding, private val alone: Understanding) {
 
+    /** What is a question already stays one. */
+    private val offered: Understanding get() = if (alone is Understanding.Run) Exit.offered(alone) else alone
+
+    /** "падає сніг, розблокуй машину": the snow is told, no mode is wanted. */
+    private val weather: Boolean = first is Understanding.Confirm && cut.closed && cut.before.any(Cause::weather) && result(alone) != null
+
+    /** What to do, given what [whole] the words come to. */
+    fun over(whole: Understanding): Understanding = if (weather && result(whole) != result(alone)) Exit.asked(alone) else counted(whole)
+
     /** [whole], what all the words come to, if the rest adds nothing to it but a wish of its own; else the command is offered. */
-    fun over(whole: Understanding): Understanding {
-        if (alone is Understanding.Which || (whole is Understanding.Which && alone is Understanding.Run)) return Exit.offered(alone)
+    private fun counted(whole: Understanding): Understanding {
+        if (alone is Understanding.Which || (whole is Understanding.Which && alone is Understanding.Run)) return offered
         val said = result(whole) ?: return whole
         val wish = result(alone) ?: return if (cut.numbered && whole is Understanding.Run) Exit.offered(whole) else whole
         val both = if (cut.numbered || Exit.titled(first)) null else Several.join(listOf(first, alone))?.let(::result)
-        return if (said == wish || said == both || Exit.answers(whole)) whole else Exit.offered(alone)
+        return if (said == wish || said == both || Exit.answers(whole)) whole else offered
     }
 
     private fun result(u: Understanding): ParseResult? = (u as? Understanding.Run)?.result ?: (u as? Understanding.Confirm)?.result

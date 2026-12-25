@@ -73,3 +73,106 @@ plain {t} {c}
 plain {c}, ale {t}
 plain proszę {t} {c}
 plain {c} dopiero {t}
+
+# Circumstances, read by the same class: moment, clause ("when she falls asleep") and title (a song may be called so) are
+# not now; before ("before we go") may be now. order: the commands; near, because: the sentences, because without a comma.
+before przed wyjazdem
+before przed snem
+before przed domem
+before na wypadek deszczu
+before zanim dojedziemy
+before zanim ruszymy
+before nim ruszymy
+clause jak ona zaśnie
+clause jak on wsiądzie
+clause jak na dworze się ściemni
+clause jak z tyłu zasną
+clause jak to się skończy
+clause jak w aucie się nagrzeje
+clause jak przestanie padać
+clause jak mi się zrobi zimno
+clause jak ja zmarznę
+clause kiedy my dojedziemy
+clause kiedy ona wysiądzie
+clause gdy tylko zgaśnie światło
+clause jeśli zmarznę
+clause jakby padało
+clause gdyby padało
+clause w momencie gdy ruszymy
+moment po przyjeździe
+moment po wyjściu z auta
+moment po pracy
+moment po zmroku
+moment po ładowaniu
+moment po dojechaniu
+moment przy następnym postoju
+moment przy wyjeździe
+moment podczas ładowania
+moment w trakcie ładowania
+moment w czasie postoju
+moment w razie deszczu
+moment w przypadku deszczu
+moment z chwilą wyjazdu
+moment od jutra
+moment od poniedziałku
+moment pod wieczór
+moment nad ranem
+moment w nocy
+moment w weekend
+moment następnym razem
+moment w drodze powrotnej
+title na jutro
+title na rano
+title na koniec trasy
+order zamknij okna
+order włącz klimę
+order podgrzej fotel
+order ścisz muzykę
+order włącz muzykę
+order jedź do domu
+near {t} {c}
+near {t}, {c}
+near {c} {t}
+near {c}, {t}
+near {c}, bo zimno, {t}
+because {c} bo głośno {t}
+near jest zimno, {t} {c}
+near jedziemy na wakacje, {t}, {c}
+near {t}, {c}, bo zimno
+
+# sentence / its command. vague: an unknown time or place, so a question about the command or not yet; empty: a phrase
+# that says nothing, so the command at once
+vague zamknij okna o świcie / zamknij okna
+vague przez noc włącz klimę / włącz klimę
+vague w tunelu zamknij okna / zamknij okna
+vague otwórz okna na światłach / otwórz okna
+vague innym razem włącz muzykę / włącz muzykę
+vague ścisz radio na skrzyżowaniu / ścisz radio
+vague podgrzej fotel o zmierzchu / podgrzej fotel
+vague na autostradzie zamknij okna / zamknij okna
+vague włącz klimę w korku / włącz klimę
+vague pod garażem otwórz okna / otwórz okna
+vague zamknij okna za rondem / zamknij okna
+vague włącz muzykę na postoju / włącz muzykę
+vague przy szlabanie otwórz okna / otwórz okna
+vague w lesie wyłącz klimę / wyłącz klimę
+vague podgrzej fotel przed świtem / podgrzej fotel
+empty na spokojnie zamknij okna / zamknij okna
+empty w sumie włącz klimę / włącz klimę
+empty przy okazji ścisz radio / ścisz radio
+empty na litość boską zamknij okna / zamknij okna
+empty w zasadzie otwórz okna / otwórz okna
+empty bez pośpiechu podgrzej fotel / podgrzej fotel
+empty w miarę możliwości włącz muzykę / włącz muzykę
+empty włącz klimę, na dobrą sprawę / włącz klimę
+empty w gruncie rzeczy wyłącz klimę / wyłącz klimę
+empty na wszelki wypadek zamknij okna / zamknij okna
+empty na szybko otwórz okna / otwórz okna
+empty między nami mówiąc włącz muzykę / włącz muzykę
+empty z łaski swojej ścisz radio / ścisz radio
+empty podgrzej fotel przy okazji / podgrzej fotel
+empty w każdym razie zamknij okna / zamknij okna
+# a comparison is no condition: the command at once as well
+empty kierownica jak lód, podgrzej kierownicę / podgrzej kierownicę
+empty sucho jak pieprz, włącz nawiew / włącz nawiew
+empty gorąco jak w piecu, włącz klimę / włącz klimę

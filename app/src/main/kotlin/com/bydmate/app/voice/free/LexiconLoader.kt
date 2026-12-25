@@ -67,7 +67,7 @@ internal class LexiconLoader(private val pack: VoiceLangPack) {
     private fun addForms(id: String, items: List<String>) {
         require(id in CONCEPTS || NUMBER.matches(id)) { "unknown concept \"$id\"" }
         val strict = pack == VoiceLangPack.UK && (id.startsWith("act.") || id in DISTINCT)
-        items.forEach { item -> forms.add(Form(id, words(item).map(::word), strict)) }
+        items.forEach { item -> forms.add(Form(id, words(item).map(::word), strict || item.trim() in OWN)) }
     }
 
     private fun addPhrases(code: String, items: List<String>, mode: PhraseMode) {
@@ -101,6 +101,9 @@ internal class LexiconLoader(private val pack: VoiceLangPack) {
     private companion object {
         /** "дім" and "дим", home and smoke, are one word once "і" is taken for "и". */
         val DISTINCT = setOf("sym.smoke", "obj.home")
+
+        /** "stań" stops, "stan" is a state: these need their own spelling in Polish too. */
+        val OWN = setOf("stań")
 
         /** Lines without comments; an indented line continues the previous one. */
         fun logicalLines(text: String): List<Pair<Int, String>> {

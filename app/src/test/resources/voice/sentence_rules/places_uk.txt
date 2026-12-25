@@ -1,0 +1,59 @@
+# Weather, places and hours next to a command (Ukrainian); read by voice/free/PlacesAndHoursTest.kt.
+# "a; b | c; d" is every pair: a c, a d, b c, b d. The right side may hold an empty one (-).
+#   do      the commands, compared with themselves said alone
+#   fact    how it is there: the command at once      during  while it is so: a question about the command or not yet
+#   hour    not yet                                   middle  a place between two commas: a question about the command
+#   cold    what is said before an hour or a place
+#   rain    a reason to do it at once, but against a command from opens, which may be asked about
+do закрий вікна
+do відкрий вікна
+do увімкни клімат
+do підігрій сидіння
+opens відкрий вікна
+fact на вулиці; надворі | спека; мороз
+rain на вулиці; надворі | дощ; йде дощ
+fact у тунелі; в гаражі | смердить
+fact у таку; в цю | спеку
+during у; в | спеку; дощ; мороз
+during під | дощем
+hour о другій; о третій | ночі; дня
+hour о сьомій; о 7; о п'ятій | -; ранку; вечора
+hour о 19; о 7:30 | -
+middle на мосту; у тунелі; на світлофорі; на трасі | -
+cold холодно
+cold мені холодно
+
+# More: happening  a noun made of a verb, a question about the command or not yet, and "risky" never done
+#       now        the same place with a verb of its own: at once
+#       like       "jak" and a bare noun: when it comes, so not at once; "then" is the word that may follow it
+#       long, for  commands that take a number, and for how long: a question about the plain command, no number in it
+#       people     for how many: a question, never a level
+risky відкрий багажник
+happening після | зупинки машини; виходу людей; прогрівання двигуна
+happening при | зупинці на світлофорі; висадці дітей
+happening під час | зупиняння; паркування
+happening у разі | погіршення погоди; похолодання
+now надворі стає холодно; в машині нагрілося; після дощу стало холодно; на вулиці похолодало | -
+like як | дощ; затор; мороз; тунель
+then то
+long підігрій сидіння
+long нагрій авто
+long стиш музику
+long увімкни обдув
+for п'ять хвилин; хвилин п'ять; хвилин на п'ять; десь п'ять хвилин; пару хвилин; кілька хвилин; максимум п'ять хвилин | -
+for до кінця | маршруту; дороги
+people для | двох; трьох; чотирьох
+people з | двома дітьми; трьома дітьми
+
+# More: when, with  a time and what is added to it, every pair with every command of "act": not yet or a question about it
+#       noun        a time whose last word looks like a verb: the same
+#       before      what may be said before "like"
+act відкрий багажник
+act закрий вікна
+act увімкни клімат
+when завтра; увечері; вранці; у суботу; за годину; після обіду; пополудні; о восьмій
+with з дружиною; з дітьми; у бабусі; на дачі; перед виїздом; під магазином; з усією родиною; прошу тебе; у школі Михайла; на роботі в мами; на дні народження Павла
+noun після | поїздки в казино; зустрічі в кіно
+before а
+before ну
+before сьогодні

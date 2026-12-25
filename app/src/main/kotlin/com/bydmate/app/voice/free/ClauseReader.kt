@@ -105,6 +105,7 @@ internal class ClauseReader(
         val PAUSE = ParseResult.Media("pause")
         val BLOWN_AT = setOf("obj.glass", "obj.feet", "obj.face")
         val AIR = setOf("obj.fan", "obj.blow", "act.aim")
+        val PLACED = setOf("obj.window", "obj.windows", "obj.seat", "obj.seats")
         val HEADS = listOf("act.", "obj.", "cmp.", "at.")
 
         fun relieves(result: ParseResult): Boolean = when (result) {
@@ -115,10 +116,10 @@ internal class ClauseReader(
         /** "chciał otworzyć okno, ale deszcz": a complaint next to a wish is not a part of it. */
         fun aside(l: Lexeme): Boolean = l.ids.isNotEmpty() && l.ids.all { it.startsWith("sym.") || it.startsWith("part.") }
 
-        /** "kierownicę | grzej na trójkę", "nadmuch | na szybę": the verb belongs to the name before it, the place to the air. */
+        /** "kierownicę | grzej na trójkę", "nadmuch | na szybę": "okno | pasażera": the verb belongs to the name before it, the place to the thing. */
         fun oneThing(left: List<Lexeme>, next: Lexeme): Boolean {
             val named = left.any { it.any("obj.") } && left.none { it.any("act.") || "is.want" in it }
-            return (next.any("act.") && named) || (next.any(BLOWN_AT) && left.lastOrNull { !it.soft }?.any(AIR) == true)
+            return (next.any("act.") && named) || (next.any(BLOWN_AT) && left.lastOrNull { !it.soft }?.any(AIR) == true) || (next.any("at.") && left.last().any(PLACED))
         }
     }
 }

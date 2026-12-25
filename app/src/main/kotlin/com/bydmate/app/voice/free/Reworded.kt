@@ -42,6 +42,7 @@ internal object Reworded {
         "(.+ (?:а|але) .+) не (?:треба|потрібно|варто)" to "$1 ні",
         "(?:zrób|zróbcie) (?:coś,? |tak,? )?(?:żeby|aby) (?:mi |te )?(?:(?:szyby|okna) nie \\S*parow\\S+|nie \\S*parow\\S+ (?:mi )?(?:szyby|okna))" to "szyby mi parują",
         "(?:зроби|зробіть) (?:щось,? |так,? )?щоб (?:(?:вікна|шибки|скло) не \\S*(?:пітн|пот)і\\S+|не \\S*(?:пітн|пот)і\\S+ (?:вікна|шибки|скло))" to "вікна запітніли",
+        "(na szyb[ęy]|na nogi|na twarz|на скло|на ноги|на обличчя),? ((?:włącz|daj|puść|ustaw|увімкни|дай|постав) (?:nawiew|nadmuch|обдув))" to "$2 $1",
         "(?:po co|na co|навіщо|нащо) (?:ta|ten|to|te|та|той|цей|ця|це|ті|ці) (\\S+),? (wyłącz|zgaś|вимкни|погаси) (?:ją|go|to|je|його|її|це|їх)" to "$2 $1",
         "(?:мені )?не подобається (?:мені )?(?:ця|та) (?:пісня|музика),? давай наступну" to "наступна пісня",
         "покажи (?:мені |нам )?батарею" to "який заряд батареї",
@@ -70,9 +71,18 @@ internal object Reworded {
     /** "dzień dobry, pogłośnij muzykę" without the greeting. */
     fun greeted(text: String): String = text.replaceFirst(GREETING, "")
 
+    /** "nie teraz, otwórz bagażnik": nobody can tell what is not wanted now; the wish alone, null when it is nothing like that. */
+    fun hesitant(text: String): String? = NOT_NOW.find(text)?.let { text.substring(it.range.last + 1) }
+
+    private val NOT_NOW = Regex(
+        "^\\s*(?:(?:ale|no|jeszcze|але|ну|ще) )*(?:nie teraz|jeszcze nie|nie w tej chwili|nie w tym momencie|не зараз|не тепер|ще ні|ще не|не в цю (?:хвилину|мить)|не в цей момент)\\s*[,.!;:]+\\s*(?=\\S)",
+        RegexOption.IGNORE_CASE,
+    )
+
     private val GREETING = Regex(
         "^\\s*(?:(?:no|a|ну|а) )?(?:dzień dobry|dobry wieczór|dobry|dobrego dnia|miłego dnia|witam|witaj|witajcie|добрий день|добридень|добрий вечір|добрий ранок|доброго ранку|доброго дня|доброго вечора|вітаю)" +
-            "(?: (?:państwu|wszystkim|всім|вам|тобі))?[,.! ]+(?=\\S)",
+            "(?: (?:państwu|wszystkim|всім|вам|тобі))?[,.! ]+(?=\\S)|" +
+            "^\\s*(?:no |ну )?(?:do zobaczenia|do jutra|до завтра|до зустрічі|до побачення|побачимо(?:сь|ся))(?: jutro| завтра)?\\s*[,.!]+\\s*(?=\\S)",
         RegexOption.IGNORE_CASE,
     )
 

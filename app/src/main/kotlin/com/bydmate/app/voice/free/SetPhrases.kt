@@ -74,7 +74,7 @@ internal class SetPhrases(phrases: List<SetPhrase>) {
         val left = lexemes.filter { l -> (l.from until l.to).run { if (whole) any { it !in used } else none { it in used } } }
         val asks = entry.phrase.result is ParseResult.Ask
         if (entry.phrase.mode == PhraseMode.ABOUT) return topic(entry.phrase, left, filled, narrow)
-        if (Around.refused(entry.phrase, left, lexemes) || Around.talked(lexemes, used, asks)) return null
+        if (Around.refused(entry.phrase, left, lexemes) || Around.talked(lexemes, used, asks, whole)) return null
         val extra = left.count { !Around.light(it) && !(asks && it.any("at.")) }
         val approx = lexemes.any { it.approx && (it.from until it.to).any { i -> i in used } }
         return extra * EXTRA_COST - filled to PhraseHit(entry.phrase.result, entry.phrase.mode, extra, approx, narrow)
@@ -132,9 +132,9 @@ private object Around {
     /** True for a word that asks to do something or takes the talk elsewhere. */
     fun acts(l: Lexeme): Boolean = (l.any("act.") && !l.any(LIGHT)) || l.any(ELSEWHERE)
 
-    /** "jak" of "jak się masz" belongs to the talk, whatever phrase it fills. */
-    fun talked(lexemes: List<Lexeme>, used: Set<Int>, asks: Boolean): Boolean =
-        lexemes.any { l -> "chat" in l && (l.to - l.from > 1 || l.from !in used) } || (asks && compared(lexemes))
+    /** "jak" of "jak się masz" belongs to the talk, whatever phrase it fills, unless that is [whole] and holds all of it. */
+    fun talked(lexemes: List<Lexeme>, used: Set<Int>, asks: Boolean, whole: Boolean): Boolean =
+        lexemes.any { l -> "chat" in l && ((!whole && l.to - l.from > 1) || (l.from until l.to).any { it !in used }) } || (asks && compared(lexemes))
 
     /** "ślisko jak na lodowisku" does not ask how it is. */
     private fun compared(lexemes: List<Lexeme>): Boolean {

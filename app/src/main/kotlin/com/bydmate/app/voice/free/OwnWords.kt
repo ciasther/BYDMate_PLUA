@@ -59,6 +59,8 @@ internal class OwnWords(lexicon: Lexicon, private val vocabulary: Set<String>, p
     private fun search(words: List<Word>, lexemes: List<Lexeme>): ParseResult? {
         val at = lexemes.indexOfFirst { "act.find" in it }
         if (at < 0 || lexemes.take(at).any { !it.soft } || lexemes.any { it.any(NO_SEARCH) }) return null
+        // "znajdziesz czas, zamknij okna"
+        if (lexemes.drop(at + 1).run { any { it.any(MOVES) } && any { it.any("obj.") } }) return null
         val query = text(words, lexemes.drop(at + 1)) ?: return null
         return if (NO_PLACE.containsMatchIn(query)) null else known(ParseResult.NavigateSearch(query, go = false))
     }
@@ -92,6 +94,7 @@ internal class OwnWords(lexicon: Lexicon, private val vocabulary: Set<String>, p
         private val INFINITIVE = Regex(".{3,}(ać|ić|yć|eć|ąć|ати|ити|іти|яти)")
         private val NO_PLACE = Regex("youtub|jutub|spotif|ютуб|ютюб|спотіф|^sklepie|^магазині")
         private val TOWARDS = setOf("act.go", "act.route", "prep", "unit.to")
+        private val MOVES = setOf("act.open", "act.close", "act.on", "act.off")
         private val NO_SEARCH = setOf("is.not", "is.q")
         private val PLACE_HEAD = setOf("act.go", "act.route", "prep", "unit.to", "obj.nav", "act.on", "act.set", "act.show", "is.again")
     }

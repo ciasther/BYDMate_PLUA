@@ -72,7 +72,10 @@ class ShippedGuesserTest {
         }
     }
 
-    /** The file knows risky phrases on purpose: they keep their share, so nothing else looks certain in their place. */
+    /**
+     * The file has no phrases for what is never offered. Such things are still learned and keep their share,
+     * so nothing else looks certain in their place. Should a phrase slip in, it must not be offered.
+     */
     @Test fun `whatever the file holds, only what may be offered is offered`() {
         for (language in listOf(VoiceLanguage.PL, VoiceLanguage.UK)) {
             val offered = phrases(language).flatMap { phrase ->

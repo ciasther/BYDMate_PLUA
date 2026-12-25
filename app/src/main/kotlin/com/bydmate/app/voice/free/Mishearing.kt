@@ -7,7 +7,7 @@ internal class Mishearing(private val lexicon: Lexicon, private val vocabulary: 
     private val pack = lexicon.pack
 
     /** "у вимкни", "світлоу вимкни" are "увімкни": the recognizer cuts off the prefix that turns the meaning around. */
-    fun switchedOn(tokens: List<String>): List<String> {
+    fun switchedOn(tokens: List<String>, paused: Set<String> = emptySet()): List<String> {
         if (pack != VoiceLangPack.UK) return tokens
         // "вімкни" is "увімкни" before "і" and "и" are taken for one letter.
         val spelled = tokens.map { it.replace(ON_SPELLED, ON) }
@@ -15,9 +15,9 @@ internal class Mishearing(private val lexicon: Lexicon, private val vocabulary: 
         val out = ArrayList<String>()
         for (token in spelled) {
             val last = out.lastOrNull()
-            val noun = last?.takeIf { it.endsWith(ON_TAIL) && !whole(it) }?.dropLast(1)?.takeIf(::whole)
+            val noun = last?.takeIf { it.endsWith(ON_TAIL) && (!whole(it) || it.dropLast(1) in OWN) }?.dropLast(1)?.takeIf { lexicon.thing(it) && pack.dropFillers(out.dropLast(1)).isEmpty() }
             when {
-                !token.startsWith(OFF) || (last !in ON_PREFIX && noun == null) -> out.add(token)
+                !token.startsWith(OFF) || token in paused || (last !in ON_PREFIX && noun == null) -> out.add(token)
                 noun != null -> out.apply { set(lastIndex, noun) }.add(ON + token.removePrefix(OFF))
                 else -> out[out.lastIndex] = ON + token.removePrefix(OFF)
             }
@@ -87,7 +87,14 @@ internal class Mishearing(private val lexicon: Lexicon, private val vocabulary: 
         const val MIN_WORD = 3
         const val MIN_GLUED = 5
         const val MIN_JOINED = 5
+
+        /** "клімату вимкни": nobody says that of what is to be switched off. */
+        val OWN = setOf("клімат", "кондиціонер", "обігрів", "підігрів", "обдув")
         val ON_PREFIX = setOf("у", "в", "ув")
         val PREFIXES = listOf("на", "за", "в", "з", "na", "za", "w", "z")
     }
 }
+
+/** What can be switched on, unlike "туман" and "світ". */
+private fun Lexicon.thing(token: String): Boolean =
+    listOf(word(token)).let { word -> startingWith(word[0].folded).any { it.id.startsWith("obj.") && it.words.size == 1 && it.at(word, 0) } }
