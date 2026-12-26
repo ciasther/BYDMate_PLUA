@@ -9,6 +9,8 @@ internal object Backdrop {
     )
     private val HOLDS = Regex("nie|czy|że|żeby|zanim|aż|wczoraj|potem|не|чи|що|щоб|поки|вчора|потім")
 
+    fun happens(word: String): Boolean = EVENT.matches(word)
+
     /** "żona dzwoni i prosi, żeby zamknąć okna": what is asked for; null when nobody asks. */
     fun begged(tokens: List<String>): List<String>? {
         val at = tokens.indices.firstOrNull { it > 0 && tokens[it] in BEG }?.takeIf { tokens.take(it).any(EVENT::matches) } ?: return null

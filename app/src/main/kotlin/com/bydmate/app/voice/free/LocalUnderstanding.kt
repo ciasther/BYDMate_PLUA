@@ -23,8 +23,8 @@ internal class LocalUnderstanding(private val names: () -> KnownNames = { KnownN
         val lexicon = pack?.let(Lexicon::of)
         val dictionary = pack?.let(NluParser::dictionary)
         if (lexicon == null || dictionary == null) return@runCatching Understanding.None
-        val said = Reworded.greeted(text)
-        Asker.answered(said, Turn(lexicon, dictionary, names(), memory).read(said))
+        val said = Polite(lexicon).plain(Reworded.greeted(text))
+        Asker.answered(said, Slip(memory) { words, last -> Turn(lexicon, dictionary, names(), last).read(words) }.of(said))
     }.getOrDefault(Understanding.None)
 
     companion object {
@@ -90,7 +90,11 @@ private class Turn(
         }
     }
 
-    private fun utterance(text: String): Understanding = Utterance(lexicon, reader, mishearing, forms, exit).read(text)
+    private fun utterance(text: String): Understanding {
+        if (called.refused(reader.words(pack.tokens(text.substringBefore(','))))) return Understanding.None
+        // "otwórz Mapy i nawigacja": the whole name comes before its parts.
+        return called.app(reader.words(pack.tokens(text)))?.let { Understanding.Run(it, Via.FREE) } ?: Utterance(lexicon, reader, mishearing, forms, exit).read(text)
+    }
 
     /** What the words come to before [Brake] has its say. */
     private fun read(tokens: List<String>): Understanding {

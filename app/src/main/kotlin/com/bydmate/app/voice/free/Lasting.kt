@@ -18,6 +18,8 @@ internal class Lasting(private val lexicon: Lexicon, private val reader: WordRea
         if (said.isEmpty()) return true
         val words = reader.words(said.split(' '))
         val s = NamedWords(words, reader.read(words), lexicon.named, lexicon.pack)
+        // "вікна на хвилину відкрий"
+        if (s.lexemes.all(Lexeme::names)) return true
         return words.indices.any { s.ordered(it, lexicon.pack) } && words.indices.none(s::because) && s.lexemes.none { it.any(NAMING) }
     }
 

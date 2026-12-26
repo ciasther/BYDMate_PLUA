@@ -62,6 +62,7 @@ internal class Lexicon(
     val senses = SenseMaker(names)
     val symptoms = SymptomSense(names)
     val named = NamedRoles(around)
+    val orders = Orders(pack, forms)
 
     /** Every whole word the lexicon holds: a word heard well, whether or not it means something by itself. */
     val spoken: Set<String> = (forms.flatMap { it.words } + phrases.flatMap { p -> p.slots.flatMap { it.words } })

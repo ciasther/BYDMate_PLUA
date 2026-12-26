@@ -10,8 +10,10 @@ internal object Reworded {
     private const val PL_GAP = "(?:(?:je|ją|go|mi|tylko|małą|niewielką|lekko|trochę|troszkę|ciut|odrobinę) )*(?:szpar[aęk]\\S*|szczelin\\S*|uchylon\\S*|otwart\\S*|niedomknięt\\S*)(?: proszę)?"
     private const val UK_GAP = "(?:(?:їх|його|її|мені|тільки|маленьку|невелику|злегка|трохи|трошки|ледь) )*(?:щілин\\S*|шпарин\\S*|шпарк\\S*|прочинен\\S*|відкрит\\S*|відчинен\\S*|привідкрит\\S*)(?: прошу| будь ласка)?"
 
+    private const val GLASS = "(?:ok[ni]|szyb|dach|luk|rolet|вік[но]|скл|шиб|люк|дах|штор)\\S*"
+
     /** One thing, or several joined; "a dach" starts another. */
-    private const val ONE = "(?:(?! (?:a|ale|i|oraz|а|але|і|й|та) ).)+?"
+    private const val ONE = "(?!(?:\\S+ )*$GLASS (?:\\S+ )*$GLASS )(?:(?! (?:a|ale|i|oraz|а|але|і|й|та) )[^,])+?"
     private const val BOTH = "(?:(?! (?:a|ale|а|але) ).)+?"
 
     /** Only windows and the roof have a gap to leave. */
@@ -63,6 +65,8 @@ internal object Reworded {
             "(?:(?:ale|tylko|jeszcze|але|тільки|лише|ще) )*(?:nie teraz|не зараз|не тепер))",
     )
     private val THEN = Regex("(?<=\\S),? (?:po czym|після чого) (?=\\S)")
+    /** "wyłącz światła, za jasno" is no "za godzinę". */
+    private val BRIGHT = Regex("(świat(?:ło|ła)[^,]*,) za (?=jasno)")
     private val HALF = Regex("(\\d+)[.,]5(?!\\d)")
     private val HOLD = Regex("(?:nie|не) (?:przerywaj|urywaj|переривай|перебивай|обривай|уривай)(?: .*)?")
     private val ABOUT = Regex("(?:jak|dlaczego|czemu|kiedy|як|чому|коли) (?:to )?(?:(?:się )?\\S+ się|(?:się )\\S+|\\S+ться) .*")
@@ -90,7 +94,7 @@ internal object Reworded {
     fun of(text: String, uk: Boolean, alone: Boolean): String {
         val put = said(plain(text), uk) ?: text
         if (alone && put in STRONG) return put + (if (uk) " дме" else " wieje")
-        return put.replace(THEN, if (uk) " потім " else " potem ").replace(HALF, if (uk) "$1 з половиною" else "$1 i pół")
+        return put.replace(BRIGHT, "$1 zbyt ").replace(THEN, if (uk) " потім " else " potem ").replace(HALF, if (uk) "$1 з половиною" else "$1 i pół")
     }
 
     private fun said(text: String, uk: Boolean): String? {

@@ -1,0 +1,53 @@
+# Commands with a word heard wrong (Polish), written as the recogniser writes; read by voice/free/MisheardWordsTest.kt.
+# sentence with the mistake / the same command said well: both come to the same actions, at once or as a question.
+
+# The thing at the end, after "wszystkie"
+Zamknij wszystkie okma. / zamknij wszystkie okna
+Zamknij wszystkie okta. / zamknij wszystkie okna
+Zamknij wszystkie szybi. / zamknij wszystkie szyby
+Otwórz wszystkie szybi. / otwórz wszystkie szyby
+Podgrzej wszystkie foteli. / podgrzej wszystkie fotele
+
+# With a reason after the comma
+Zamknij wszystkie okma, bo wieje. / zamknij wszystkie okna
+Zamknij wszystkie okta, bo pada. / zamknij wszystkie okna
+
+# The second thing, after "i"
+Zamknij okna i szyberdaf. / zamknij okna i szyberdach
+Zamknij okna i szybela. / zamknij okna i szyberdach
+Otwórz okna i szyberdaf. / otwórz okna i szyberdach
+
+# In the first of two commands
+Włącz hut i zdejmij mapę z zegarów. / włącz hud i zdejmij mapę z zegarów
+Włącz hat i wyłącz mapę na zegarach. / włącz hud i wyłącz mapę na zegarach
+Wyłącz awaryjny i jedź do domu. / wyłącz awaryjne i jedź do domu
+Wyłącz awaryjny i nawiguj do pracy. / wyłącz awaryjne i nawiguj do pracy
+Wyłącz awaryjny i włącz klimę. / wyłącz awaryjne i włącz klimę
+Zrób ciszę i cieplej. / zrób ciszej i cieplej
+Zrób mi ciszę i zamknij okno. / zrób mi ciszej i zamknij okno
+
+# In the second of two commands
+Zgaś ekran i zaryglu auto. / zgaś ekran i zarygluj auto
+Zgaś ekran i zamkni auto. / zgaś ekran i zamknij auto
+
+# Which windows, whose window
+Przednio okna zamknij, tylne uchyl. / przednie okna zamknij, tylne uchyl
+Przedni okna otwórz, tylne zamknij. / przednie okna otwórz, tylne zamknij
+Otwórz okno pasarzera. / otwórz okno pasażera
+Zamknij okno pasarzera. / zamknij okno pasażera
+Otwórz okno pasarzera i kierowcy. / otwórz okno pasażera i kierowcy
+Zamknij okno pasarzera i kierowcy. / zamknij okno pasażera i kierowcy
+
+# Before a level, before a second place
+Włącz wentylację potela na maksa. / włącz wentylację fotela na maksa
+Włącz wentylację potela na dwójkę. / włącz wentylację fotela na dwójkę
+Włącz podgrzewanie potela na dwójkę. / włącz podgrzewanie fotela na dwójkę
+Włącz podgrzewanie potela na maksa. / włącz podgrzewanie fotela na maksa
+Puść powietrze na tważ i na nogi. / puść powietrze na twarz i na nogi
+
+# The last word of the last command, and right after "ogrzewanie", "wentylację"
+Zamknij okna i otwórz bagażnig. / zamknij okna i otwórz bagażnik
+Włącz klimę i zamknij szyberdaf. / włącz klimę i zamknij szyberdach
+Włącz ogrzewanie potela. / włącz ogrzewanie fotela
+Włącz podgrzewanie potela. / włącz podgrzewanie fotela
+Włącz wentylację potela. / włącz wentylację fotela

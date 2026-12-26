@@ -77,7 +77,7 @@ internal class ClauseReader(
 
     private fun halves(words: List<Word>, lexemes: List<Lexeme>, at: Int, base: Frame?): Clause? {
         val left = lexemes.subList(0, at)
-        if (oneThing(left, lexemes[at])) return null
+        if (oneThing(left, lexemes[at]) && !mine(left, lexemes.drop(at))) return null
         val first = phrase(words, left, maxExtra = 0) ?: whole(words, left, base)?.takeIf { it.unknown == 0 && !vague(it) } ?: return null
         val second = read(words, lexemes.subList(at, lexemes.size), first.frame)?.takeIf { it.unknown == 0 && !it.ownWords } ?: return null
         val told = lexemes.drop(at).any { it.any("act.") || it.any("cmp.") || it.any("is.want") || it.number != null }
@@ -106,6 +106,7 @@ internal class ClauseReader(
         val BLOWN_AT = setOf("obj.glass", "obj.feet", "obj.face")
         val AIR = setOf("obj.fan", "obj.blow", "act.aim")
         val PLACED = setOf("obj.window", "obj.windows", "obj.seat", "obj.seats")
+        val SEVERAL = setOf("obj.windows", "obj.seats")
         val HEADS = listOf("act.", "obj.", "cmp.", "at.")
 
         fun relieves(result: ParseResult): Boolean = when (result) {
@@ -116,7 +117,13 @@ internal class ClauseReader(
         /** "chciał otworzyć okno, ale deszcz": a complaint next to a wish is not a part of it. */
         fun aside(l: Lexeme): Boolean = l.ids.isNotEmpty() && l.ids.all { it.startsWith("sym.") || it.startsWith("part.") }
 
-        /** "kierownicę | grzej na trójkę", "nadmuch | na szybę": "okno | pasażera": the verb belongs to the name before it, the place to the thing. */
+        /** "fotele | moje okno", "mój fotel | tylną szybę": several things, or one that has its place, leave the next place to the thing behind it. */
+        fun mine(left: List<Lexeme>, next: List<Lexeme>): Boolean {
+            val several = left.last().any(SEVERAL) && "at.me" in next[0]
+            return (several || left.any { it.any("at.") }) && next[0].any("at.") && next.getOrNull(1)?.any("obj.") == true
+        }
+
+        /** "kierownicę | grzej na trójkę", "nadmuch | na szybę", "okno | pasażera": the verb belongs to the name before it, the place to the thing. */
         fun oneThing(left: List<Lexeme>, next: Lexeme): Boolean {
             val named = left.any { it.any("obj.") } && left.none { it.any("act.") || "is.want" in it }
             return (next.any("act.") && named) || (next.any(BLOWN_AT) && left.lastOrNull { !it.soft }?.any(AIR) == true) || (next.any("at.") && left.last().any(PLACED))

@@ -2,6 +2,7 @@ package com.bydmate.app.voice.free
 
 /** Leaves out what is not wanted: "zamiast okna otwórz dach", "wszystko oprócz dachu", "tylko nie to za mną". Pure. */
 internal object Exceptions {
+    private val WARMTH = setOf("obj.ac", "obj.temp", "unit.degree")
     private val SAME = setOf("obj.window", "obj.windows", "obj.all", "obj.here")
 
     /** The words without what is not wanted: "zamiast okna otwórz dach", "zostaw okna, ale zamknij dach". */
@@ -10,15 +11,11 @@ internal object Exceptions {
         val at = lexemes.indexOfFirst { "is.instead" in it || "is.keep" in it }
         if (at < 0) return withoutExceptions(lexemes)
         if ("is.keep" in lexemes[at]) kept(lexemes, at)?.let { return it }
-        // "dach zostaw, zamknij okno": what is left alone stands before the word.
-        val start = lexemes.take(at).indexOfLast { it.breaks } + 1
-        val named = lexemes.subList(start, at).let { before -> before.any { it.any("obj.") } && before.none { it.any("act.") } }
-        if ("is.keep" in lexemes[at] && named) return lexemes.take(maxOf(start - 1, 0)) + lexemes.drop(at + 1)
         val to = (at + 1 until lexemes.size).firstOrNull { i -> lexemes[i].any("act.") || lexemes[i].breaks } ?: lexemes.size
         return lexemes.take(at) + lexemes.drop(to)
     }
 
-    /** "opuść wszystkie okna, tylko nie to za mną", "bez tych z tyłu", "moje zostaje": the window named behind is left out. */
+    /** "opuść wszystkie okna, tylko nie to za mną", "bez tych z tyłu": the window named behind is left out. */
     private fun spared(said: List<Lexeme>): List<Lexeme> {
         val at = said.indices.firstOrNull { i -> i > 0 && leavesOut(said, i) } ?: return said
         val head = said.take(at)
@@ -33,17 +30,16 @@ internal object Exceptions {
     }
 
     private fun leavesOut(said: List<Lexeme>, at: Int): Boolean {
-        val rest = said.drop(at + 1).dropWhile { it.soft && "is.keep" !in it }
+        val rest = said.drop(at + 1).dropWhile { it.soft }
         return when {
             "is.without" in said[at] -> true
             "is.not" in said[at] -> said[at].to - said[at].from > 1 || said[at - 1].breaks
-            said[at].breaks -> rest.firstOrNull()?.contains("is.not") == true ||
-                rest.takeWhile { !it.breaks && !it.any("act.") }.let { part -> part.any { "is.keep" in it } && part.any { it.any("at.") } }
+            said[at].breaks -> rest.firstOrNull()?.contains("is.not") == true
             else -> false
         }
     }
 
-    /** "zostaw dach zamknięty" is a wish to have it so; "zamknij okna z przodu, tylne mogą zostać" spares what was named last. */
+    /** "zostaw dach zamknięty" is a wish to have it so. */
     private fun kept(lexemes: List<Lexeme>, at: Int): List<Lexeme>? {
         val rest = lexemes.drop(at + 1)
         val state = rest.firstOrNull { it.any("st.") }
@@ -51,9 +47,9 @@ internal object Exceptions {
             val act = if ("st.closed" in state) "act.close" else if ("st.open" in state) "act.open" else return null
             return rest.map { if (it === state) Lexeme(setOf(act), it.from, it.to) else it }
         }
-        val named = lexemes.take(at).dropLastWhile { it.soft }
-        val spares = rest.all { it.soft } && named.size > 1 && named.last().any("at.") && Frame.of(named.dropLast(1)).run { hasAct && places.isNotEmpty() }
-        return if (spares) named.dropLast(1) else null
+        // "klimę zostaw na 22 stopniach"
+        val set = rest.any { it.number != null } && rest.none { it.any("act.") } && lexemes.any { it.any(WARMTH) }
+        return if (set) lexemes.take(at) + rest else null
     }
 
     /** "zamknij wszystko oprócz dachu" are the windows, "otwórz okna bez dachu" too. */

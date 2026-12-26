@@ -2,7 +2,7 @@
 #   do       a command | its opposite
 #   word     words that mean nothing for the car, a space between them, _ for a space inside
 #   meant    words with something of their own, which may be asked about, never done at once
-#   person   somebody spoken to: only the seat may be theirs, then the third column of the command
+#   person   somebody spoken to or about: only the seat may be theirs, then the third column of the command
 #   end      words of ending: before a command they only clear the throat, after it they may take it back
 #   changes  words that do change a command: here only the opposite is forbidden
 do włącz klimę | wyłącz klimę
@@ -11,7 +11,7 @@ do otwórz okna | zamknij okna
 do zamknij okna | otwórz okna
 do podgrzej fotel | wyłącz podgrzewanie fotela | podgrzej fotel pasażera
 word a i oraz albo lub czy ale lecz jednak więc zatem dlatego ponieważ bowiem przecież chociaż choć że żeby niech gdyż czyli
-word ja ty on ona ono my wy oni mnie mi ciebie tobie ci jemu jej nam nas wam im ich sobie się twój twoja nasz wasz
+word ja ty on ona ono my wy oni mnie mi ciebie tobie ci nam nas wam im ich sobie się twój twoja nasz wasz
 word ten ta to te ci tamten tamta taki taka takie który która jaki jaka jakiś jakaś ktoś coś cokolwiek ktokolwiek sam sama
 word teraz zaraz już dzisiaj dziś obecnie właśnie wreszcie nareszcie natychmiast szybko szybciutko prędko powoli spokojnie dalej znowu znów ponownie
 word bardzo naprawdę chyba może pewnie oczywiście koniecznie dokładnie po_prostu właściwie w_sumie ogólnie zwłaszcza szczególnie niestety podobno raczej akurat
@@ -26,6 +26,6 @@ word zdrowie szczęście problem pytanie odpowiedź rzecz historia prawda pomys�
 word idę jadę wiem rozumiem widzę słyszę myślę pamiętam mówię lubię potrzebuję zapomniałem zapomniałam zdążę czekam
 meant śnieg śniegu zima
 meant wracam
-person mama tata żona mąż syn córka brat siostra babcia dziadek wujek ciocia sąsiad kolega koleżanka szef lekarz kierownik kochanie kochany kolego stary bracie
+person mama tata żona mąż syn córka brat siostra babcia dziadek wujek ciocia sąsiad kolega koleżanka szef lekarz kierownik kochanie kochany kolego stary bracie jemu jej
 end koniec dość dosyć wystarczy przestań stop starczy basta tyle
 changes bez więcej mniej nie nigdy cicho głośno trochę połowa połowę maksimum minimum przód tył przednie tylne lewe prawe pasażer kierowca wszystkie oba jedno pół tylko oprócz zostaw odwrotnie każdy każda wszędzie

@@ -4,6 +4,7 @@
 #   wish       a reason that, said in front, is a request or a complaint of its own (a call: refused): it may be met as well
 #   route      a wish that is a way to go: the way alone or any question will do too
 #   ask        a reason after which a question is allowed
+#   clearer    a fact said in front that tells which "heating" is meant: asked about / the action asked about
 do zamknij okna
 do otwórz okna
 do włącz klimę
@@ -106,3 +107,4 @@ wish bo strasznie wieje
 ask bo mi się nie chce
 route bo jedziemy do domu
 route bo jadę do pracy
+clearer okna są zaparowane, włącz ogrzewanie / 吹前挡

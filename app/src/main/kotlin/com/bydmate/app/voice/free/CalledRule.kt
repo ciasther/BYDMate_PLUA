@@ -31,6 +31,10 @@ internal class CalledRule(private val lexicon: Lexicon, private val rules: List<
         head.heads(words) { l -> l.soft || l.any(STARTS) || l.any(FORBIDS) || "obj.rule" in l }
             .any { n -> reader.read(words.take(n)).let { lead -> "obj.rule" in lead.last() && lead.any { it.any(FORBIDS) } } }
 
+    /** "nie uruchamiaj automatyzacji zamknij okna": nothing of its name is a wish. */
+    fun refused(words: List<Word>): Boolean =
+        words.size > 1 && words[0].raw in setOf("nie", "не") && words.drop(1).let { name(it) != null }
+
     /** The words after "uruchom automatyzację"; null when the utterance does not start so or stops there. */
     private fun name(words: List<Word>): List<Word>? {
         val at = head.heads(words) { l -> l.soft || l.any(STARTS) || "obj.rule" in l || "at.me" in l }.firstOrNull { startsRule(reader.read(words.take(it))) }

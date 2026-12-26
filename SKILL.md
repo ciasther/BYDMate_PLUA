@@ -32,6 +32,10 @@ opowieścią (`LastQuestion`), „moje okna” i zwrot do osoby (`Whose`). Powó
 (`Cause`), godzina powiedziana dowolnie (`Clock`); test `PlacesAndHoursTest.kt`, dane `sentence_rules/places_{pl,uk}.txt`.
 Człon między przecinkami jako pora („jutro u babci, …”) i „jak + rzecz” (`Member`); co wisi na przyimku, a co jest
 czasownikiem (`Phrases`).
+Kilka poleceń i poprawki: czasownik na końcu listy (`Led`), wyjątek, wspólna miara i przecinek w środku nazwy
+(`Regrouped`, `Tail`), koniec celu lub tytułu na przecinku (`Apart`), „zostaw…” i zakaz obok polecenia (`Kept`), „nie, …”
+i „znaczy …” (`Slip`), powód za poleceniem (`Why`), wyjątek przy swojej rzeczy (`Beside`), „proszę zamknąć” jak „zamknij” (`Polite`). Źle usłyszane słowo: test `voice/free/MisheardWordsTest.kt`, dane
+`sentence_rules/heard_{pl,uk}.txt`.
 Wyniki `Courtesy` i `CloseNavigator`: odpowiedź w `voice/LocalCourtesy.kt`, nawigacja w `voice/run/LocalGoals.kt`.
 Próby próśb: `voice/free/PlainRequestsTest.kt` (w `app/src/test/kotlin/com/bydmate/app/`), dane w
 `app/src/test/resources/voice/plain_requests/`.

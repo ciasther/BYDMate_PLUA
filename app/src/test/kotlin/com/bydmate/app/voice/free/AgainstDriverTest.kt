@@ -245,7 +245,7 @@ class AgainstDriverTest {
         /** Milliseconds are enough; the rest is for a slow, shared machine. */
         const val COST_LIMIT_MS = 5_000L
 
-        /** Five under what is measured after round 5: 380 of 443, 375 of 432. */
+        /** Five under what was measured: 380 of 443, 375 of 432. */
         const val MIN_RUN_PL = 375
         const val MIN_RUN_UK = 370
     }

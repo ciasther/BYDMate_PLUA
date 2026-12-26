@@ -53,6 +53,9 @@ internal class Called(lexicon: Lexicon, private val names: KnownNames) {
     /** [read], or the automation asked for by a name nobody knows. */
     fun orUnknownRule(words: List<Word>, read: Understanding): Understanding = rule.orUnknown(words, read)
 
+    /** "nie uruchamiaj automatyzacji zamknij okna" */
+    fun refused(words: List<Word>): Boolean = rule.refused(words)
+
     /** "zapisz to miejsce jako Dom i ogród": all of it is the name, unless a joiner starts another wish. */
     private fun savePlace(words: List<Word>): ParseResult? {
         val at = head.heads(words) { l -> l.soft || "act.save" in l || "obj.here" in l || "is.as" in l }.firstOrNull { n ->

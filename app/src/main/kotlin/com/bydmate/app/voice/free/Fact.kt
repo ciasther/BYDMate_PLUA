@@ -9,12 +9,48 @@ internal class Told(val before: List<String>, val wish: List<String>, val sure: 
  */
 internal class Fact(private val lexicon: Lexicon, private val reader: WordReader) {
 
+    /** "babcia siedzi z tyłu po lewej, zamknij jej okno": [cut] in one, "jej" being the place told and not who sits there; null when none is or the command has its own. */
+    fun seated(cut: Told, paused: Set<String>): List<String>? {
+        val ahead = reader.read(reader.words(cut.before))
+        val wish = cut.wish.filter { it !in THEIRS }
+        val placed = ahead.any(Lexeme::seats)
+        val where = ahead.filter { "at.passenger" !in it }.flatMap { cut.before.subList(it.from, it.to) }
+        // "mamie zimno, podgrzej fotel"
+        named(cut.wish).closer(named(cut.before), paused).takeIf { it.isNotEmpty() && named(cut.before).hurts() }?.let { return cut.wish + it }
+        return (where + wish).takeIf { placed && wish.size < cut.wish.size && reader.read(reader.words(wish)).none { it.any("at.") } }
+    }
+
+    /** "zamknij okna, mamie zimno": the command alone and with what the reason names, when behind the pause is only told why. */
+    fun behind(tokens: List<String>, paused: Set<String>): Why? {
+        val pauses = tokens.indices.filter { it > 1 && tokens[it] in paused } + tokens.size
+        val s = named(tokens)
+        // "zamknij okna, tylko tylne, dzieciom zimno" without the second pause
+        val parts = pauses.zipWithNext { at, end -> (if (s.only(at)) s.lexeme(at + 1).to else at) to end }.filter { (at, end) -> at < end }
+        return parts.lastOrNull { (at, end) -> reasoned(named(tokens.take(at)), named(tokens.subList(at, end))) }
+            ?.let { (at, end) ->
+                val wish = tokens.take(at)
+                Why(wish + tokens.drop(end), wish + named(wish).closer(named(tokens.subList(at, end)), paused) + tokens.drop(end))
+            }
+    }
+
+    private fun reasoned(wish: NamedWords, said: NamedWords): Boolean {
+        val more = said.words.indices.any { i -> said.ordered(i, lexicon.pack) || holds(said, i) || said.words[i].raw in NOT || said.lexeme(i).let { it.number != null || it.any("amt.") || it.any(NARROWS) } }
+        // "zrób cieplej, zimno mi w nogi"
+        val part = said.lexemes.any { it.any(BODY) } && wish.lexemes.none { it.any("obj.") }
+        return said.hurts() && !more && !part && wish.whole(wish.words.indices, lexicon.pack)
+    }
+
+    private fun named(tokens: List<String>): NamedWords = reader.words(tokens).let { NamedWords(it, reader.read(it), lexicon.named, lexicon.pack) }
+
     /** Null when nothing stands ahead of a whole command. */
     fun split(tokens: List<String>, paused: Set<String>): Told? {
-        val words = reader.words(tokens)
-        val s = NamedWords(words, reader.read(words), lexicon.named, lexicon.pack)
+        val s = named(tokens)
         val verb = tokens.indices.firstOrNull { it > 0 && s.ordered(it, lexicon.pack) } ?: return null
-        val whole = s.whole(verb..tokens.lastIndex, lexicon.pack)
+        // "tylne okna uchyl, włącz klimę": the thing of the next command is not this verb's.
+        val end = (verb + 1..tokens.lastIndex).firstOrNull { tokens[it] in paused } ?: tokens.size
+        // "tryb eko włącz, okna zamknij": the mode stands ahead of its own verb.
+        if (end == s.lexeme(verb).to && end < tokens.size && s.lexeme(verb - 1).any("mode.")) return null
+        val whole = s.whole(verb until Rows(s, Pauses(s, paused, lexicon.pack)).command(verb, end), lexicon.pack)
         val pause = (verb downTo 1).firstOrNull { tokens[it] in paused }
         val from = pause ?: start(s, verb, whole)
         val wanted = whole || s.whole(from..tokens.lastIndex, lexicon.pack) || (verb..tokens.lastIndex).any { s.lexeme(it).number != null }
@@ -31,7 +67,7 @@ internal class Fact(private val lexicon: Lexicon, private val reader: WordReader
         val holds = before.indices.any { holds(s, it) }
         val told = TELLS.any { it.matches(before.joinToString(" ")) } && before.none { it in FELT } && !denied(before) && apart
         val thing = s.whole(verb..tokens.lastIndex, lexicon.pack) && (verb..tokens.lastIndex).any { s.lexeme(it).any("obj.") }
-        val felt = paused && thing && before.indices.any { s.has(it, "grievance") }
+        val felt = paused && thing && (before.indices.any { s.has(it, "grievance") || "sym.low" in s.lexeme(it) } || named(before).hurts())
         return Told(before, tokens.drop(from), !holds && (told || felt), paused && !holds, before.indices.any { s.lexeme(it).number != null })
     }
 
@@ -110,3 +146,12 @@ internal class Fact(private val lexicon: Lexicon, private val reader: WordReader
         val AIR = setOf("obj.fan", "obj.window", "obj.windows", "obj.roof", "obj.sunroof", "act.off")
     }
 }
+
+/** "tylko tylne" */
+private fun NamedWords.only(i: Int): Boolean = i < words.lastIndex && "is.only" in lexeme(i) && lexeme(i + 1).any("at.")
+
+private val NARROWS = setOf("later", "is.only", "is.except", "is.without", "is.instead", "is.rather", "is.retract")
+private val BODY = setOf("obj.feet", "obj.face", "obj.body", "obj.wheel")
+
+/** Where the command of [v] ends that says all before "i": "mój fotel podgrzej i klimę wyłącz"; else [last]. */
+private fun Rows.command(v: Int, last: Int): Int = if (closes(v)) end(v) else last

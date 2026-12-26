@@ -7,7 +7,7 @@ internal object GlassSense {
 
     /** The rear window is heated together with the mirrors. */
     fun rearWindow(f: Frame): Sense? {
-        val window = (f.any(Rear.GLASS) || "act.defog" in f) && f.places.isNotEmpty() && f.places.all { "at.rear" in it } && f.number == null
+        val window = (f.any(Rear.GLASS) || "act.defog" in f) && f.places.isNotEmpty() && f.places.all { "at.rear" in it } && f.number == null && !(f.any(MOVES) && f.any("obj.windows"))
         val warmed = f.any(WARMING) || "act.defog" in f
         if (!window || !warmed || !f.only(Rear.GLASS + "obj.heat" + "obj.mirrors")) return null
         return run(if (f.any(TURN_OFF)) Rear.OFF else Rear.ON)

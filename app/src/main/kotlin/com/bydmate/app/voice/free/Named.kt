@@ -121,7 +121,10 @@ internal class NamedSong(private val reader: WordReader) {
         // "piosenkę kochanie": words that say nothing are the title when nothing else is.
         if (track.last >= bare.last) return if (track.last >= run.last) null else s.edged(track.last + 1..run.last, ASKING + listOf("noise", "polite", "track"))
         // "playlista na trening" is a name as a whole.
-        return if (s.words[track.last + 1].raw in FOR) track.first..bare.last else s.trimmed(track.last + 1..bare.last, ASKING + "polite")
+        if (s.words[track.last + 1].raw in FOR) return track.first..bare.last
+        // "пісню Відпусти мене, мамо"
+        val calls = bare.last + 1 < run.last && "at.me" in s.lexeme(bare.last + 1) && !s.has(run.last, "polite")
+        return s.trimmed(track.last + 1..bare.last, ASKING + "polite")?.let { if (calls) it.first..run.last else it }
     }
 
     /** "увімкни океан ельзи", "otwórz orlen charge": a general verb and words nobody knows. */
@@ -192,9 +195,13 @@ internal class NamedApp(private val installed: List<String>, private val match: 
     private fun own(s: NamedWords): Pair<IntRange, String>? = if (installed.isEmpty()) null else s.words.indices.firstNotNullOfOrNull { i ->
         (minOf(MAX_APP, s.words.size - i) downTo 1).firstNotNullOfOrNull { n ->
             val at = i until i + n
-            if (at.all(s::known) || thing(s, at)) null else match.find(at.map { s.words[it].raw }, installed)?.let { at to it }
+            if (at.all(s::known) || thing(s, at) || sung(s, at.last + 1)) null else match.find(at.map { s.words[it].raw }, installed)?.let { at to it }
         }
     }
+
+    /** "увімкни океан ельзи": switched on, with one more strange word at [next], it is a song. */
+    private fun sung(s: NamedWords, next: Int): Boolean =
+        next in s.words.indices && !s.known(next) && s.forms[next].isEmpty() && s.first("open")?.let { "act.on" in s.lexeme(it.first) } == true
 
     /** "okna jednak": what the car has, not the app called "Okna". */
     private fun thing(s: NamedWords, at: IntRange): Boolean =

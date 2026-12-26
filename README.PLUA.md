@@ -60,7 +60,7 @@ gdzie zdanie ze strzałką wykonasz dotknięciem.
 | Podróże i ładowania | „ile przejechałem dzisiaj”, „podsumuj ostatnią podróż”, „kiedy ostatnio ładowałem” | „скільки проїхав сьогодні”, „підсумуй останню поїздку”, „коли востаннє заряджав” |
 | Nawigacja | „nawiguj do Krakowa”, „jedź do pracy” | „навігуй до Львова”, „їдь на роботу” |
 | Muzyka i aplikacje | „puść muzykę Kult”, „ścisz muzykę”, „uruchom Spotify” | „пусти Скрябін”, „тихіше”, „запусти Спотіфай” |
-| Kilka rzeczy naraz | „zamknij okna i puść muzykę” | „закрий вікна і пусти музику” |
+| Kilka rzeczy naraz | „okna i dach zamknij, a potem włącz klimę” | „вікна і люк закрий, а потім увімкни клімат” |
 | Po poprzednim poleceniu | „z tyłu też”, „trochę mocniej”, „cofnij to” | „ззаду теж”, „трохи сильніше”, „скасуй це” |
 
 Zwykłe prośby działają jak dokładne polecenia: „chcę klimę”, „potrzebuję nawiewu”, „bez ogrzewania”, „klima za
@@ -74,7 +74,13 @@ później), nie wykonał żadnego.
   Powód ani fakt nie zmienia polecenia („gorąco tu, bo stałem na słońcu, włącz klimę”), czasem asystent tylko dopyta.
   Przy czasie trwania („podgrzej fotel na 10 minut”) pyta o samo włączenie i sam po czasie nie wyłączy. Z „na chwilę” / „на хвильку” wykonuje od razu.
 - Kilka poleceń w zdaniu wykonuje po kolei, także bez „i”: „zamknij okna, ustaw 22 stopnie” / „закрий вікна, постав
-  22 градуси”.
+  22 градуси”, „prowadź do Krakowa, włącz radio”. Czasownik może stać na końcu. W „otwórz okna i dach do połowy” miara
+  dotyczy obu.
+- „Zamknij wszystko, a dach zostaw” / „закрий усе, а люк залиш” oraz „oprócz mojego” / „крім мого” nie ruszają tej
+  rzeczy. Przy zakazie obok polecenia („włącz klimę, nie otwieraj okien”) zakazanej rzeczy nigdy nie zrobi, a o resztę
+  może dopytać. „Jej fotel” / „її сидіння” to fotel pasażera.
+- Możesz poprawić się w tym samym zdaniu: „zamknij okna, nie, dach”, „ustaw 22 stopnie, znaczy 23” / „постав 22
+  градуси, тобто 23”. Liczy się ostatnie słowo.
 - Ile i jak: „otwórz okna, ale nie całe” (do połowy), „włącz klimę, ale cicho” (słabszy nawiew), „puść muzykę głośno”,
   „podgrzej fotel, ale nie za mocno”.
 - Dopowiedzenia: „za dużo” / „jeszcze trochę” po oknie, „stop” po oknie lub trasie cofa, „wystarczy” zatrzymuje dach

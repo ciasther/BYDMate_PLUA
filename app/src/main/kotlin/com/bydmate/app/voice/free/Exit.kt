@@ -80,3 +80,6 @@ internal class Exit(
         fun ownName(u: Understanding): Boolean = u is Understanding.Run && u.result.let { it is ParseResult.RunRule || it is ParseResult.Place || it is ParseResult.SavePlace }
     }
 }
+
+/** It goes on with a name: a title, a goal, or what a place is called. */
+internal fun Understanding.calls(): Boolean = Exit.titled(this) || Exit.goal(this) || Exit.result(this) is ParseResult.SavePlace

@@ -37,3 +37,11 @@ otwórz szyberdach / stop / zamknij go / RUN 天窗打开0
 zasłoń roletę / dość / odsłoń ją / RUN 遮阳帘打开
 włącz masaż / pasażerowi też / wyłącz oba / RUN 主驾按摩关闭+副驾按摩关闭
 włącz klimę i otwórz okna / stop / -
+
+# "Nie," and another command puts it right; "nie" with the same verb turned down does nothing
+Zamknij okna. / Nie, otwórz. / otwórz okna
+Zamknij okna. / Nie, otwórz okna. / otwórz okna
+Włącz klimę. / Nie, wyłącz. / wyłącz klimę
+Zamknij okna. / Nie otwieraj. / -
+Zimno mi. / Nie, podgrzej fotel. / podgrzej fotel
+Zimno mi. / Nie, włącz klimę. / włącz klimę

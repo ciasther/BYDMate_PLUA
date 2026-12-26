@@ -3,7 +3,7 @@ package com.bydmate.app.voice.free
 import com.bydmate.app.voice.ParseResult
 
 /** Several commands in one sentence. Pure. */
-internal class Series(lexicon: Lexicon, private val reader: WordReader, private val judged: (List<String>) -> Understanding) {
+internal class Series(lexicon: Lexicon, private val reader: WordReader, private val and: String, private val judged: (List<String>) -> Understanding) {
     private val grievance = Grievance(lexicon, reader)
     private val frills = Frills(lexicon, reader)
     private val parts = Parts(lexicon, reader)
@@ -11,11 +11,27 @@ internal class Series(lexicon: Lexicon, private val reader: WordReader, private 
     /** Each command of [told] read by itself, in the order said; null when they are not all whole commands. */
     fun of(told: List<String>, paused: Set<String>): Understanding? {
         val cut = parts.of(told, paused).takeIf { told.size <= MAX_WORDS && it.isNotEmpty() } ?: return null
-        val read = cut.map { one(it.tokens) }
+        val read = cut.map { nearest(one(it.tokens), it.tokens) }
         val clear = cut.zip(read).filterNot { (part, u) -> reader.lessens(part.tokens) && Several.empty(u) }.map { it.second }
         if (clear.size < read.size) return Several.join(clear)?.let(Exit::offered) ?: Understanding.None
         val whole = judged(told)
-        return if (Exit.ownName(whole) || cut.drop(1).zip(read).any { (next, u) -> !next.linked && Exit.titled(u) }) null else Several.join(read)
+        return if (Exit.ownName(whole) || cut.drop(1).zip(read).any { (next, u) -> !next.linked && Exit.titled(u) }) null else Several.join(read) ?: again(cut, read)
+    }
+
+    /** "zamknij moje okno i szyberdach, otwórz okno kierowcy": the window moves twice, and only "i" keeps the roof with its own verb. */
+    private fun again(cut: List<Part>, read: List<Understanding>): Understanding? {
+        val results = read.map { Exit.result(it) ?: return null }
+        val moved = results.flatMap(Results::commands).map(CommandShape::target).toSet()
+        return if (Results.clash(results) && moved.size > 1) Exit.offered(judged(cut.flatMap { it.tokens + and }.dropLast(1))) else null
+    }
+
+    /** "otwórz okno po lewej, włącz radio": of what may be meant the first, the driver's own;
+     *  "lewe okno" is only offered. */
+    private fun nearest(u: Understanding, said: List<String>): Understanding {
+        val first = (u as? Understanding.Which)?.options?.firstOrNull()?.commands ?: return u
+        val window = first.all { CommandShape.frame(it)?.objects.orEmpty().any(WINDOWS::contains) }
+        val beside = said.zipWithNext().any { it in BESIDE } || said.any { it in SIDES }
+        return ParseResult.Command(first).let { if (window && beside) Understanding.Run(it, Via.FREE) else Understanding.Confirm(it, Via.FREE) }
     }
 
     private fun one(part: List<String>): Understanding {
@@ -25,6 +41,8 @@ internal class Series(lexicon: Lexicon, private val reader: WordReader, private 
 
     private companion object {
         const val MAX_WORDS = 40
+        val BESIDE = setOf("po" to "lewej", "po" to "prawej")
+        val SIDES = setOf("зліва", "справа", "ліворуч", "праворуч")
     }
 }
 

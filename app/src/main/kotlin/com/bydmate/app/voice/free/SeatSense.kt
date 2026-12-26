@@ -22,16 +22,16 @@ internal object SeatSense {
 
     /** The front seats of the clause, or the rear ones; without a side the driver's own. */
     private fun seatNames(f: Frame): List<String> {
-        val several = "obj.seats" in f || "obj.all" in f
-        if (f.places.isEmpty()) return if (several) listOf(Doors.DRIVER, Doors.PASSENGER) else listOf(Doors.DRIVER)
-        return f.places.flatMap { place ->
+        val several = "obj.seats" in f || "obj.all" in f || f.spared.any { "at.me" in it || "at.driver" in it }
+        val named = if (f.places.isEmpty()) (if (several) listOf(Doors.DRIVER, Doors.PASSENGER) else listOf(Doors.DRIVER)) else f.places.flatMap { place ->
             when {
                 place.any { it == "at.all" || it == "at.front" } && place.size == 1 -> listOf(Doors.DRIVER, Doors.PASSENGER)
                 place == setOf("at.left") -> listOf(Doors.DRIVER)
                 place == setOf("at.right") -> listOf(Doors.PASSENGER)
                 else -> Doors.of(place, plural = true).names.flatMap(Doors::members)
             }
-        }.distinct().filterNot { it in f.spared.flatMap { s -> Doors.of(s, plural = true).names }.flatMap(Doors::members) }
+        }
+        return named.distinct().filterNot { it in f.spared.flatMap { s -> Doors.of(s, plural = true).names }.flatMap(Doors::members) }
     }
 
     /** What is asked of [seats]: [air] or [warm], or neither was said. */

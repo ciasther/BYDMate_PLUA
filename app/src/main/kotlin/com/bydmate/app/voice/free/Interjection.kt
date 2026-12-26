@@ -28,7 +28,8 @@ internal class Interjection(private val frills: Frills, private val judged: (Lis
         val wish = said.take(tail.range.first).split(' ')
         // "nawiew już wystarczy" wants it off.
         val whole = frills.whole(wish) && !TITLED.matches(wish.last()) && (end == null || frills.orders(wish, wish.indices))
-        return wish.takeIf { whole && (end != null || !sounds(it)) }
+        // "zamknij okna, graj dalej"
+        return wish.takeIf { whole && (end != null || !(sounds(it) || frills.orders(it, it.lastIndex..it.lastIndex))) }
     }
 
     /** "opuść szybę, ale w połowie stop": how far, not taken back. */
@@ -43,6 +44,12 @@ internal class Interjection(private val frills: Frills, private val judged: (Lis
         if (tokens.lastOrNull() !in STOP) return null
         val wish = tokens.dropWhile { it in STOP }.dropLastWhile { it in STOP }
         return wish.takeIf { it.isNotEmpty() && it.last() !in AUTO && !TITLED.matches(it.last()) && frills.whole(it) }
+    }
+
+    /** "stój, niech szyberdach tak zostanie": to stop it; null when nothing is to stay. */
+    fun stays(tokens: List<String>): Understanding? {
+        val thing = STAYS.matchEntire(tokens.joinToString(" "))?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() } ?: return null
+        return judged(listOf(if (thing[0] < CYRILLIC) "zatrzymaj" else "зупини", thing)).takeIf { it is Understanding.Run }?.let(Exit::asked)
     }
 
     /** "zatrzymaj szyberdach, stop": both say the same. */
@@ -72,6 +79,12 @@ internal class Interjection(private val frills: Frills, private val judged: (Lis
         val NEXT_AHEAD = Regex("^(?:$OTHER) (?=.)")
         val NEXT_BEHIND = Regex(" (?:$OTHER)$")
         val STOP = setOf("stop", "stój", "przestań", "стоп", "стій", "перестань")
+
+        const val CYRILLIC = '\u0400'
+        private const val ROOF = "((?:szyber|dach|rolet|zasłon|żaluzj|osłon|люк|дах|шибер|штор|ролет|завіс|фіранк|жалюз)\\S*)"
+        private const val LET = "(?:niech|niechaj|хай|нехай)"
+        private const val SO = "(?:(?:już|sobie|tak|i|tam|вже|уже|собі|так|і|й|там) )*(?:zostanie|zostaje|będzie|stoi|залишиться|залишається|лишиться|лишається|буде|стоїть)(?: (?:tak|jak jest|так|як є))?"
+        val STAYS = Regex("(?:(?:no|to|już|ну|то|вже|уже) )*(?:$ENOUGH|$QUIT) (?:$LET $ROOF|$ROOF $LET) $SO")
 
         /** "wyłącz auto stop" */
         val AUTO = setOf("start", "auto", "старт", "авто", "nie", "не")

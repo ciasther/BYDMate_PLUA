@@ -25,6 +25,9 @@ class WhyAndFactsTest {
         val mayAsk = rows["ask"].orEmpty().toSet()
         val routes = rows.getValue("route").toSet()
 
+        /** The sentences whose fact tells what is meant, with the action asked about. */
+        val clearer: Map<String, String> = rows.getValue("clearer").associate { it.substringBefore(" / ") to it.substringAfter(" / ") }
+
         /** Each command with each "why", and one command in turn with every other reason. */
         val pairs: List<Pair<String, String>> = rows.getValue("why").flatMap { why -> every.map { it to why } } +
             (rows.getValue("once") + mayAsk).mapIndexed { i, why -> anyOf[i % anyOf.size] to why }
@@ -80,6 +83,7 @@ class WhyAndFactsTest {
         assertCases("fact, command", data, factCases(data, ", ")) { case, got, alone ->
             val wanted = RuleData.parts(alone)
             val parts = RuleData.parts(got)
+            data.clearer[case.text]?.let { return@assertCases got is Understanding.Confirm && parts == listOf(it) }
             parts == wanted || parts == own(case.reason) + wanted ||
                 case.reason in data.routes && (parts == own(case.reason) || got !is Understanding.Run && got != Understanding.None) ||
                 case.reason in data.mayAsk && TestUnderstanding.doesNothing(got)
@@ -115,7 +119,7 @@ class WhyAndFactsTest {
     }
 
     private fun assertSaid(language: VoiceLanguage) {
-        val rows = RuleData.lines("said", language)
+        val rows = SAID.flatMap { RuleData.lines(it, language) }
         val wrong = rows.mapNotNull { row ->
             val (text, result) = row.split(" / ").also { require(it.size == 2) { "bad row: $row" } }
             val got = written(TestUnderstanding.of(text, language))
@@ -130,6 +134,7 @@ class WhyAndFactsTest {
 
     private companion object {
         val BECAUSE = listOf("bo ", "бо ")
+        val SAID = listOf("said", "several")
         const val LATER = "UNSUPPORTED:later"
 
         /** Recognised speech has no commas, typed text has: the cases take them in turn. */

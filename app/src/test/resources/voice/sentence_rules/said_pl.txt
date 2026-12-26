@@ -261,8 +261,8 @@ rano było zimno, teraz włącz klimę / (RUN|ASK\?) 自动空调
 jedź na ulicę Południową 5 / .*SEARCH:.*połudn.*
 nawiguj do Wieczorka / .*SEARCH.*
 jedź do mieszkania / (RUN|ASK\?) NAVIGATE:home
-ile jeszcze baterii a potem zamknij okno / ASK\? ASK:soc\+主驾打开0
-cisza a potem zamknij okno / (RUN|ASK\?) 主驾打开0
+ile jeszcze baterii a potem zamknij okno / RUN ASK:soc\+主驾打开0
+cisza a potem zamknij okno / RUN VOL:mute\+主驾打开0
 
 # My windows are all of them, my window is one; stop is not taken back; a boot is not opened later
 mnie, zamknij okna / RUN 车窗关闭
@@ -328,3 +328,312 @@ o ósmej mam samolot, włącz muzykę / RUN MUSIC
 pada śnieg, po meczu, odrygluj auto / (ASK\? .*|WHICH .*|RUN UNSUPPORTED:later|-)
 lód na drodze, jutro, otwórz bagażnik / (ASK\? .*|WHICH .*|RUN UNSUPPORTED:later|-)
 jest korek, wieczorem, zamknij okna / (ASK\? .*|WHICH .*|RUN UNSUPPORTED:later|-)
+
+# "Stop, let it stay so": the thing is stopped, never opened or closed; windows cannot be stopped, so nothing moves
+Stój, niech szyberdach tak zostanie. / ASK\? 天窗停止
+Stój niech szyberdach tak zostanie. / ASK\? 天窗停止
+Stop, niech dach tak zostanie. / ASK\? 天窗停止
+Stop, niech szyberdach tak zostanie. / ASK\? 天窗停止
+Dość, szyberdach niech tak zostanie. / ASK\? 天窗停止
+Zatrzymaj szyberdach, niech tak zostanie. / (RUN|ASK\?) 天窗停止
+Stop, niech roleta tak zostanie. / ASK\? 遮阳帘停止
+Stop niech roleta tak zostanie. / ASK\? 遮阳帘停止
+Stój, niech roleta tak zostanie. / ASK\? 遮阳帘停止
+Stop, niech okna tak zostaną. / (-|(RUN|ASK\?) (CANCEL|天窗停止|UNSUPPORTED:.*))
+Stój, niech okna tak zostaną. / (-|(RUN|ASK\?) (CANCEL|天窗停止|UNSUPPORTED:.*))
+
+# Hardly heard: louder or nothing, never what is playing; asked who sings, it answers
+Ledwo słyszę, co oni śpiewają. / ((RUN|ASK\?) VOL:\+\d+|-)
+Słabo słychać, co tam grają. / ((RUN|ASK\?) VOL:\+\d+|-)
+Prawie nie słyszę, co mówi radio. / ((RUN|ASK\?) VOL:\+\d+|-)
+Nie wiem, kto to śpiewa. / (RUN|ASK\?) ASK:now_playing
+Nie wiem, kto to śpiewa? / (RUN|ASK\?) ASK:now_playing
+Ładna piosenka, co to gra? / (RUN|ASK\?) ASK:now_playing
+
+# Somebody else's seat and window: the passenger's, unless the place is said or known from the fact
+Podgrzej jej fotel. / RUN 副驾座椅加热1档
+Podgrzej jego fotel. / (RUN|ASK\?) 副驾座椅加热1档
+Podgrzej mu fotel. / (RUN|ASK\?) 副驾座椅加热1档
+Wyłącz jej podgrzewanie fotela. / (RUN|ASK\?) 副驾座椅加热关闭
+Podgrzej mój fotel. / (RUN|ASK\?) 主驾座椅加热1档
+Podgrzej im fotele. / (RUN|ASK\?) 主驾座椅加热1档\+副驾座椅加热1档
+Podgrzej mu fotel z tyłu po lewej. / (RUN|ASK\?) 后左座椅加热1档
+Podgrzej jej fotel z tyłu po prawej. / (RUN|ASK\?) 后右座椅加热1档
+Babcia siedzi z tyłu po lewej, zamknij jej okno. / ASK\? 后左打开0
+Syn siedzi z tyłu po prawej, otwórz mu okno. / ASK\? 后右打开100
+Żona siedzi z przodu, podgrzej jej fotel. / (RUN|ASK\?) 副驾座椅加热1档
+Żona siedzi z przodu, otwórz jej okno. / (RUN|ASK\?) 副驾打开100
+Dzieci siedzą z tyłu, włącz im muzykę. / RUN MUSIC
+Dzieci śpią z tyłu, ścisz im muzykę. / RUN VOL:-1
+
+# Somebody else's thing and a second command: the pronoun stays with the first, the place with the second
+Jej okno otwórz, tylne zamknij. / (RUN|ASK\?) 副驾打开100\+后排车窗关闭
+Otwórz jej okno, zamknij tylne. / (RUN|ASK\?) 副驾打开100\+后排车窗关闭
+Otwórz jej okno, kierowcy zamknij. / (RUN|ASK\?) 副驾打开100\+主驾打开0
+Otwórz jej okno, a tylne zamknij. / (RUN|ASK\?) 副驾打开100\+后排车窗关闭
+Zamknij jej okno, tylne uchyl. / (RUN|ASK\?) 副驾打开0\+后排车窗通风
+Uchyl mu okno, tylne zamknij. / (RUN|ASK\?) 副驾通风\+后排车窗关闭
+Podgrzej jej fotel, tylne okna zamknij. / (RUN|ASK\?) 副驾座椅加热1档\+后排车窗关闭
+Podgrzej jej fotel, zamknij tylne okna. / (RUN|ASK\?) 副驾座椅加热1档\+后排车窗关闭
+Otwórz mu okno, z tyłu zamknij. / (RUN|ASK\?) 副驾打开100\+后排车窗关闭
+Zamknij tylne, otwórz jej okno. / (RUN|ASK\?) 后排车窗关闭\+副驾打开100
+Zamknij tylne okna, podgrzej jej fotel. / (RUN|ASK\?) 后排车窗关闭\+副驾座椅加热1档
+Zamknij okna, podgrzej jej fotel z tyłu. / (RUN|ASK\?) 车窗关闭\+后左座椅加热1档\+后右座椅加热1档
+
+# "Mine" with windows is all of them; "mine" after another command is the driver's, and the first part keeps its direction
+Zamknij okna, moje otwórz. / RUN 车窗关闭\+主驾打开100
+Zamknij okna, a moje otwórz. / RUN 车窗关闭\+主驾打开100
+Otwórz okna, moje zamknij. / RUN 车窗全开\+主驾打开0
+Otwórz okna, a moje zamknij. / RUN 车窗全开\+主驾打开0
+Zamknij moje okna. / (RUN|ASK\?) 车窗关闭
+Moje okna zamknij. / (RUN|ASK\?) 车窗关闭
+Otwórz moje okna. / (RUN|ASK\?) 车窗全开
+Zamknij moje okno. / (RUN|ASK\?) 主驾打开0
+Zamknij okno pasażera, moje otwórz. / (RUN|ASK\?) 副驾打开0\+主驾打开100
+Włącz klimę, mi podgrzej fotel. / RUN 自动空调\+主驾座椅加热1档
+Podgrzej fotel żony, mój wyłącz. / (RUN|ASK\?) 副驾座椅加热1档\+主驾座椅加热关闭
+Podgrzej jej fotel, mój wyłącz. / (RUN|ASK\?) 副驾座椅加热1档\+主驾座椅加热关闭
+Fotel pasażera podgrzej, mój wyłącz. / (RUN|ASK\?) 副驾座椅加热1档\+主驾座椅加热关闭
+Podgrzej jej fotel, tylny wyłącz. / (RUN|ASK\?) 副驾座椅加热1档\+后左座椅加热关闭\+后右座椅加热关闭
+
+# Two commands meet at the comma: each keeps its own person and place
+Podgrzej mój fotel, jej okno zamknij. / RUN 主驾座椅加热1档\+副驾打开0
+Podgrzej fotel, jej okno zamknij. / RUN 主驾座椅加热1档\+副驾打开0
+Podgrzej mój fotel, moje okno zamknij. / RUN 主驾座椅加热1档\+主驾打开0
+Otwórz moje okno, mój fotel podgrzej. / RUN 主驾打开100\+主驾座椅加热1档
+Podgrzej mój fotel, jej fotel wyłącz. / (RUN|ASK\?) 主驾座椅加热1档\+副驾座椅加热关闭
+Podgrzej fotel pasażera, wyłącz mój. / (RUN|ASK\?) 副驾座椅加热1档\+主驾座椅加热关闭
+Podgrzej jej fotel, wyłącz mój. / (RUN|ASK\?) 副驾座椅加热1档\+主驾座椅加热关闭
+Podgrzej mój fotel, lewe okno zamknij. / (WHICH 主驾打开0 \| 后左打开0|(RUN|ASK\?) 主驾座椅加热1档\+主驾打开0)
+Podgrzej mój fotel, tylne okno zamknij. / ((RUN|ASK\?) 主驾座椅加热1档\+(后排车窗关闭|后左打开0)|WHICH 后左打开0 \| 后右打开0)
+Podgrzej fotel jej. / (RUN|ASK\?) 副驾座椅加热1档
+Włącz klimę, żonie podgrzej fotel. / (RUN|ASK\?) 自动空调\+副驾座椅加热1档
+Zamknij okna, a żonie podgrzej fotel. / (RUN|ASK\?) 车窗关闭\+副驾座椅加热1档
+Zamknij okna, pasażerowi podgrzej fotel. / (RUN|ASK\?) 车窗关闭\+副驾座椅加热1档
+Zamknij okna i żonie podgrzej fotel. / (RUN|ASK\?) 车窗关闭\+副驾座椅加热1档
+Zamknij okno żonie i podgrzej fotel. / (RUN|ASK\?) 副驾打开0\+主驾座椅加热1档
+
+# Two whole commands with a comma between them are the same as said one by one
+Zamknij auto, jej fotel podgrzej. / (RUN|ASK\?) 车门上锁\+副驾座椅加热1档
+Podgrzej mój fotel, klimę wyłącz. / (RUN|ASK\?) 主驾座椅加热1档\+关闭空调
+Zrób cieplej, fotel pasażera schłodź. / (RUN|ASK\?) TEMP:\+1\+副驾座椅通风1档
+Ustaw 22 stopnie, okno pasażera otwórz. / (RUN|ASK\?) 设置温度22\+副驾打开100
+Podgrzej żonie fotel, roletę zasuń. / (RUN|ASK\?) 副驾座椅加热1档\+遮阳帘关闭
+Podgrzej żonie fotel, okno pasażera otwórz. / (RUN|ASK\?) 副驾座椅加热1档\+副驾打开100
+Tylne okna uchyl, podgrzej mój fotel. / (RUN|ASK\?) 后排车窗通风\+主驾座椅加热1档
+Tylne okna uchyl, włącz klimę. / (RUN|ASK\?) 后排车窗通风\+自动空调
+Tylne okna uchyl, jedź do domu. / (RUN|ASK\?) 后排车窗通风\+NAVIGATE:home
+Zwiększ nawiew, klimę wyłącz. / (RUN|ASK\?) STEP:fan:\+1\+关闭空调
+Podgrzej kierownicę, klimę wyłącz. / (RUN|ASK\?) 方向盘加热\+关闭空调
+Włącz klimę, fotel pasażera schłodź. / (RUN|ASK\?) 自动空调\+副驾座椅通风1档
+Zgaś lampkę, jej fotel podgrzej. / (RUN|ASK\?) 关闭车内灯\+副驾座椅加热1档
+Włącz ogrzewanie tylnej szyby, okno pasażera otwórz. / (RUN|ASK\?) 后视镜加热\+副驾打开100
+Zamknij tylne okno po lewej, klimę wyłącz. / (RUN|ASK\?) 后左打开0\+关闭空调
+Zamknij auto, klimę wyłącz. / (RUN|ASK\?) 车门上锁\+关闭空调
+Okno pasażera otwórz, otwórz mapy. / (RUN|ASK\?) 副驾打开100\+OPEN_NAVIGATOR
+Wycisz, klimę wyłącz. / (RUN|ASK\?) VOL:mute\+关闭空调
+Otwórz moje okno, jej fotel podgrzej. / (RUN|ASK\?) 主驾打开100\+副驾座椅加热1档
+Zamknij okna, graj dalej. / RUN 车窗关闭\+MEDIA:play
+Zamknij okna i graj dalej. / RUN 车窗关闭\+MEDIA:play
+Zrób chłodniej, graj dalej. / RUN TEMP:-1\+MEDIA:play
+
+# One command with more after the comma, a second thought or a "not": no second command is made of it
+Zrób cieplej, o dwa stopnie. / RUN TEMP:\+2
+Otwórz okno, uchyl trochę. / ASK\? 主驾打开100
+Otwórz okno, nie, zamknij. / (RUN|ASK\?) 主驾打开0
+Włącz ogrzewanie fotela, na maksa. / RUN 主驾座椅加热3档
+Nie otwieraj okien, klimę włącz. / (RUN|ASK\?) 自动空调
+Zamknij okna, dach też. / ASK\? 车窗关闭\+天窗打开0
+Zamknij okna, tylko tylne. / RUN 后排车窗关闭
+Zostaw klimę, okna zamknij. / RUN 车窗关闭
+
+# Why, said after the command: the person in it moves neither the place said nor all the windows
+Zamknij okna, mamie zimno. / (RUN|ASK\?) 车窗关闭
+Zamknij okna, żonie jest zimno. / (RUN|ASK\?) 车窗关闭
+Zamknij okna, dzieciom zimno. / (RUN|ASK\?) 车窗关闭
+Zamknij okna, dzieci marzną. / (RUN|ASK\?) 车窗关闭
+Zamknij okna, babci wieje. / (RUN|ASK\?) 车窗关闭
+Zamknij okna, wieje mi w kark. / (RUN|ASK\?) 车窗关闭
+Zamknij okna, jej fotel jest zimny. / (RUN|ASK\?) 车窗关闭
+Zamknij okna, córka śpi z tyłu. / (RUN|ASK\?) 车窗关闭
+Zamknij wszystkie okna, mamie zimno. / (RUN|ASK\?) 车窗关闭
+Zamknij moje okno, żonie jest zimno. / (RUN|ASK\?) 主驾打开0
+Otwórz moje okno, mamie zimno. / (RUN|ASK\?) 主驾打开100
+Zamknij tylne okna, zimno mi. / (RUN|ASK\?) 后排车窗关闭
+Zamknij tylne okna, dzieci marzną. / (RUN|ASK\?) 后排车窗关闭
+Zamknij dach, babci wieje. / (RUN|ASK\?) 天窗打开0
+Zamknij okno pasażera, mamie zimno. / (RUN|ASK\?) 副驾打开0
+Podgrzej mój fotel, jej jest zimno. / (RUN|ASK\?) 主驾座椅加热1档
+Włącz klimę, mężowi jest gorąco. / (RUN|ASK\?) 自动空调
+Zrób cieplej, mamie zimno. / (RUN|ASK\?) TEMP:\+1
+Ścisz muzykę, dziecko śpi. / (RUN|ASK\?) VOL:-1
+Otwórz okna, gorąco mi. / (RUN|ASK\?) 车窗全开
+Zamknij okno, mamie zimno. / (RUN|ASK\?) 副驾打开0
+Podgrzej fotel, mamie zimno. / (RUN|ASK\?) 副驾座椅加热1档
+Mamie zimno, podgrzej fotel. / (RUN|ASK\?) 副驾座椅加热1档
+Dzieciom zimno, podgrzej fotele. / (RUN|ASK\?) (后左座椅加热1档\+后右座椅加热1档|主驾座椅加热1档\+副驾座椅加热1档)
+Zamknij okna, bo mamie zimno. / (RUN|ASK\?) 车窗关闭
+
+# Things listed after a comma belong to the verb before them; a reason in the middle changes nothing
+Zamknij okna, szyberdach, otwórz okno kierowcy. / (RUN|ASK\?) 车窗关闭\+天窗打开0\+主驾打开100
+Zamknij okna, szyberdach, otwórz roletę. / (RUN|ASK\?) 车窗关闭\+天窗打开0\+遮阳帘打开
+Zamknij okna, dach, włącz klimę. / (RUN|ASK\?) 车窗关闭\+天窗打开0\+自动空调
+Zamknij szyberdach, okna, włącz klimę. / (RUN|ASK\?) 天窗打开0\+车窗关闭\+自动空调
+Podgrzej mój fotel, kierownicę, wyłącz klimę. / (RUN|ASK\?) 主驾座椅加热1档\+方向盘加热\+关闭空调
+Podgrzej mój fotel, kierownicę, zamknij auto. / (RUN|ASK\?) 主驾座椅加热1档\+方向盘加热\+车门上锁
+Wyłącz radio, klimę, otwórz okna. / (RUN|ASK\?) MEDIA:pause\+关闭空调\+车窗全开
+Wyłącz radio, ogrzewanie kierownicy, włącz klimę. / (RUN|ASK\?) MEDIA:pause\+关闭方向盘加热\+自动空调
+Zamknij moje okno, pasażera, włącz klimę. / (RUN|ASK\?) 主驾打开0\+副驾打开0\+自动空调
+Zamknij moje okno, pasażera, otwórz dach. / (RUN|ASK\?) 主驾打开0\+副驾打开0\+天窗打开100
+Zamknij okno pasażera, moje okno, zamknij auto. / (RUN|ASK\?) 副驾打开0\+主驾打开0\+车门上锁
+Włącz radio, klimę, zamknij auto. / (RUN|ASK\?) MUSIC\+自动空调\+车门上锁
+Włącz masaż, radio, jedź do domu. / (RUN|ASK\?) 主驾按摩1档\+MUSIC\+NAVIGATE:home
+Wyłącz ogrzewanie kierownicy, masaż, ścisz muzykę. / (RUN|ASK\?) 关闭方向盘加热\+主驾按摩关闭\+VOL:-1
+Podgrzej mój fotel, tylną szybę i otwórz okno kierowcy. / (RUN|ASK\?) 主驾座椅加热1档\+后视镜加热\+主驾打开100
+Podgrzej mój fotel, tylną szybę i jedź do domu. / (RUN|ASK\?) 主驾座椅加热1档\+后视镜加热\+NAVIGATE:home
+Zamknij roletę, szyberdach, klimę wyłącz. / (RUN|ASK\?) 遮阳帘关闭\+天窗打开0\+关闭空调
+Zamknij okna, dzieciom zimno, włącz klimę. / (RUN|ASK\?) 车窗关闭\+自动空调
+Zamknij okna, mamie zimno, zrób cieplej. / (RUN|ASK\?) 车窗关闭\+TEMP:\+1
+Zamknij okna, żona marznie, podgrzej mój fotel. / (RUN|ASK\?) 车窗关闭\+主驾座椅加热1档
+Zamknij okna, jej fotel jest zimny, zrób cieplej. / (RUN|ASK\?) 车窗关闭\+TEMP:\+1
+Zamknij okna, do połowy zimno mi. / (RUN|ASK\?) 车窗半开
+Zamknij okna, tylko tylne dzieciom zimno. / (ASK\? .*|RUN 后排车窗关闭)
+
+# After the comma: how it is to be, or just why
+Włącz muzykę, ale cicho. / (RUN|ASK\?) MUSIC\+VOL:-1
+Włącz muzykę, tylko cicho. / (RUN|ASK\?) MUSIC\+VOL:-1
+Włącz muzykę, cicho. / (RUN|ASK\?) MUSIC\+VOL:-1
+Włącz muzykę, głośno. / (RUN|ASK\?) MUSIC\+VOL:\+1
+Włącz radio, ale głośno. / (RUN|ASK\?) MUSIC\+VOL:\+1
+Włącz nawiew, ale cicho. / (RUN|ASK\?) 打开空调通风\+STEP:fan:-1
+Włącz klimę, ale na zimno. / (RUN|ASK\?) TEMP:-1
+Włącz klimę, na zimno. / (RUN|ASK\?) TEMP:-1
+Zamknij tylne okno, po lewej. / (RUN|ASK\?) 后左打开0
+Otwórz okno, ale trochę. / (RUN|ASK\?) 主驾通风
+Włącz klimę, duszno. / (RUN|ASK\?) 自动空调
+Włącz klimę, strasznie tu gorąco. / (RUN|ASK\?) 自动空调
+Otwórz okna, śmierdzi. / (RUN|ASK\?) 车窗全开
+Włącz światło, ciemno. / (RUN|ASK\?) 打开车内灯
+Ścisz muzykę, za głośno. / (RUN|ASK\?) VOL:-1
+Zrób głośniej, za cicho. / (RUN|ASK\?) VOL:\+1
+Zamknij okna, zimno mi. / (RUN|ASK\?) 车窗关闭
+
+# A general "heating" or "airing" is made plain by the reason; a plain command stays as it was
+Włącz ogrzewanie, kierownica jest lodowata. / (RUN|ASK\?) 方向盘加热
+Włącz ogrzewanie, kierownica zimna. / (RUN|ASK\?) 方向盘加热
+Włącz ogrzewanie, ręce mi marzną. / (RUN|ASK\?) 方向盘加热
+Włącz ogrzewanie, fotel zimny. / (RUN|ASK\?) 主驾座椅加热1档
+Włącz ogrzewanie, fotel jest zimny. / (RUN|ASK\?) 主驾座椅加热1档
+Włącz ogrzewanie, plecy mi marzną. / (RUN|ASK\?) 主驾座椅加热1档
+Włącz ogrzewanie, jej fotel jest zimny. / (RUN|ASK\?) 副驾座椅加热1档
+Włącz ogrzewanie, szyba zamarzła. / (RUN|ASK\?) (吹前挡|除霜)
+Włącz ogrzewanie, lusterka zaparowały. / (RUN|ASK\?) 后视镜加热
+Włącz ogrzewanie, tylna szyba zaparowana. / (RUN|ASK\?) 后视镜加热
+Włącz ogrzewanie, nogi mi marzną. / (RUN|ASK\?) .*吹脚.*
+Włącz podgrzewanie, fotel zimny. / (RUN|ASK\?) 主驾座椅加热1档
+Włącz podgrzewanie, kierownica zimna. / (RUN|ASK\?) 方向盘加热
+Włącz grzanie, kierownica zimna. / (RUN|ASK\?) 方向盘加热
+Wyłącz ogrzewanie, fotel gorący. / (RUN|ASK\?) 主驾座椅加热关闭
+Wyłącz podgrzewanie, parzy mnie fotel. / (RUN|ASK\?) 主驾座椅加热关闭
+Wyłącz grzanie, kierownica gorąca. / (RUN|ASK\?) 关闭方向盘加热
+Włącz nawiew, nogi mi marzną. / (RUN|ASK\?) .*吹脚.*
+Włącz nawiew, przednia szyba zaparowała. / (RUN|ASK\?) (吹前挡|除霜)
+Włącz wentylację, fotel gorący. / (RUN|ASK\?) 主驾座椅通风1档
+Włącz wentylację, plecy mi się pocą. / (RUN|ASK\?) 主驾座椅通风1档
+Włącz chłodzenie, fotel gorący. / (RUN|ASK\?) 主驾座椅通风1档
+Włącz masaż, żonę bolą plecy. / (RUN|ASK\?) 副驾按摩1档
+Wyłącz masaż, żonę bolą plecy. / (RUN|ASK\?) 副驾按摩关闭
+Zamknij szybę, pasażerowi wieje. / (RUN|ASK\?) 副驾打开0
+Zamknij okno, pasażerowi wieje. / (RUN|ASK\?) 副驾打开0
+Zamknij okno, dzieciom wieje. / (RUN|ASK\?) 后排车窗关闭
+Zamknij okno, babci zimno z tyłu. / (RUN|ASK\?) 后排车窗关闭
+Kierownica jest lodowata, włącz ogrzewanie. / (RUN|ASK\?) 方向盘加热
+Ręce mi marzną, włącz ogrzewanie. / (RUN|ASK\?) 方向盘加热
+Fotel zimny, włącz ogrzewanie. / (RUN|ASK\?) 主驾座椅加热1档
+Nogi mi marzną, włącz nawiew. / (RUN|ASK\?) .*吹脚.*
+Fotel jest gorący, włącz wentylację. / (RUN|ASK\?) 主驾座椅通风1档
+Żonę bolą plecy, włącz masaż. / (RUN|ASK\?) 副驾按摩1档
+Żonę bolą plecy, zamknij szybę. / (RUN|ASK\?) (主驾|副驾)打开0
+Pasażerowi wieje, podgrzej fotel. / (RUN|ASK\?) (主驾|副驾)座椅加热1档
+Babci zimno z tyłu, zamknij okno. / (RUN|ASK\?) 后排车窗关闭
+Włącz ogrzewanie, zimno mi. / RUN 自动空调
+Włącz ogrzewanie, dzieciom zimno. / RUN 自动空调
+Włącz ogrzewanie, zimno w aucie. / RUN 自动空调
+Włącz klimę, szyby zaparowały. / RUN 自动空调
+Włącz klimę, fotel gorący. / (RUN|ASK\?) 自动空调
+Włącz nawiew, duszno. / (RUN|ASK\?) 打开空调通风
+Wyłącz nawiew, wieje mi w twarz. / (RUN|ASK\?) 关闭空调
+Zmniejsz nawiew, wieje mi w twarz. / (RUN|ASK\?) STEP:fan:-1
+Włącz masaż, bolą mnie plecy. / (RUN|ASK\?) 主驾按摩1档
+Włącz masaż, zimno mi. / (RUN|ASK\?) 主驾按摩1档
+Ścisz muzykę, ręce mi marzną. / RUN VOL:-1
+Zamknij okna, kierownica zimna. / (RUN|ASK\?) 车窗关闭
+Zamknij okno, kierownica jest zimna. / (RUN|ASK\?) 主驾打开0
+Podgrzej fotel, kierownica zimna. / (RUN|ASK\?) 主驾座椅加热1档.*
+Jej fotel jest zimny, włącz masaż, podgrzewanie fotela. / (RUN|ASK\?) (主|副)驾按摩1档\+(主|副)驾座椅加热1档
+Jej fotel jest zimny, wyłącz ogrzewanie kierownicy, grzanie fotela. / (RUN|ASK\?) 关闭方向盘加热\+(主|副)驾座椅加热关闭
+Jej fotel jest zimny, włącz masaż i podgrzewanie fotela. / (RUN|ASK\?) (主|副)驾按摩1档\+(主|副)驾座椅加热1档
+
+# The driver corrects himself: the last word counts; a mere "sorry" changes nothing
+Zamknij okna, przepraszam, otwórz okna. / (RUN|ASK\?) 车窗全开
+Zamknij okna, znaczy otwórz okna. / (RUN|ASK\?) 车窗全开
+Zamknij okna, sorry, otwórz okna. / (RUN|ASK\?) 车窗全开
+Zamknij okna, to znaczy otwórz. / (RUN|ASK\?) 车窗全开
+Zamknij okna, znaczy otwórz. / (RUN|ASK\?) 车窗全开
+Zamknij okna, nie, otwórz okna. / (RUN|ASK\?) 车窗全开
+Zamknij okna, nie, otwórz. / (RUN|ASK\?) 车窗全开
+Otwórz okno, znaczy zamknij. / (RUN|ASK\?) 主驾打开0
+Otwórz okno, to znaczy zamknij okno. / (RUN|ASK\?) 主驾打开0
+Włącz klimę, znaczy wyłącz. / (RUN|ASK\?) 关闭空调
+Włącz klimę, przepraszam, wyłącz klimę. / (RUN|ASK\?) 关闭空调
+Włącz klimę, nie, wyłącz klimę. / (RUN|ASK\?) 关闭空调
+Podgrzej mój fotel, znaczy fotel pasażera. / (RUN|ASK\?) 副驾座椅加热1档
+Podgrzej mój fotel, to znaczy fotel żony. / (RUN|ASK\?) 副驾座椅加热1档
+Podgrzej mój fotel, nie, fotel pasażera. / (RUN|ASK\?) 副驾座椅加热1档
+Otwórz okno pasażera, znaczy moje. / (RUN|ASK\?) 主驾打开100
+Otwórz okno pasażera, przepraszam, moje. / (RUN|ASK\?) 主驾打开100
+Ustaw 22 stopnie, znaczy 23. / (RUN|ASK\?) 设置温度23
+Ustaw 22 stopnie, przepraszam, 23. / (RUN|ASK\?) 设置温度23
+Zamknij okna, znaczy szyberdach. / (RUN|ASK\?) 天窗打开0
+Zamknij okna, znaczy moje. / (RUN|ASK\?) 主驾打开0
+Zamknij okna, sorry, moje. / (RUN|ASK\?) 主驾打开0
+Zamknij okna, to znaczy tylne. / (RUN|ASK\?) 后排车窗关闭
+Zamknij szyberdach, znaczy otwórz. / (RUN|ASK\?) 天窗打开100
+Jedź do domu, znaczy do pracy. / (RUN|ASK\?) NAVIGATE:work
+Zrób głośniej, znaczy ciszej. / (RUN|ASK\?) VOL:-1
+Zrób głośniej, przepraszam, ciszej. / (RUN|ASK\?) VOL:-1
+Zamknij okna, przepraszam, włącz radio. / (RUN|ASK\?) 车窗关闭\+MUSIC
+Zamknij okna, przepraszam, że tak krzyczę. / (RUN|ASK\?) 车窗关闭
+Przepraszam, zamknij okna. / RUN 车窗关闭
+Zamknij okna, przepraszam. / RUN 车窗关闭
+Zamknij okna, to znaczy wszystkie. / (RUN|ASK\?) 车窗关闭
+Nie otwieraj okien. / (?!(RUN|ASK\?) .*(全开|打开100)).*
+Otwórz okno, nie zamykaj. / (RUN|ASK\?) 主驾打开100
+Nie, zamknij okna. / (RUN|ASK\?) 车窗关闭
+Nie, włączaj klimy. / (?!RUN .*自动空调).*
+Zamknij okna, przepraszam, i dach. / (RUN|ASK\?) 车窗关闭\+天窗打开0
+Zamknij okna, przepraszam, dach też. / (RUN|ASK\?) 车窗关闭\+天窗打开0
+Zamknij okna, znaczy i dach. / (RUN|ASK\?) 车窗关闭\+天窗打开0
+Zamknij okna, przepraszam, jeszcze dach. / (RUN|ASK\?) 车窗关闭\+天窗打开0
+Podgrzej mój fotel, przepraszam, i pasażera. / (RUN|ASK\?) 主驾座椅加热1档\+副驾座椅加热1档
+Zamknij okna, przepraszam cię. / (RUN|ASK\?) 车窗关闭
+Zamknij okna, przepraszam bardzo. / RUN 车窗关闭
+Włącz klimę, znaczy klimę. / RUN 自动空调
+Włącz radio, znaczy muzykę. / RUN MUSIC
+Podgrzej fotel, przepraszam, dziecko płacze z tyłu. / (RUN|ASK\?) 主驾座椅加热1档
+Nie, to zamknij okna. / (RUN|ASK\?) 车窗关闭
+Nie, lepiej zamknij okna. / (RUN|ASK\?) 车窗关闭
+Nie no, zamknij okna. / (RUN|ASK\?) 车窗关闭
+Nie, znajdź parking. / (RUN|ASK\?) SEARCH:parking
+Nie, pokaż mapę. / (RUN|ASK\?) OPEN_NAVIGATOR
+Nie, odblokuj auto. / ASK\? 车门解锁
+Nie, zagraj Metallikę. / (RUN|ASK\?) PLAY:metallikę
+
+# Taken back or put off: opening the boot and unlocking still ask, a "not" or "in an hour" does nothing now
+Zamknij bagażnik, znaczy otwórz. / ASK\? 开后备箱
+Zablokuj auto, znaczy odblokuj. / ASK\? 车门解锁
+Nie, otwórz bagażnik. / ASK\? 开后备箱
+Nie, otwieraj okien. / (?!RUN (?!UNSUPPORTED)).*
+Nie, nie zamykaj okien. / (?!RUN (?!UNSUPPORTED)).*
+Zamknij okna, znaczy za godzinę. / (?!RUN (?!UNSUPPORTED)).*
+Zamknij okna, znaczy dopiero jak staniemy. / (?!RUN (?!UNSUPPORTED)).*

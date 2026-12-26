@@ -24,6 +24,10 @@ internal object AskedFor {
         return if (ordered(ahead)) ahead else if (verbs == behind) tokens else ahead + verbs
     }
 
+    /** "zamknąć" of "zamknęła"; null when [word] is no past. */
+    fun named(word: String, pack: VoiceLangPack): String? =
+        (if (pack == VoiceLangPack.PL) named(word, PL_PAST, "ć") else named(word, UK_PAST, "ти")).takeIf { it != word }
+
     private fun named(word: String, past: Regex, ending: String): String {
         val (stem, end) = past.matchEntire(word)?.destructured ?: return word
         return stem + (if (end.startsWith("ę") || end == "ął") "ą" else "") + ending
